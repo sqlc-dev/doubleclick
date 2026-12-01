@@ -1164,6 +1164,7 @@ func (s *ShowPrivilegesQuery) statementNode()      {}
 type ShowCreateQuotaQuery struct {
 	Position token.Position `json:"-"`
 	Name     string         `json:"name,omitempty"`
+	Plural   bool           `json:"plural,omitempty"` // more than one name was given
 	Format   string         `json:"format,omitempty"`
 }
 

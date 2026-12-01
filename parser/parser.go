@@ -304,6 +304,12 @@ func (p *Parser) parseStatement() ast.Statement {
 		if p.peek.Token == token.IDENT && strings.ToUpper(p.peek.Value) == "ROLE" {
 			return p.parseAlterRole()
 		}
+		// ALTER QUOTA is printed like CREATE QUOTA
+		if p.peek.Token == token.IDENT && strings.ToUpper(p.peek.Value) == "QUOTA" {
+			pos := p.current.Pos
+			p.nextToken()
+			return p.parseCreateQuota(pos)
+		}
 		// ALTER HANDLER is printed like CREATE HANDLER
 		if p.peek.Token == token.IDENT && strings.ToUpper(p.peek.Value) == "HANDLER" {
 			pos := p.current.Pos
@@ -7505,6 +7511,13 @@ func (p *Parser) parseShow() ast.Statement {
 			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
 				query.Name = p.current.Value
 				p.nextToken()
+			}
+			for p.currentIs(token.COMMA) {
+				query.Plural = true
+				p.nextToken()
+				if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
+					p.nextToken()
+				}
 			}
 			// Parse FORMAT clause if present
 			if p.currentIs(token.FORMAT) {
