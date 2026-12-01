@@ -861,6 +861,7 @@ func (p *Parser) parseWindowSpec() *ast.WindowSpec {
 	if !p.expect(token.LPAREN) {
 		return spec
 	}
+	spec.HasParentheses = true
 
 	// Check for named window reference inside parentheses: OVER (w0) or OVER (w0 ORDER BY ...)
 	// This happens when the identifier is not a known clause keyword

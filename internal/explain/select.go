@@ -113,8 +113,8 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 	// WINDOW clause - output before QUALIFY
 	if len(sq.Window) > 0 {
 		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(sq.Window))
-		for range sq.Window {
-			fmt.Fprintf(sb, "%s  WindowListElement\n", indent)
+		for _, w := range sq.Window {
+			explainWindowListElement(sb, w, indent+"  ", depth+2)
 		}
 	}
 	// QUALIFY
@@ -439,8 +439,8 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 	// WINDOW clause (named window definitions) - output before QUALIFY
 	if len(n.Window) > 0 {
 		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Window))
-		for range n.Window {
-			fmt.Fprintf(sb, "%s  WindowListElement\n", indent)
+		for _, w := range n.Window {
+			explainWindowListElement(sb, w, indent+"  ", depth+2)
 		}
 	}
 	// QUALIFY
@@ -851,4 +851,14 @@ func countSelectQueryChildren(n *ast.SelectQuery) int {
 		count += 2
 	}
 	return count
+}
+
+// explainWindowListElement prints one named window from a WINDOW clause.
+func explainWindowListElement(sb *strings.Builder, w *ast.WindowDefinition, indent string, depth int) {
+	if w.Spec == nil {
+		fmt.Fprintf(sb, "%sWindowListElement\n", indent)
+		return
+	}
+	fmt.Fprintf(sb, "%sWindowListElement (children 1)\n", indent)
+	explainWindowSpec(sb, w.Spec, indent+" ", depth+1)
 }

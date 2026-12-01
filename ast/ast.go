@@ -1505,6 +1505,8 @@ type WindowSpec struct {
 	PartitionBy []Expression       `json:"partition_by,omitempty"`
 	OrderBy     []*OrderByElement  `json:"order_by,omitempty"`
 	Frame       *WindowFrame       `json:"frame,omitempty"`
+	// HasParentheses is false for a bare named reference like OVER w.
+	HasParentheses bool `json:"has_parentheses,omitempty"`
 }
 
 func (w *WindowSpec) Pos() token.Position { return w.Position }
