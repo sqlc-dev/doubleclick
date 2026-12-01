@@ -353,18 +353,18 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 				Index(sb, idx, depth+3)
 			}
 		}
-		if len(n.Projections) > 0 {
-			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Projections))
-			for _, proj := range n.Projections {
-				explainProjection(sb, proj, indent+"   ", depth+3)
-			}
-		}
 		// Output constraints wrapped in Constraint nodes
 		if len(n.Constraints) > 0 {
 			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Constraints))
 			for _, constraint := range n.Constraints {
 				fmt.Fprintf(sb, "%s   Constraint (children 1)\n", indent)
 				Node(sb, constraint.Expression, depth+4)
+			}
+		}
+		if len(n.Projections) > 0 {
+			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Projections))
+			for _, proj := range n.Projections {
+				explainProjection(sb, proj, indent+"   ", depth+3)
 			}
 		}
 		// Output PRIMARY KEY columns as Function tuple
