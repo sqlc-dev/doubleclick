@@ -3050,6 +3050,10 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 		p.expect(token.RPAREN)
 	}
 
+	if p.parseSQLSecurity() {
+		create.SQLSecurity = true
+	}
+
 	// Handle ON CLUSTER (if it appears after column definitions instead of before)
 	if create.OnCluster == "" && p.currentIs(token.ON) {
 		p.nextToken()
@@ -3095,6 +3099,10 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 		}
 	}
 
+	if p.parseSQLSecurity() {
+		create.SQLSecurity = true
+	}
+
 	// Parse INNER ENGINE (for window views) - comes before regular ENGINE
 	if p.currentIs(token.INNER) {
 		p.nextToken() // skip INNER
@@ -3119,10 +3127,18 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 	// Parse table options (ORDER BY, PRIMARY KEY, etc.) for materialized views
 	p.parseTableOptions(create)
 
+	if p.parseSQLSecurity() {
+		create.SQLSecurity = true
+	}
+
 	// Parse POPULATE (for materialized views)
 	if p.currentIs(token.POPULATE) {
 		create.Populate = true
 		p.nextToken()
+	}
+
+	if p.parseSQLSecurity() {
+		create.SQLSecurity = true
 	}
 
 	// Parse AS SELECT or AS (subquery) INTERSECT/UNION (subquery)
@@ -3149,6 +3165,36 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 		p.nextToken()
 		create.Comment = p.current.Value
 		p.nextToken()
+	}
+}
+
+// parseSQLSecurity consumes any of DEFINER = user and SQL SECURITY
+// {DEFINER | INVOKER | NONE}, in either order, and reports whether it found one.
+func (p *Parser) parseSQLSecurity() bool {
+	found := false
+	for {
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "DEFINER") && p.peekIs(token.EQ) {
+			p.nextToken()
+			p.nextToken()
+			p.parseIdentifierName()
+			if p.currentIs(token.LPAREN) && p.peekIs(token.RPAREN) { // CURRENT_USER()
+				p.nextToken()
+				p.nextToken()
+			}
+			found = true
+			continue
+		}
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "SQL") &&
+			p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "SECURITY") {
+			p.nextToken()
+			p.nextToken()
+			if p.currentIs(token.IDENT) || p.currentIs(token.NULL) || p.current.Token.IsKeyword() {
+				p.nextToken()
+			}
+			found = true
+			continue
+		}
+		return found
 	}
 }
 
@@ -6138,6 +6184,9 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 				cmd.Comment = p.current.Value
 				p.nextToken()
 			}
+		} else if p.parseSQLSecurity() {
+			// MODIFY [DEFINER = user] [SQL SECURITY ...]
+			cmd.Type = ast.AlterModifySQLSecurity
 		} else if p.currentIs(token.ORDER) {
 			// MODIFY ORDER BY (expr, ...)
 			cmd.Type = ast.AlterModifyOrderBy

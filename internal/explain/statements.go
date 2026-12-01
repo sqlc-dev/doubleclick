@@ -248,6 +248,9 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	if n.HasRefresh {
 		children++ // Refresh strategy definition
 	}
+	if n.SQLSecurity && n.AsSelect != nil {
+		children++ // View SQL Security
+	}
 	// For materialized views with TO clause but no storage, count ViewTargets as a child
 	if n.Materialized && n.To != "" && !hasStorageChild {
 		children++ // ViewTargets
@@ -378,6 +381,10 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	if n.Comment != "" && n.Materialized && n.AsSelect != nil {
 		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.Comment))
 		commentDone = true
+	}
+	// SQL SECURITY comes right before the SELECT
+	if n.SQLSecurity && n.AsSelect != nil && n.Materialized {
+		fmt.Fprintf(sb, "%s View SQL Security\n", indent)
 	}
 	// For materialized views, output AsSelect before storage definition
 	if n.Materialized && n.AsSelect != nil {
@@ -598,6 +605,9 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	}
 	// For non-materialized views, output AsSelect after storage
 	if n.AsSelect != nil && !n.Materialized && !n.WindowView {
+		if n.SQLSecurity {
+			fmt.Fprintf(sb, "%s View SQL Security\n", indent)
+		}
 		// Set context flag to prevent Format from being output at SelectWithUnionQuery level
 		// (it will be output at CreateQuery level instead)
 		if hasFormat {
@@ -1958,6 +1968,8 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 		explainStatisticsCommand(sb, cmd, indent, depth)
 	case ast.AlterDropStatistics, ast.AlterClearStatistics, ast.AlterMaterializeStatistics:
 		explainStatisticsCommand(sb, cmd, indent, depth)
+	case ast.AlterModifySQLSecurity:
+		fmt.Fprintf(sb, "%s View SQL Security\n", indent)
 	case ast.AlterModifyOrderBy:
 		// When there are multiple expressions, wrap them in a tuple function
 		if len(cmd.OrderByExpr) > 1 {
@@ -2271,6 +2283,8 @@ func countAlterCommandChildren(cmd *ast.AlterCommand) int {
 		if len(cmd.StatisticsColumns) > 0 {
 			children = 1
 		}
+	case ast.AlterModifySQLSecurity:
+		children = 1
 	case ast.AlterModifyOrderBy:
 		// MODIFY ORDER BY: multiple expressions wrapped in tuple (1 child), single expression (1 child)
 		if len(cmd.OrderByExpr) > 0 {

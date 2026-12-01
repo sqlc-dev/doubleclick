@@ -285,6 +285,7 @@ type CreateQuery struct {
 	To                        string                            `json:"to,omitempty"`               // Target table for materialized views
 	Populate                  bool                              `json:"populate,omitempty"`         // POPULATE for materialized views
 	HasRefresh                bool                              `json:"has_refresh,omitempty"`      // Has REFRESH clause
+	SQLSecurity               bool                              `json:"sql_security,omitempty"`     // Has DEFINER = ... / SQL SECURITY ...
 	RefreshType               string                            `json:"refresh_type,omitempty"`     // AFTER or EVERY
 	RefreshInterval           Expression                        `json:"refresh_interval,omitempty"` // Interval value
 	RefreshUnit               string                            `json:"refresh_unit,omitempty"`     // SECOND, MINUTE, etc.
@@ -729,6 +730,7 @@ const (
 	AlterMaterializeStatistics AlterCommandType = "MATERIALIZE_STATISTICS"
 	AlterModifyComment         AlterCommandType = "MODIFY_COMMENT"
 	AlterModifyOrderBy         AlterCommandType = "MODIFY_ORDER_BY"
+	AlterModifySQLSecurity     AlterCommandType = "MODIFY_SQL_SECURITY"
 	AlterModifySampleBy        AlterCommandType = "MODIFY_SAMPLE_BY"
 	AlterModifyQuery           AlterCommandType = "MODIFY_QUERY"
 	AlterRemoveSampleBy        AlterCommandType = "REMOVE_SAMPLE_BY"
