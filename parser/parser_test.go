@@ -215,6 +215,11 @@ func TestParser(t *testing.T) {
 						}
 						t.Skipf("Marked explain_todo[%s]: %s", stmtKey, fmt.Sprintf(format, args...))
 					}
+					defer func() {
+						if r := recover(); r != nil {
+							fail("panic: %v\nQuery: %s", r, stmt)
+						}
+					}()
 
 					// Determine explain file path: explain.txt for first, explain_N.txt for N >= 2
 					var explainPath string
