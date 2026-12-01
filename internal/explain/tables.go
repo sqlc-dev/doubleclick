@@ -265,7 +265,11 @@ func abs(x float64) float64 {
 func explainViewExplain(sb *strings.Builder, n *ast.ExplainQuery, alias string, indent string, depth int) {
 	// When EXPLAIN is used as a table source, it becomes wrapped in SELECT * FROM viewExplain(...)
 	// Structure: Subquery -> SelectWithUnionQuery -> ExpressionList -> SelectQuery -> Asterisk, TablesInSelectQuery -> viewExplain
-	fmt.Fprintf(sb, "%sSubquery (children %d)\n", indent, 1)
+	if alias != "" {
+		fmt.Fprintf(sb, "%sSubquery (alias %s) (children %d)\n", indent, alias, 1)
+	} else {
+		fmt.Fprintf(sb, "%sSubquery (children %d)\n", indent, 1)
+	}
 	fmt.Fprintf(sb, "%s SelectWithUnionQuery (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s   SelectQuery (children %d)\n", indent, 2)

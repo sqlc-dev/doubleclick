@@ -1756,6 +1756,30 @@ func (p *Parser) parseTableElementWithJoin() *ast.TablesInSelectQueryElement {
 	return elem
 }
 
+// parseStandardValues parses VALUES row, row, ... into
+// SELECT * FROM SQLStandardValues(row, row, ...).
+func (p *Parser) parseStandardValues() *ast.SelectWithUnionQuery {
+	pos := p.current.Pos
+	p.nextToken() // skip VALUES
+	var rows []ast.Expression
+	for {
+		rows = append(rows, p.parseExpression(LOWEST))
+		if !p.currentIs(token.COMMA) {
+			break
+		}
+		p.nextToken()
+	}
+	fn := &ast.FunctionCall{Position: pos, Name: "SQLStandardValues", Arguments: rows}
+	sel := &ast.SelectQuery{
+		Position: pos,
+		Columns:  []ast.Expression{&ast.Asterisk{Position: pos}},
+		From: &ast.TablesInSelectQuery{Position: pos, Tables: []*ast.TablesInSelectQueryElement{
+			{Position: pos, Table: &ast.TableExpression{Position: pos, Table: fn}},
+		}},
+	}
+	return &ast.SelectWithUnionQuery{Position: pos, Selects: []ast.Statement{sel}}
+}
+
 func (p *Parser) parseTableExpression() *ast.TableExpression {
 	expr := &ast.TableExpression{
 		Position: p.current.Pos,
@@ -1776,6 +1800,9 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 			// EXPLAIN as subquery in FROM clause
 			explain := p.parseExplain()
 			expr.Table = &ast.Subquery{Query: explain}
+		} else if p.currentIs(token.VALUES) {
+			// (VALUES (1, 'a'), (2, 'b')) is SELECT * FROM SQLStandardValues(...)
+			expr.Table = &ast.Subquery{Query: p.parseStandardValues()}
 		} else {
 			// Table function or expression
 			expr.Table = p.parseExpression(LOWEST)
@@ -7231,6 +7258,10 @@ func (p *Parser) parseExplain() *ast.ExplainQuery {
 			p.nextToken()
 		case "ESTIMATE":
 			explain.ExplainType = ast.ExplainEstimate
+			explain.ExplicitType = true
+			p.nextToken()
+		case "ANALYZE":
+			explain.ExplainType = ast.ExplainAnalyze
 			explain.ExplicitType = true
 			p.nextToken()
 		case "QUERY":

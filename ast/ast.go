@@ -937,6 +937,7 @@ const (
 	ExplainPlan               ExplainType = "PLAN"
 	ExplainPipeline           ExplainType = "PIPELINE"
 	ExplainEstimate           ExplainType = "ESTIMATE"
+	ExplainAnalyze            ExplainType = "ANALYZE"
 	ExplainQueryTree          ExplainType = "QUERY TREE"
 	ExplainCurrentTransaction ExplainType = "CURRENT TRANSACTION"
 )
