@@ -1147,37 +1147,35 @@ func explainShowQuery(sb *strings.Builder, n *ast.ShowQuery, indent string) {
 
 	// SHOW CREATE VIEW has special output format
 	if n.ShowType == ast.ShowCreateView && (n.Database != "" || n.From != "") {
-		if n.Database != "" && n.From != "" {
-			children := 2
-			if n.HasSettings {
-				children++
-			}
-			fmt.Fprintf(sb, "%sShowCreateViewQuery %s %s (children %d)\n", indent, n.Database, n.From, children)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.From)
-			if n.HasSettings {
-				fmt.Fprintf(sb, "%s Set\n", indent)
-			}
-		} else if n.From != "" {
-			children := 1
-			if n.HasSettings {
-				children++
-			}
-			fmt.Fprintf(sb, "%sShowCreateViewQuery  %s (children %d)\n", indent, n.From, children)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.From)
-			if n.HasSettings {
-				fmt.Fprintf(sb, "%s Set\n", indent)
-			}
-		} else if n.Database != "" {
-			children := 1
-			if n.HasSettings {
-				children++
-			}
-			fmt.Fprintf(sb, "%sShowCreateViewQuery  %s (children %d)\n", indent, n.Database, children)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
-			if n.HasSettings {
-				fmt.Fprintf(sb, "%s Set\n", indent)
-			}
+		var idents []string
+		header := ""
+		switch {
+		case n.Database != "" && n.From != "":
+			idents = []string{n.Database, n.From}
+			header = n.Database + " " + n.From
+		case n.From != "":
+			idents = []string{n.From}
+			header = " " + n.From
+		default:
+			idents = []string{n.Database}
+			header = " " + n.Database
+		}
+		children := len(idents)
+		if n.Format != "" {
+			children++
+		}
+		if n.HasSettings {
+			children++
+		}
+		fmt.Fprintf(sb, "%sShowCreateViewQuery %s (children %d)\n", indent, header, children)
+		for _, id := range idents {
+			fmt.Fprintf(sb, "%s Identifier %s\n", indent, id)
+		}
+		if n.Format != "" {
+			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+		}
+		if n.HasSettings {
+			fmt.Fprintf(sb, "%s Set\n", indent)
 		}
 		return
 	}
@@ -1322,7 +1320,7 @@ func explainDescribeQuery(sb *strings.Builder, n *ast.DescribeQuery, indent stri
 		}
 		fmt.Fprintf(sb, "%sDescribeQuery (children %d)\n", indent, children)
 		fmt.Fprintf(sb, "%s TableExpression (children 1)\n", indent)
-		explainFunctionCall(sb, n.TableFunction, indent+"  ", 2)
+		explainFunctionCall(sb, n.TableFunction, indent+"  ", depth+2)
 		if n.Format != "" {
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
 		}
@@ -2871,7 +2869,17 @@ func getParallelWithName(stmt ast.Statement) string {
 	case *ast.InsertQuery:
 		return "InsertQuery__"
 	default:
-		return "Statement"
+		// getID('_') matches the EXPLAIN header with spaces as separators
+		var tmp strings.Builder
+		Node(&tmp, stmt, 0)
+		line, _, _ := strings.Cut(tmp.String(), "\n")
+		if i := strings.Index(line, " (children "); i >= 0 {
+			line = line[:i]
+		}
+		if line == "" {
+			return "Statement"
+		}
+		return strings.ReplaceAll(line, " ", "_")
 	}
 }
 

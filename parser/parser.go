@@ -8139,7 +8139,9 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 		}
 	} else if strings.Contains(upperCmd, "STOP DISTRIBUTED SENDS") ||
 		strings.Contains(upperCmd, "START DISTRIBUTED SENDS") ||
-		strings.Contains(upperCmd, "LOAD DICTIONARY") {
+		strings.Contains(upperCmd, "LOAD DICTIONARY") ||
+		strings.Contains(upperCmd, "RESTORE REPLICA") ||
+		strings.Contains(upperCmd, "LOAD PRIMARY KEY") {
 		// Only set duplicate if database and table are different (qualified name)
 		if sys.Database != sys.Table {
 			sys.DuplicateTableOutput = true
