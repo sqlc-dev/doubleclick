@@ -1,7 +1,9 @@
-CreateQuery ds (children 3)
- Identifier ds
+CreateQuery landing (children 3)
+ Identifier landing
  Columns definition (children 1)
   ExpressionList (children 5)
+   ColumnDeclaration time (children 1)
+    DataType DateTime
    ColumnDeclaration pk1 (children 1)
     DataType LowCardinality (children 1)
      ExpressionList (children 1)
@@ -15,22 +17,16 @@ CreateQuery ds (children 3)
      ExpressionList (children 1)
       DataType String
    ColumnDeclaration pk4 (children 1)
-    DataType LowCardinality (children 1)
-     ExpressionList (children 1)
-      DataType String
-   ColumnDeclaration occurences (children 1)
-    DataType AggregateFunction (children 1)
-     ExpressionList (children 1)
-      Identifier count
+    DataType String
  Storage definition (children 2)
-  Function ReplicatedAggregatingMergeTree (children 1)
+  Function ReplicatedReplacingMergeTree (children 1)
    ExpressionList (children 2)
     Function concat (children 1)
      ExpressionList (children 3)
       Literal \'/clickhouse/\'
       Function currentDatabase (children 1)
        ExpressionList
-      Literal \'/ds/{shard}/\'
+      Literal \'/landing/{shard}/\'
     Literal \'{replica}\'
   Function tuple (children 1)
    ExpressionList (children 4)

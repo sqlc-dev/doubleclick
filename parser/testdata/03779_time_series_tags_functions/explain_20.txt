@@ -1,0 +1,69 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 7)
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group1
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group2
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier same_group2
+      Identifier group2
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier again_group2
+      Identifier group2
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier empty_group
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier empty_group
+      Literal UInt64_0
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier same_src_group
+      Identifier src_group
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 7)
+           Function timeSeriesTagsToGroup (alias src_group) (children 1)
+            ExpressionList (children 3)
+             Function array (children 1)
+              ExpressionList (children 2)
+               Literal Tuple_(\'region\', \'eu\')
+               Literal Tuple_(\'env\', \'dev\')
+             Literal \'__name__\'
+             Literal \'http_requests_count\'
+           Function timeSeriesRemoveTags (alias group1) (children 1)
+            ExpressionList (children 2)
+             Identifier src_group
+             Literal Array_[\'__name__\']
+           Function timeSeriesRemoveTags (alias group2) (children 1)
+            ExpressionList (children 2)
+             Identifier group1
+             Literal Array_[\'env\']
+           Function timeSeriesRemoveTags (alias same_group2) (children 1)
+            ExpressionList (children 2)
+             Identifier group2
+             Literal Array_[\'env\']
+           Function timeSeriesRemoveTags (alias again_group2) (children 1)
+            ExpressionList (children 2)
+             Identifier src_group
+             Literal Array_[\'__name__\', \'env\']
+           Function timeSeriesRemoveTags (alias empty_group) (children 1)
+            ExpressionList (children 2)
+             Identifier group2
+             Literal Array_[\'region\']
+           Function timeSeriesRemoveTags (alias same_src_group) (children 1)
+            ExpressionList (children 2)
+             Identifier src_group
+             Literal Array_[]

@@ -1,0 +1,27 @@
+CreateQuery ts_dedup (children 3)
+ Identifier ts_dedup
+ Storage definition (children 2)
+  Function TimeSeries
+  Set
+ ViewTargets (children 2)
+  Storage definition (children 2)
+   Function ReplicatedMergeTree (children 1)
+    ExpressionList (children 2)
+     Literal \'/clickhouse/tables/{database}/05025_ts_dedup/samples\'
+     Literal \'r1\'
+   Function tuple (children 1)
+    ExpressionList (children 2)
+     Identifier id
+     Identifier timestamp
+  Storage definition (children 3)
+   Function ReplicatedMergeTree (children 1)
+    ExpressionList (children 2)
+     Literal \'/clickhouse/tables/{database}/05025_ts_dedup/recent\'
+     Literal \'r1\'
+   Function toDate (children 1)
+    ExpressionList (children 1)
+     Identifier timestamp
+   Function tuple (children 1)
+    ExpressionList (children 2)
+     Identifier id
+     Identifier timestamp

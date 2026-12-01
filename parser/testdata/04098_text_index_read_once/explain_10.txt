@@ -1,0 +1,59 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 4)
+    Function concat (children 1)
+     ExpressionList (children 2)
+      Literal \'use_skip_indexes_on_data_read: \'
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier Settings
+        Literal \'use_skip_indexes_on_data_read\'
+    Function concat (children 1)
+     ExpressionList (children 2)
+      Literal \'ReadSparseIndexBlocks: \'
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'TextIndexReadSparseIndexBlocks\'
+    Function concat (children 1)
+     ExpressionList (children 2)
+      Literal \'HeaderCacheHits: \'
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'TextIndexHeaderCacheHits\'
+    Function concat (children 1)
+     ExpressionList (children 2)
+      Literal \'HeaderCacheMisses: \'
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'TextIndexHeaderCacheMisses\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 4)
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier query
+       Literal \'SELECT%FROM t_text_index_read_once%\'
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier event_time_microseconds

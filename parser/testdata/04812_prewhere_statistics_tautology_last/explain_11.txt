@@ -1,0 +1,83 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 1)
+    Function and (alias selective_first) (children 1)
+     ExpressionList (children 2)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Function position (children 1)
+         ExpressionList (children 2)
+          Identifier prewhere_line
+          Literal \'equals(expensive\'
+        Literal UInt64_0
+      Function less (children 1)
+       ExpressionList (children 2)
+        Function position (children 1)
+         ExpressionList (children 2)
+          Identifier prewhere_line
+          Literal \'equals(expensive\'
+        Function position (children 1)
+         ExpressionList (children 2)
+          Identifier prewhere_line
+          Literal \'less(cheap\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 1)
+           Function arrayElement (alias prewhere_line) (children 1)
+            ExpressionList (children 2)
+             Function extractAll (children 1)
+              ExpressionList (children 2)
+               Function replaceRegexpAll (children 1)
+                ExpressionList (children 3)
+                 Identifier explain
+                 Literal \'__table1\\\\.\'
+                 Literal \'\'
+               Literal \'Prewhere filter column: ([^\\n]+)\'
+             Literal UInt64_1
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Subquery (children 1)
+              SelectWithUnionQuery (children 1)
+               ExpressionList (children 1)
+                SelectQuery (children 2)
+                 ExpressionList (children 1)
+                  Asterisk
+                 TablesInSelectQuery (children 1)
+                  TablesInSelectQueryElement (children 1)
+                   TableExpression (children 1)
+                    Function viewExplain (children 1)
+                     ExpressionList (children 3)
+                      Literal \'EXPLAIN\'
+                      Literal \'actions = 1\'
+                      Subquery (children 1)
+                       SelectWithUnionQuery (children 1)
+                        ExpressionList (children 1)
+                         SelectQuery (children 3)
+                          ExpressionList (children 1)
+                           Function count (children 1)
+                            ExpressionList
+                          TablesInSelectQuery (children 1)
+                           TablesInSelectQueryElement (children 1)
+                            TableExpression (children 1)
+                             TableIdentifier t_prewhere_tautology
+                          Function and (children 1)
+                           ExpressionList (children 2)
+                            Function less (children 1)
+                             ExpressionList (children 2)
+                              Identifier cheap
+                              Literal UInt64_255
+                            Function equals (children 1)
+                             ExpressionList (children 2)
+                              Identifier expensive
+                              Literal \'absent\'
+          Function like (children 1)
+           ExpressionList (children 2)
+            Identifier explain
+            Literal \'%Prewhere filter column%\'

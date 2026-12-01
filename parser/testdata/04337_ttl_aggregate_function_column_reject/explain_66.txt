@@ -1,0 +1,27 @@
+CreateQuery test_ttl_agg_dynamic_lenient_adaptor (children 3)
+ Identifier test_ttl_agg_dynamic_lenient_adaptor
+ Columns definition (children 1)
+  ExpressionList (children 3)
+   ColumnDeclaration key (children 1)
+    DataType UInt64
+   ColumnDeclaration dyn (children 1)
+    DataType Dynamic
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier key
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function greater (children 1)
+     ExpressionList (children 2)
+      Function length (children 1)
+       ExpressionList (children 1)
+        Identifier dyn
+      Literal UInt64_3

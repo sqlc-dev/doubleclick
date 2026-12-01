@@ -1,0 +1,80 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 5)
+   ExpressionList (children 1)
+    Function format (children 1)
+     ExpressionList (children 4)
+      Literal \'DistributedIndexAnalysisMicroseconds>0={}, DistributedIndexAnalysisReplicaFallback={}, DistributedIndexAnalysisMissingParts={}\'
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'DistributedIndexAnalysisMicroseconds\'
+        Literal UInt64_0
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'DistributedIndexAnalysisReplicaFallback\'
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'DistributedIndexAnalysisMissingParts\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 9)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function now (children 1)
+          ExpressionList
+         Literal UInt64_600
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Identifier is_initial_query
+     Function endsWith (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Function concat (children 1)
+        ExpressionList (children 2)
+         Literal \'-\'
+         Function currentDatabase (children 1)
+          ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier query_kind
+       Literal \'Select\'
+     Function greater (children 1)
+      ExpressionList (children 2)
+       Function position (children 1)
+        ExpressionList (children 2)
+         Identifier query
+         Literal \'explain indexes=1\'
+       Literal UInt64_0
+     Function not (children 1)
+      ExpressionList (children 1)
+       Function has (children 1)
+        ExpressionList (children 2)
+         Identifier databases
+         Literal \'system\'
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier event_time_microseconds
+   Literal UInt64_1

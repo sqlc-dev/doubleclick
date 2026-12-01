@@ -1,29 +1,52 @@
-CreateQuery tab3 (children 3)
- Identifier tab3
- Columns definition (children 1)
-  ExpressionList (children 4)
-   ColumnDeclaration a (children 1)
-    DataType UInt32
-   ColumnDeclaration b (children 1)
-    DataType UInt32
-   ColumnDeclaration c (children 1)
-    DataType UInt32
-   ColumnDeclaration d (children 1)
-    DataType UInt32
- Storage definition (children 2)
-  Function MergeTree
-  Function tuple (children 1)
-   ExpressionList (children 2)
-    Function multiply (children 1)
-     ExpressionList (children 2)
-      Function plus (children 1)
-       ExpressionList (children 2)
-        Identifier a
-        Identifier b
-      Identifier c
-    Function sin (children 1)
-     ExpressionList (children 1)
-      Function divide (children 1)
-       ExpressionList (children 2)
-        Identifier a
-        Identifier b
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Asterisk
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN\'
+               Literal \'actions = 1\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 3)
+                   ExpressionList (children 1)
+                    Asterisk
+                   TablesInSelectQuery (children 1)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      TableIdentifier tab2
+                   ExpressionList (children 2)
+                    OrderByElement (children 1)
+                     Function toTimeZone (children 1)
+                      ExpressionList (children 2)
+                       Function toTimezone (children 1)
+                        ExpressionList (children 2)
+                         Identifier x
+                         Literal \'UTC\'
+                       Literal \'CET\'
+                    OrderByElement (children 1)
+                     Function intDiv (children 1)
+                      ExpressionList (children 2)
+                       Function intDiv (children 1)
+                        ExpressionList (children 2)
+                         Identifier y
+                         Literal Int64_-2
+                       Literal Int64_-3
+   Function like (children 1)
+    ExpressionList (children 2)
+     Identifier explain
+     Literal \'%sort description%\'

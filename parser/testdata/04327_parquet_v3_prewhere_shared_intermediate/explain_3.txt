@@ -1,0 +1,86 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 5)
+   ExpressionList (children 1)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 2)
+         ExpressionList (children 3)
+          Function multiIf (alias m1) (children 1)
+           ExpressionList (children 3)
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier a
+              Literal \'foo\'
+            Literal \'bar\'
+            Literal NULL
+          Function multiIf (alias m2) (children 1)
+           ExpressionList (children 3)
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier a
+              Literal \'foo\'
+            Identifier b
+            Literal NULL
+          Identifier ts
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            Function file (children 1)
+             ExpressionList (children 3)
+              Function concat (children 1)
+               ExpressionList (children 2)
+                Function currentDatabase (children 1)
+                 ExpressionList
+                Literal \'_04327.parquet\'
+              Identifier Parquet
+              Literal \'a Nullable(String), b Nullable(String), ts Nullable(Int64)\'
+   ExpressionList (children 3)
+    Identifier m2
+    Identifier ts
+    Identifier rn
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 3)
+           Identifier f.m2
+           Identifier f.ts
+           Function row_number (alias rn) (children 2)
+            ExpressionList
+            WindowDefinition (children 2)
+             ExpressionList (children 1)
+              Literal UInt64_1
+             ExpressionList (children 1)
+              OrderByElement (children 1)
+               Identifier f.ts
+          TablesInSelectQuery (children 2)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier flat (alias f)
+           TablesInSelectQueryElement (children 2)
+            TableExpression (children 1)
+             Subquery (alias p) (children 1)
+              SelectWithUnionQuery (children 1)
+               ExpressionList (children 1)
+                SelectQuery (children 1)
+                 ExpressionList (children 1)
+                  Literal \'bar\' (alias k)
+            TableJoin (children 1)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier f.m1
+               Identifier p.k
+          Function isNotNull (children 1)
+           ExpressionList (children 1)
+            Identifier f.m2
+   Function equals (children 1)
+    ExpressionList (children 2)
+     Identifier rn
+     Literal UInt64_1
+   Set

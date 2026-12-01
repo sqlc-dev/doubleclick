@@ -1,0 +1,33 @@
+CreateQuery test_ttl_selector_lifted_branch_accept (children 3)
+ Identifier test_ttl_selector_lifted_branch_accept
+ Columns definition (children 1)
+  ExpressionList (children 4)
+   ColumnDeclaration cond (children 1)
+    DataType UInt8
+   ColumnDeclaration n (children 1)
+    DataType UInt32
+   ColumnDeclaration m (children 1)
+    DataType UInt32
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+ Storage definition (children 3)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Function toDateTime (children 1)
+       ExpressionList (children 1)
+        Function if (children 1)
+         ExpressionList (children 3)
+          Identifier cond
+          Function CAST (children 1)
+           ExpressionList (children 2)
+            Identifier n
+            Literal \'Dynamic\'
+          Identifier m
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1

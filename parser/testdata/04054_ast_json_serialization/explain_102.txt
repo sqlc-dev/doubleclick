@@ -1,0 +1,41 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 6)
+    Literal \'Columns_definition\' (alias t)
+    Function JSONExtractString (alias tp) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'columns_list\'
+      Literal \'type\'
+    Function JSONHas (alias has_cols) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'columns_list\'
+      Literal \'columns\'
+    Function JSONHas (alias has_idx) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'columns_list\'
+      Literal \'indices\'
+    Function JSONHas (alias has_con) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'columns_list\'
+      Literal \'constraints\'
+    Function JSONHas (alias has_proj) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'columns_list\'
+      Literal \'projections\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 1)
+           Function parseQueryToJSON (alias j) (children 1)
+            ExpressionList (children 1)
+             Literal \'CREATE TABLE t (a UInt64, INDEX idx a TYPE minmax GRANULARITY 1, CONSTRAINT c CHECK a > 0, PROJECTION p (SELECT a)) ENGINE = MergeTree ORDER BY a\'

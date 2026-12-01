@@ -1,0 +1,191 @@
+SelectWithUnionQuery (children 2)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 3)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 4)
+         ExpressionList (children 6)
+          Identifier sym
+          Identifier px
+          Identifier qty1
+          Identifier qty2
+          Identifier ts
+          Literal UInt64_2 (alias N)
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier test_repro_101693
+         Function and (children 1)
+          ExpressionList (children 3)
+           Function equals (children 1)
+            ExpressionList (children 2)
+             Identifier dt
+             Literal \'2025-03-13\'
+           Function greaterOrEquals (children 1)
+            ExpressionList (children 2)
+             Identifier ts
+             Literal UInt64_100000
+           Function equals (children 1)
+            ExpressionList (children 2)
+             Identifier market
+             Literal UInt64_1
+         ExpressionList (children 1)
+          WindowListElement (children 1)
+           WindowDefinition (children 2)
+            ExpressionList (children 1)
+             Identifier sym
+            ExpressionList (children 1)
+             OrderByElement (children 1)
+              Identifier ts
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 4)
+         ExpressionList (children 8)
+          Asterisk
+          Identifier i
+          Function arrayElement (alias prev_px1) (children 1)
+           ExpressionList (children 2)
+            Function arrayReverse (children 1)
+             ExpressionList (children 1)
+              Function groupArray (children 1)
+               ExpressionList (children 1)
+                Identifier px
+            Identifier i
+          Function arrayElement (alias prev_px2) (children 1)
+           ExpressionList (children 2)
+            Function arrayReverse (children 1)
+             ExpressionList (children 1)
+              Function groupArray (children 1)
+               ExpressionList (children 1)
+                Identifier px
+            Function plus (children 1)
+             ExpressionList (children 2)
+              Identifier i
+              Literal UInt64_1
+          Function arrayElement (alias prev_ts1) (children 1)
+           ExpressionList (children 2)
+            Function arrayReverse (children 1)
+             ExpressionList (children 1)
+              Function groupArray (children 1)
+               ExpressionList (children 1)
+                Identifier ts
+            Identifier i
+          Function arrayElement (alias prev_ts2) (children 1)
+           ExpressionList (children 2)
+            Function arrayReverse (children 1)
+             ExpressionList (children 1)
+              Function groupArray (children 1)
+               ExpressionList (children 1)
+                Identifier ts
+            Function plus (children 1)
+             ExpressionList (children 2)
+              Identifier i
+              Literal UInt64_1
+          Function arrayElement (alias prev_qty2_1) (children 1)
+           ExpressionList (children 2)
+            Function arrayReverse (children 1)
+             ExpressionList (children 1)
+              Function groupArray (children 1)
+               ExpressionList (children 1)
+                Identifier qty2
+            Function plus (children 1)
+             ExpressionList (children 2)
+              Identifier i
+              Literal UInt64_1
+          Function arrayElement (alias prev_qty2_2) (children 1)
+           ExpressionList (children 2)
+            Function arrayReverse (children 1)
+             ExpressionList (children 1)
+              Function groupArray (children 1)
+               ExpressionList (children 1)
+                Identifier qty2
+            Identifier i
+         TablesInSelectQuery (children 2)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier base
+          TablesInSelectQueryElement (children 1)
+           ArrayJoin (children 1)
+            ExpressionList (children 1)
+             Function range (alias i) (children 1)
+              ExpressionList (children 2)
+               Literal UInt64_1
+               Literal UInt64_100
+         Function less (children 1)
+          ExpressionList (children 2)
+           Identifier i
+           Identifier N
+         ExpressionList (children 1)
+          WindowListElement (children 1)
+           WindowDefinition (children 2)
+            ExpressionList (children 1)
+             Function tuple (children 1)
+              ExpressionList (children 2)
+               Identifier sym
+               Identifier i
+            ExpressionList (children 1)
+             OrderByElement (children 1)
+              Identifier ts
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 4)
+         ExpressionList (children 4)
+          Identifier sym
+          Identifier i
+          Identifier px
+          Function if (alias final_qty) (children 1)
+           ExpressionList (children 3)
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Function any (children 1)
+               ExpressionList (children 1)
+                Identifier px
+              Function any (children 1)
+               ExpressionList (children 1)
+                Identifier prev_px2
+            Function least (children 1)
+             ExpressionList (children 2)
+              Function minus (children 1)
+               ExpressionList (children 2)
+                Function max (children 1)
+                 ExpressionList (children 1)
+                  Identifier qty2
+                Function any (children 1)
+                 ExpressionList (children 1)
+                  Identifier prev_qty2_1
+              Function max (children 1)
+               ExpressionList (children 1)
+                Identifier qty1
+            Function max (children 1)
+             ExpressionList (children 1)
+              Identifier qty2
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier expanded
+         Function greaterOrEquals (children 1)
+          ExpressionList (children 2)
+           Identifier px
+           Function least (children 1)
+            ExpressionList (children 2)
+             Identifier prev_px1
+             Identifier prev_px2
+         ExpressionList (children 3)
+          Identifier sym
+          Identifier i
+          Identifier px
+   ExpressionList (children 1)
+    Asterisk
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier result
+   Set
+ Identifier Null

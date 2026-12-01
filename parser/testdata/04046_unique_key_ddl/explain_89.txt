@@ -1,0 +1,33 @@
+CreateQuery uk_ttl_full (children 3)
+ Identifier uk_ttl_full
+ Columns definition (children 1)
+  ExpressionList (children 3)
+   ColumnDeclaration c0 (children 1)
+    DataType UInt32
+   ColumnDeclaration sk (children 1)
+    DataType UInt64
+   ColumnDeclaration ts (children 1)
+    DataType DateTime
+ Storage definition (children 7)
+  Function MergeTree
+  Function toDate (children 1)
+   ExpressionList (children 1)
+    Identifier ts
+  Function tuple (children 1)
+   ExpressionList (children 2)
+    Identifier c0
+    Identifier sk
+  Function tuple (children 1)
+   ExpressionList (children 2)
+    Identifier c0
+    Identifier sk
+  Identifier c0
+  Identifier sk
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier ts
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1

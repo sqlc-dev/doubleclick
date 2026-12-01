@@ -1,19 +1,35 @@
-InsertQuery   (children 3)
+CreateQuery test_table (children 3)
  Identifier test_table
- ExpressionList (children 2)
+ Columns definition (children 1)
+  ExpressionList (children 6)
+   ColumnDeclaration timestamp (children 1)
+    DataType DateTime
+   ColumnDeclaration value (children 1)
+    DataType UInt64
+   ColumnDeclaration day (children 2)
+    DataType Date
+    Function toDate (children 1)
+     ExpressionList (children 1)
+      Identifier timestamp
+   ColumnDeclaration day1 (children 2)
+    DataType Date
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier day
+      Literal UInt64_1
+   ColumnDeclaration day2 (children 2)
+    DataType Date
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier day1
+      Literal UInt64_1
+   ColumnDeclaration time (children 2)
+    DataType DateTime
+    Identifier timestamp
+ Storage definition (children 4)
+  Function MergeTree
+  Function toYYYYMMDD (children 1)
+   ExpressionList (children 1)
+    Identifier timestamp
   Identifier timestamp
-  Identifier value
- SelectWithUnionQuery (children 1)
-  ExpressionList (children 1)
-   SelectQuery (children 2)
-    ExpressionList (children 2)
-     Function toDateTime (children 1)
-      ExpressionList (children 1)
-       Literal \'2020-01-03 12:00:00\'
-     Literal UInt64_1
-    TablesInSelectQuery (children 1)
-     TablesInSelectQueryElement (children 1)
-      TableExpression (children 1)
-       Function numbers (children 1)
-        ExpressionList (children 1)
-         Literal UInt64_10
+  Set

@@ -1,0 +1,152 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 8)
+    Literal \'remote queries\'
+    Function greaterOrEquals (children 1)
+     ExpressionList (children 2)
+      Function countIf (children 1)
+       ExpressionList (children 1)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier is_initial_query
+          Literal UInt64_0
+      Literal UInt64_1
+    Literal \'filter built on worker\'
+    Function greater (children 1)
+     ExpressionList (children 2)
+      Function sumIf (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'RuntimeFiltersCreated\'
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier is_initial_query
+          Literal UInt64_0
+      Literal UInt64_0
+    Literal \'filter applied on worker\'
+    Function less (children 1)
+     ExpressionList (children 2)
+      Function sumIf (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'RuntimeFilterRowsPassed\'
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier is_initial_query
+          Literal UInt64_0
+      Function sumIf (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'RuntimeFilterRowsChecked\'
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier is_initial_query
+          Literal UInt64_0
+    Literal \'filter never disabled\'
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Function sumIf (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'RuntimeFilterRowsSkipped\'
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier is_initial_query
+          Literal UInt64_0
+      Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 4)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier initial_query_id
+       Subquery (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 5)
+           ExpressionList (children 1)
+            Identifier query_id
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier system.query_log
+           Function and (children 1)
+            ExpressionList (children 7)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier type
+               Literal \'QueryFinish\'
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier is_initial_query
+               Literal UInt64_1
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier current_database
+               Function currentDatabase (children 1)
+                ExpressionList
+             Function has (children 1)
+              ExpressionList (children 2)
+               Identifier tables
+               Function concat (children 1)
+                ExpressionList (children 2)
+                 Function currentDatabase (children 1)
+                  ExpressionList
+                 Literal \'.rf_probe\'
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Function arrayElement (children 1)
+                ExpressionList (children 2)
+                 Identifier Settings
+                 Literal \'enable_join_runtime_filters\'
+               Literal \'1\'
+             Function greaterOrEquals (children 1)
+              ExpressionList (children 2)
+               Identifier event_date
+               Function yesterday (children 1)
+                ExpressionList
+             Function greater (children 1)
+              ExpressionList (children 2)
+               Identifier event_time
+               Function minus (children 1)
+                ExpressionList (children 2)
+                 Function now (children 1)
+                  ExpressionList
+                 Function toIntervalHour (children 1)
+                  ExpressionList (children 1)
+                   Literal UInt64_1
+           ExpressionList (children 1)
+            OrderByElement (children 1)
+             Identifier event_time
+           Literal UInt64_1
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greater (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function now (children 1)
+          ExpressionList
+         Function toIntervalHour (children 1)
+          ExpressionList (children 1)
+           Literal UInt64_1

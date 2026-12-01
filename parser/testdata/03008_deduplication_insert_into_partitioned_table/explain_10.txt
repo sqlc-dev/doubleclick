@@ -1,5 +1,26 @@
-SelectWithUnionQuery (children 1)
- ExpressionList (children 1)
-  SelectQuery (children 1)
-   ExpressionList (children 1)
-    Literal \'partitioned_table is deduplicated bacause deduplication works in scope of one partiotion:\'
+CreateQuery mv_table_1 (children 4)
+ Identifier mv_table_1
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration key (children 1)
+    DataType Int64
+   ColumnDeclaration value (children 1)
+    DataType String
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 2)
+    ExpressionList (children 2)
+     Identifier key
+     Identifier value
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier partitioned_table_1
+ ViewTargets (children 1)
+  Storage definition (children 2)
+   Function ReplicatedMergeTree (children 1)
+    ExpressionList (children 2)
+     Literal \'/clickhouse/tables/{database}/03008_deduplication_insert_into_partitioned_table_1_mv\'
+     Literal \'{replica}\'
+   Function tuple (children 1)
+    ExpressionList

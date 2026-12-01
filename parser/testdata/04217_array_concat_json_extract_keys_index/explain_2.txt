@@ -1,0 +1,40 @@
+CreateQuery t_88558_json (children 4)
+ Identifier t_88558_json
+ Columns definition (children 2)
+  ExpressionList (children 3)
+   ColumnDeclaration attribute (children 1)
+    DataType String
+   ColumnDeclaration resource (children 1)
+    DataType LowCardinality (children 1)
+     ExpressionList (children 1)
+      DataType String
+   ColumnDeclaration scope (children 1)
+    DataType LowCardinality (children 1)
+     ExpressionList (children 1)
+      DataType String
+  ExpressionList (children 1)
+   Index (children 2)
+    Function arrayConcat (children 1)
+     ExpressionList (children 3)
+      Function JSONExtractKeys (children 1)
+       ExpressionList (children 1)
+        Identifier attribute
+      Function JSONExtractKeys (children 1)
+       ExpressionList (children 1)
+        Identifier scope
+      Function JSONExtractKeys (children 1)
+       ExpressionList (children 1)
+        Identifier resource
+    Function set (children 1)
+     ExpressionList (children 1)
+      Literal UInt64_100
+ Storage definition (children 2)
+  Function MergeTree
+  Identifier resource
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 1)
+    ExpressionList (children 3)
+     Literal \'{"cluster":"b","c":1}\'
+     Literal \'{"d":"e","job":"g"}\'
+     Literal \'{}\'

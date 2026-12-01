@@ -1,0 +1,46 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 3)
+    Identifier log_comment
+    Function equals (alias total_equals_result) (children 1)
+     ExpressionList (children 2)
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'JoinResultRowCount\'
+      Identifier result_rows
+    Function greater (alias has_delayed_rows) (children 1)
+     ExpressionList (children 2)
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'JoinDelayedJoinedTransformRowCount\'
+      Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 4)
+     Function in (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Literal Tuple_(\'04657_mem_inner\', \'04657_spill_inner\', \'04657_spill_left\', \'04657_spill_right\', \'04657_spill_full\', \'04657_grace_inner\', \'04657_ph_right\', \'04657_ph_full\')
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier log_comment

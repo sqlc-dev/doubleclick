@@ -1,0 +1,26 @@
+CreateQuery test_ttl_agg_bitmap (children 3)
+ Identifier test_ttl_agg_bitmap
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration k (children 1)
+    DataType UInt64
+   ColumnDeclaration bm (children 1)
+    DataType AggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier groupBitmap
+      DataType UInt64
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier k
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Function toDateTime (children 1)
+       ExpressionList (children 1)
+        Function bitmapCardinality (children 1)
+         ExpressionList (children 1)
+          Identifier bm
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1

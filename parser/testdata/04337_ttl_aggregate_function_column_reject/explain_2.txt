@@ -1,0 +1,29 @@
+CreateQuery test_ttl_agg_col (children 3)
+ Identifier test_ttl_agg_col
+ Columns definition (children 1)
+  ExpressionList (children 3)
+   ColumnDeclaration key1 (children 1)
+    DataType String
+   ColumnDeclaration key2 (children 1)
+    DataType String
+   ColumnDeclaration ts (children 2)
+    DataType AggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier max
+      DataType DateTime64 (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_3
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Function toDateTime (children 1)
+       ExpressionList (children 1)
+        Identifier ts
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+ Storage definition (children 2)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList (children 2)
+    Identifier key1
+    Identifier key2

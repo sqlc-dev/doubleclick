@@ -1,0 +1,62 @@
+CreateQuery session_records (children 2)
+ Identifier session_records
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 2)
+    ExpressionList (children 6)
+     Identifier ch.recorded_name (alias recorded_name)
+     Function if (alias setting) (children 1)
+      ExpressionList (children 3)
+       Function notEquals (children 1)
+        ExpressionList (children 2)
+         Identifier s.alias_for
+         Literal \'\'
+       Identifier s.alias_for
+       Identifier ch.recorded_name
+     Identifier ch.version (alias version)
+     Identifier ch.previous_value (alias previous_value)
+     Identifier ch.new_value (alias new_value)
+     Identifier ch.reason (alias reason)
+    TablesInSelectQuery (children 2)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       Subquery (alias ch) (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 3)
+           ExpressionList (children 5)
+            Identifier version
+            Function tupleElement (alias recorded_name) (children 1)
+             ExpressionList (children 2)
+              Function arrayJoin (alias c) (children 1)
+               ExpressionList (children 1)
+                Identifier changes
+              Literal \'name\'
+            Function tupleElement (alias previous_value) (children 1)
+             ExpressionList (children 2)
+              Identifier c
+              Literal \'previous_value\'
+            Function tupleElement (alias new_value) (children 1)
+             ExpressionList (children 2)
+              Identifier c
+              Literal \'new_value\'
+            Function tupleElement (alias reason) (children 1)
+             ExpressionList (children 2)
+              Identifier c
+              Literal \'reason\'
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier system.settings_changes
+           Function equals (children 1)
+            ExpressionList (children 2)
+             Identifier type
+             Literal \'Session\'
+     TablesInSelectQueryElement (children 2)
+      TableExpression (children 1)
+       TableIdentifier system.settings (alias s)
+      TableJoin (children 1)
+       Function equals (children 1)
+        ExpressionList (children 2)
+         Identifier s.name
+         Identifier ch.recorded_name

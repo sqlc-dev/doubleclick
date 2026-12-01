@@ -1,0 +1,77 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function greater (children 1)
+     ExpressionList (children 2)
+      Function count (children 1)
+       ExpressionList
+      Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.text_log
+   Function and (children 1)
+    ExpressionList (children 4)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier query_id
+       Subquery (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 3)
+           ExpressionList (children 1)
+            Function argMax (children 1)
+             ExpressionList (children 2)
+              Identifier query_id
+              Identifier event_time_microseconds
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier system.query_log
+           Function and (children 1)
+            ExpressionList (children 6)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier current_database
+               Function currentDatabase (children 1)
+                ExpressionList
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier log_comment
+               Literal \'05038_hedged_plan_limits_fallback\'
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier type
+               Literal \'QueryFinish\'
+             Identifier is_initial_query
+             Function greaterOrEquals (children 1)
+              ExpressionList (children 2)
+               Identifier event_date
+               Function yesterday (children 1)
+                ExpressionList
+             Function greaterOrEquals (children 1)
+              ExpressionList (children 2)
+               Identifier event_time
+               Function minus (children 1)
+                ExpressionList (children 2)
+                 Function now (children 1)
+                  ExpressionList
+                 Literal UInt64_600
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier message
+       Literal \'Sending query as SQL because a replica does not support query-plan serialization version%\'
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function now (children 1)
+          ExpressionList
+         Literal UInt64_600

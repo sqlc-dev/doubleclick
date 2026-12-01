@@ -1,0 +1,59 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 3)
+    Subquery (alias jemalloc_enabled) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Function in (children 1)
+          ExpressionList (children 2)
+           Identifier value
+           Literal Tuple_(\'ON\', \'1\')
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.build_options
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier name
+          Literal \'USE_JEMALLOC\'
+    Subquery (alias total_rows) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 2)
+        ExpressionList (children 1)
+         Function count (children 1)
+          ExpressionList
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.jemalloc_arena_bins
+    Subquery (alias arenas) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 2)
+        ExpressionList (children 1)
+         Function uniqExact (children 1)
+          ExpressionList (children 1)
+           Identifier arena
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.jemalloc_arena_bins
+   ExpressionList (children 2)
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Identifier total_rows
+        Literal UInt64_0
+      Identifier jemalloc_enabled
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Identifier arenas
+        Literal UInt64_0
+      Identifier jemalloc_enabled

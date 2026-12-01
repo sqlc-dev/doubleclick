@@ -1,14 +1,25 @@
-InsertQuery   (children 2)
+CreateQuery tab (children 3)
  Identifier tab
- SelectWithUnionQuery (children 1)
+ Columns definition (children 2)
+  ExpressionList (children 2)
+   ColumnDeclaration id (children 1)
+    DataType UInt32
+   ColumnDeclaration message (children 1)
+    DataType String
   ExpressionList (children 1)
-   SelectQuery (children 2)
-    ExpressionList (children 2)
-     Identifier number
-     Literal \'ClickHouse is fast, really fast!\'
-    TablesInSelectQuery (children 1)
-     TablesInSelectQueryElement (children 1)
-      TableExpression (children 1)
-       Function numbers (children 1)
-        ExpressionList (children 1)
-         Literal UInt64_1024
+   Index (children 2)
+    Identifier message
+    Function text (children 1)
+     ExpressionList (children 2)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier tokenizer
+        Literal \'splitByNonAlpha\'
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier posting_list_block_size
+        Literal UInt64_10000000
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier id
+  Set

@@ -1,0 +1,35 @@
+CreateQuery test_ttl_agg_if_branch (children 3)
+ Identifier test_ttl_agg_if_branch
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration cond (children 1)
+    DataType UInt8
+   ColumnDeclaration ts (children 1)
+    DataType AggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier max
+      DataType DateTime64 (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_3
+ Storage definition (children 3)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Function if (children 1)
+       ExpressionList (children 3)
+        Identifier cond
+        Function toDateTime (children 1)
+         ExpressionList (children 1)
+          Identifier ts
+        Function toDateTime (children 1)
+         ExpressionList (children 1)
+          Function finalizeAggregation (children 1)
+           ExpressionList (children 1)
+            Identifier ts
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1

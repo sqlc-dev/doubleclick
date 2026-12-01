@@ -1,0 +1,44 @@
+CreateQuery ts_tags (children 3)
+ Identifier ts_tags
+ Columns definition (children 1)
+  ExpressionList (children 5)
+   ColumnDeclaration id (children 1)
+    DataType UUID
+   ColumnDeclaration metric_name (children 1)
+    DataType LowCardinality (children 1)
+     ExpressionList (children 1)
+      DataType String
+   ColumnDeclaration tags (children 1)
+    DataType Map (children 1)
+     ExpressionList (children 2)
+      DataType LowCardinality (children 1)
+       ExpressionList (children 1)
+        DataType String
+      DataType String
+   ColumnDeclaration min_time (children 1)
+    DataType SimpleAggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier min
+      DataType Nullable (children 1)
+       ExpressionList (children 1)
+        DataType DateTime64 (children 1)
+         ExpressionList (children 2)
+          Literal UInt64_9
+          Literal \'UTC\'
+   ColumnDeclaration max_time (children 1)
+    DataType SimpleAggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier max
+      DataType Nullable (children 1)
+       ExpressionList (children 1)
+        DataType DateTime64 (children 1)
+         ExpressionList (children 2)
+          Literal UInt64_9
+          Literal \'UTC\'
+ Storage definition (children 3)
+  Function AggregatingMergeTree
+  Function tuple (children 1)
+   ExpressionList (children 2)
+    Identifier metric_name
+    Identifier id
+  Set

@@ -1,0 +1,71 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 2)
+    Function countIf (alias report_join_leaks) (children 1)
+     ExpressionList (children 1)
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%JOIN_SIDE_SECRET_PLAINTEXT%\'
+    Function greater (alias report_join_hidden) (children 1)
+     ExpressionList (children 2)
+      Function countIf (children 1)
+       ExpressionList (children 1)
+        Function like (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \'%[HIDDEN]%\'
+      Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Function viewExplain (children 1)
+       ExpressionList (children 3)
+        Literal \'EXPLAIN PLAN\'
+        Literal \'actions = 1, pretty = 1\'
+        Subquery (children 1)
+         SelectWithUnionQuery (children 1)
+          ExpressionList (children 1)
+           SelectQuery (children 2)
+            ExpressionList (children 1)
+             Identifier n.number
+            TablesInSelectQuery (children 2)
+             TablesInSelectQueryElement (children 1)
+              TableExpression (children 1)
+               Function numbers (alias n) (children 1)
+                ExpressionList (children 1)
+                 Literal UInt64_1
+             TablesInSelectQueryElement (children 2)
+              TableExpression (children 1)
+               Subquery (alias s) (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 1)
+                   ExpressionList (children 1)
+                    Function decrypt (alias k) (children 1)
+                     ExpressionList (children 4)
+                      Literal \'aes-128-cbc\'
+                      Function unhex (children 1)
+                       ExpressionList (children 1)
+                        Function hex (children 1)
+                         ExpressionList (children 1)
+                          Function encrypt (children 1)
+                           ExpressionList (children 4)
+                            Literal \'[HIDDEN]\'
+                            Literal \'[HIDDEN]\'
+                            Literal \'[HIDDEN]\'
+                            Literal \'[HIDDEN]\'
+                      Literal \'[HIDDEN]\'
+                      Literal \'[HIDDEN]\'
+              TableJoin (children 1)
+               Function equals (children 1)
+                ExpressionList (children 2)
+                 Function HMAC (children 1)
+                  ExpressionList (children 3)
+                   Literal \'sha256\'
+                   Function toString (children 1)
+                    ExpressionList (children 1)
+                     Identifier n.number
+                   Identifier s.k
+                 Literal \'\'

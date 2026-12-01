@@ -1,0 +1,28 @@
+CreateQuery ttl_delete_where_recalc (children 3)
+ Identifier ttl_delete_where_recalc
+ Columns definition (children 1)
+  ExpressionList (children 3)
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+   ColumnDeclaration should_delete (children 2)
+    DataType UInt8
+    Literal UInt64_0
+   ColumnDeclaration val (children 1)
+    DataType UInt32
+ Storage definition (children 4)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalSecond (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier should_delete
+      Literal UInt64_1
+  Set

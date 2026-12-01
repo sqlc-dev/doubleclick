@@ -1,0 +1,49 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 2)
+    Function countIf (alias samples_table_reads) (children 1)
+     ExpressionList (children 1)
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%ReadFromMergeTree%samples_table%\'
+    Function greater (alias uses_materialized_cte) (children 1)
+     ExpressionList (children 2)
+      Function countIf (children 1)
+       ExpressionList (children 1)
+        Function like (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \'%MaterializingCTEs%\'
+      Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN\'
+               Literal \'\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 2)
+                   ExpressionList (children 1)
+                    Asterisk
+                   TablesInSelectQuery (children 1)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      Function prometheusQuery (children 1)
+                       ExpressionList (children 3)
+                        Literal \'prometheus\'
+                        Literal \'sum by (dc) (m) / on (dc) count by (dc) (m)\'
+                        Literal UInt64_130

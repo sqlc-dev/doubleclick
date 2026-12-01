@@ -1,0 +1,112 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 9)
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group1
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group2
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group3
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group4
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group5
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group6
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier same_src_group
+      Identifier src_group
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier again_src_group
+      Identifier src_group
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier once_again_src_group
+      Identifier src_group
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 10)
+           Function timeSeriesTagsToGroup (alias src_group) (children 1)
+            ExpressionList (children 1)
+             Function array (children 1)
+              ExpressionList (children 3)
+               Literal Tuple_(\'__name__\', \'up\')
+               Literal Tuple_(\'job\', \'api-server\')
+               Literal Tuple_(\'service\', \'a:c\')
+           Function timeSeriesReplaceTag (alias group1) (children 1)
+            ExpressionList (children 5)
+             Identifier src_group
+             Literal \'foo\'
+             Literal \'$1\'
+             Literal \'service\'
+             Literal \'(.*):.*\'
+           Function timeSeriesReplaceTag (alias group2) (children 1)
+            ExpressionList (children 5)
+             Identifier src_group
+             Literal \'foo\'
+             Literal \'$0\'
+             Literal \'service\'
+             Literal \'(.*):.*\'
+           Function timeSeriesReplaceTag (alias group3) (children 1)
+            ExpressionList (children 5)
+             Identifier src_group
+             Literal \'foo\'
+             Literal \'$name\'
+             Literal \'service\'
+             Literal \'(?P<name>.*):(?P<version>.*)\'
+           Function timeSeriesReplaceTag (alias group4) (children 1)
+            ExpressionList (children 5)
+             Identifier src_group
+             Literal \'foo\'
+             Literal \'begin ${name} sep ${version} end\'
+             Literal \'service\'
+             Literal \'(?P<name>.*):(?P<version>.*)\'
+           Function timeSeriesReplaceTag (alias group5) (children 1)
+            ExpressionList (children 5)
+             Identifier src_group
+             Literal \'service\'
+             Literal \'${2}:${1}\'
+             Literal \'service\'
+             Literal \'(.*):(.*)\'
+           Function timeSeriesReplaceTag (alias group6) (children 1)
+            ExpressionList (children 5)
+             Identifier src_group
+             Literal \'service\'
+             Literal \'\'
+             Literal \'service\'
+             Literal \'(.*):(.*)\'
+           Function timeSeriesReplaceTag (alias same_src_group) (children 1)
+            ExpressionList (children 5)
+             Identifier src_group
+             Literal \'foo\'
+             Literal \'$0\'
+             Literal \'service\'
+             Literal \'unknown.*\'
+           Function timeSeriesReplaceTag (alias again_src_group) (children 1)
+            ExpressionList (children 5)
+             Identifier src_group
+             Literal \'service\'
+             Literal \'$0\'
+             Literal \'service\'
+             Literal \'unknown.*\'
+           Function timeSeriesReplaceTag (alias once_again_src_group) (children 1)
+            ExpressionList (children 5)
+             Identifier src_group
+             Literal \'foo\'
+             Literal \'$0\'
+             Literal \'service\'
+             Literal \':\'

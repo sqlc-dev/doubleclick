@@ -1,0 +1,61 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 3)
+    Identifier log_comment
+    Function if (children 1)
+     ExpressionList (children 3)
+      Function lessOrEquals (children 1)
+       ExpressionList (children 2)
+        Identifier read_rows
+        Function multiply (children 1)
+         ExpressionList (children 2)
+          Literal UInt64_8192
+          Identifier expected_granules
+      Literal \'Ok\'
+      Function format (children 1)
+       ExpressionList (children 3)
+        Literal \'Fail: {} rows read in query {}\'
+        Identifier read_rows
+        Identifier query_id
+    Literal UInt64_4 (alias expected_granules)
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 5)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Subquery (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 2)
+           ExpressionList (children 1)
+            Identifier ts
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier start_ts
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Literal \'test_04201%\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier log_comment

@@ -1,0 +1,37 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 5)
+    Identifier l.id
+    Identifier l.start
+    Identifier l.stop
+    Identifier l.symbol
+    Identifier l.price
+   TablesInSelectQuery (children 2)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier wide_ranges_anti (alias l)
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier narrow_ranges_anti (alias r)
+     TableJoin (children 1)
+      Function and (children 1)
+       ExpressionList (children 3)
+        Function less (children 1)
+         ExpressionList (children 2)
+          Identifier l.start
+          Identifier r.stop
+        Function less (children 1)
+         ExpressionList (children 2)
+          Identifier r.start
+          Identifier l.stop
+        Function less (children 1)
+         ExpressionList (children 2)
+          Function plus (children 1)
+           ExpressionList (children 2)
+            Identifier l.price
+            Identifier r.bid
+          Literal UInt64_400
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier id

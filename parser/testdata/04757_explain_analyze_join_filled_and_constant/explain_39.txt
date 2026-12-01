@@ -1,0 +1,88 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 6)
+    Function countIf (alias left_group) (children 1)
+     ExpressionList (children 1)
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%Left: rows%\'
+    Function countIf (alias right_group) (children 1)
+     ExpressionList (children 1)
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%Right: rows%\'
+    Function countIf (alias match_rate_group) (children 1)
+     ExpressionList (children 1)
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%match rate%\'
+    Function maxIf (alias matched_left) (children 1)
+     ExpressionList (children 2)
+      Function extract (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'matched (not collected|[0-9]+)\'
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%Left: rows%\'
+    Function maxIf (alias match_rate_left) (children 1)
+     ExpressionList (children 2)
+      Function extract (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'match rate ([0-9.]+)%\'
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%Left: rows%\'
+    Function maxIf (alias fanout_left) (children 1)
+     ExpressionList (children 2)
+      Function extract (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'fanout ([0-9.]+)\'
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%Left: rows%\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN ANALYZE\'
+               Literal \'matches = 1\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 3)
+                   ExpressionList (children 1)
+                    Function count (children 1)
+                     ExpressionList
+                   TablesInSelectQuery (children 2)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      TableIdentifier left_side
+                    TablesInSelectQueryElement (children 2)
+                     TableExpression (children 1)
+                      TableIdentifier right_dictionary
+                     TableJoin (children 1)
+                      Function equals (children 1)
+                       ExpressionList (children 2)
+                        Identifier left_side.k
+                        Identifier right_dictionary.k
+                   Set

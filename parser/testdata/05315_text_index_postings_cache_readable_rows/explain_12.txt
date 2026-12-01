@@ -1,0 +1,34 @@
+CreateQuery t_text_index_cache_bitpacking (children 3)
+ Identifier t_text_index_cache_bitpacking
+ Columns definition (children 2)
+  ExpressionList (children 3)
+   ColumnDeclaration id (children 1)
+    DataType UInt32
+   ColumnDeclaration k (children 1)
+    DataType UInt32
+   ColumnDeclaration message (children 1)
+    DataType String
+  ExpressionList (children 2)
+   Index (children 2)
+    Identifier k
+    Function minmax
+   Index (children 2)
+    Identifier message
+    Function text (children 1)
+     ExpressionList (children 3)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier tokenizer
+        Identifier splitByNonAlpha
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier posting_list_codec
+        Literal \'bitpacking\'
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier posting_list_block_size
+        Literal UInt64_64
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier id
+  Set

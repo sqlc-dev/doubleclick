@@ -1,9 +1,43 @@
-SelectWithUnionQuery (children 1)
- ExpressionList (children 1)
-  SelectQuery (children 2)
-   ExpressionList (children 1)
-    Asterisk
-   TablesInSelectQuery (children 1)
-    TablesInSelectQueryElement (children 1)
-     TableExpression (children 1)
-      TableIdentifier agg_table
+CreateQuery agg_table (children 3)
+ Identifier agg_table
+ Columns definition (children 1)
+  ExpressionList (children 5)
+   ColumnDeclaration time (children 2)
+    DataType DateTime
+    Function CODEC (children 1)
+     ExpressionList (children 2)
+      Function DoubleDelta
+      Function LZ4
+   ColumnDeclaration xxx (children 1)
+    DataType String
+   ColumnDeclaration two_values (children 1)
+    TupleDataType Tuple (children 1)
+     ExpressionList (children 2)
+      DataType Array (children 1)
+       ExpressionList (children 1)
+        DataType UInt16
+      DataType UInt32
+   ColumnDeclaration agg_simple (children 1)
+    DataType SimpleAggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier sum
+      DataType UInt64
+   ColumnDeclaration agg (children 1)
+    DataType SimpleAggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier sumMap
+      TupleDataType Tuple (children 1)
+       ExpressionList (children 2)
+        DataType Array (children 1)
+         ExpressionList (children 1)
+          DataType Int16
+        DataType Array (children 1)
+         ExpressionList (children 1)
+          DataType UInt64
+ Storage definition (children 3)
+  Function AggregatingMergeTree
+  Function tuple (children 1)
+   ExpressionList (children 2)
+    Identifier xxx
+    Identifier time
+  Set

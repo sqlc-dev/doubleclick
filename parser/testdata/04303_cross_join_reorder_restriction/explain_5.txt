@@ -1,0 +1,76 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function count (children 1)
+     ExpressionList
+   TablesInSelectQuery (children 3)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (alias h) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Function minus (alias hour) (children 1)
+            ExpressionList (children 2)
+             Function toStartOfHour (children 1)
+              ExpressionList (children 1)
+               Function materialize (children 1)
+                ExpressionList (children 1)
+                 Function toDateTime (children 1)
+                  ExpressionList (children 1)
+                   Literal \'2025-05-04 10:10:10\'
+             Function toIntervalHour (children 1)
+              ExpressionList (children 1)
+               Identifier number
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function numbers (children 1)
+              ExpressionList (children 2)
+               Literal UInt64_1
+               Literal UInt64_24
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      Subquery (alias w) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 2)
+         SelectQuery (children 1)
+          ExpressionList (children 2)
+           Literal \'24h\' (alias window)
+           Function multiply (alias minutes) (children 1)
+            ExpressionList (children 2)
+             Literal UInt64_24
+             Literal UInt64_60
+         SelectQuery (children 1)
+          ExpressionList (children 2)
+           Literal \'7d\'
+           Function multiply (children 1)
+            ExpressionList (children 2)
+             Function multiply (children 1)
+              ExpressionList (children 2)
+               Literal UInt64_7
+               Literal UInt64_24
+             Literal UInt64_60
+     TableJoin
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier t04303 (alias v)
+     TableJoin (children 1)
+      Function and (children 1)
+       ExpressionList (children 2)
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Identifier v.minute
+          Function minus (children 1)
+           ExpressionList (children 2)
+            Identifier h.hour
+            Function toIntervalMinute (children 1)
+             ExpressionList (children 1)
+              Identifier w.minutes
+        Function less (children 1)
+         ExpressionList (children 2)
+          Identifier v.minute
+          Identifier h.hour
+   Set

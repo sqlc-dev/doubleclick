@@ -1,0 +1,62 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 3)
+    Function greater (alias multi_heap_active) (children 1)
+     ExpressionList (children 2)
+      Function sumIf (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'AggregationTopKRowsSkipped\'
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier log_comment
+          Literal \'04500_multi\'
+      Literal UInt64_0
+    Function greater (alias single_heap_active) (children 1)
+     ExpressionList (children 2)
+      Function sumIf (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'AggregationTopKRowsSkipped\'
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier log_comment
+          Literal \'04500_single\'
+      Literal UInt64_0
+    Function greater (alias skip_only_heap_active) (children 1)
+     ExpressionList (children 2)
+      Function sumIf (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'AggregationTopKRowsSkipped\'
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier log_comment
+          Literal \'04500_uint8\'
+      Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 3)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function in (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Literal Tuple_(\'04500_multi\', \'04500_single\', \'04500_uint8\')

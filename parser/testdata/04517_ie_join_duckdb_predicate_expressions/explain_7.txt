@@ -1,0 +1,56 @@
+CreateQuery scd2_non_null (children 3)
+ Identifier scd2_non_null
+ Storage definition (children 2)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 2)
+    ExpressionList (children 3)
+     Identifier dt (alias range_start)
+     Function if (alias range_end) (children 1)
+      ExpressionList (children 3)
+       Function less (children 1)
+        ExpressionList (children 2)
+         Function toYear (children 1)
+          ExpressionList (children 1)
+           Identifier dt
+         Literal UInt64_2023
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function plus (children 1)
+          ExpressionList (children 2)
+           Identifier dt
+           Function toIntervalMonth (children 1)
+            ExpressionList (children 1)
+             Literal UInt64_4
+         Function toIntervalDay (children 1)
+          ExpressionList (children 1)
+           Literal UInt64_1
+       Function toDate (children 1)
+        ExpressionList (children 1)
+         Literal \'2099-01-01\'
+     Identifier n
+    TablesInSelectQuery (children 2)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier calendar_scd2
+     TablesInSelectQueryElement (children 2)
+      TableExpression (children 1)
+       Subquery (alias series) (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 2)
+           ExpressionList (children 1)
+            Function plus (alias n) (children 1)
+             ExpressionList (children 2)
+              Identifier number
+              Literal UInt64_1
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              Function numbers (children 1)
+               ExpressionList (children 1)
+                Literal UInt64_85
+      TableJoin

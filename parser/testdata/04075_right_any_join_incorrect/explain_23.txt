@@ -1,0 +1,104 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 3)
+    Function count (children 1)
+     ExpressionList
+    Function uniqExact (children 1)
+     ExpressionList (children 1)
+      Identifier id
+    Function if (alias result) (children 1)
+     ExpressionList (children 3)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Function uniqExact (children 1)
+         ExpressionList (children 1)
+          Identifier id
+        Literal UInt64_36000
+      Literal \'PASS\'
+      Literal \'FAIL\'
+   TablesInSelectQuery (children 5)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier rt (alias rt)
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      Subquery (alias fd) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 6)
+           Identifier fact.id (alias id)
+           Identifier fact.x2 (alias x2)
+           Identifier dim.cc (alias cc)
+           Identifier dim.cl (alias cl)
+           Identifier dim.grp (alias grp)
+           Identifier dim.fy (alias fy)
+          TablesInSelectQuery (children 2)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier fact (alias fact)
+           TablesInSelectQueryElement (children 2)
+            TableExpression (children 1)
+             TableIdentifier dim (alias dim)
+            TableJoin (children 1)
+             Function and (children 1)
+              ExpressionList (children 2)
+               Function equals (children 1)
+                ExpressionList (children 2)
+                 Identifier dim.grp
+                 Identifier fact.grp
+               Function equals (children 1)
+                ExpressionList (children 2)
+                 Identifier dim.fy
+                 Identifier fact.fy
+     TableJoin (children 1)
+      Function and (children 1)
+       ExpressionList (children 2)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier rt.jk
+          Function concat (children 1)
+           ExpressionList (children 2)
+            Identifier fd.grp
+            Identifier fd.fy
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier rt.cc
+          Identifier fd.cc
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier lk1 (alias l1)
+     TableJoin (children 1)
+      Function and (children 1)
+       ExpressionList (children 2)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier l1.dt
+          Identifier rt.dt
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier l1.cl
+          Identifier rt.cl
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier lk2 (alias l2)
+     TableJoin (children 1)
+      Function and (children 1)
+       ExpressionList (children 2)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier l2.cc
+          Identifier fd.cc
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier l2.cl
+          Identifier fd.cl
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier lk3 (alias l3)
+     TableJoin (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier l3.x2
+        Identifier fd.x2

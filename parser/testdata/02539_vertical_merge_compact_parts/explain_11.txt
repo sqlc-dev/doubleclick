@@ -6,20 +6,18 @@ SelectWithUnionQuery (children 1)
      ExpressionList (children 2)
       Literal \'_\'
       Identifier part_name
-    Function CAST (alias min_block) (children 1)
-     ExpressionList (children 2)
+    Function toUInt64OrZero (alias min_block) (children 1)
+     ExpressionList (children 1)
       Function arrayElement (children 1)
        ExpressionList (children 2)
         Identifier name_parts
         Literal UInt64_2
-      Literal \'UInt64\'
-    Function CAST (alias max_block) (children 1)
-     ExpressionList (children 2)
+    Function toUInt64OrZero (alias max_block) (children 1)
+     ExpressionList (children 1)
       Function arrayElement (children 1)
        ExpressionList (children 2)
         Identifier name_parts
         Literal UInt64_3
-      Literal \'UInt64\'
    ExpressionList (children 5)
     Identifier min_block
     Identifier max_block
@@ -31,7 +29,20 @@ SelectWithUnionQuery (children 1)
      TableExpression (children 1)
       TableIdentifier system.part_log
    Function and (children 1)
-    ExpressionList (children 4)
+    ExpressionList (children 6)
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function now (children 1)
+          ExpressionList
+         Literal UInt64_600
      Function equals (children 1)
       ExpressionList (children 2)
        Identifier database

@@ -1,0 +1,35 @@
+CreateQuery v_rp (children 2)
+ Identifier v_rp
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 3)
+    ExpressionList (children 5)
+     Function toDate (alias date) (children 1)
+      ExpressionList (children 1)
+       Identifier timestamp
+     Identifier ref_rp.name (alias asset_name)
+     Identifier asset_id
+     Function argMax (alias price) (children 1)
+      ExpressionList (children 2)
+       Identifier price
+       Identifier p.inserted_at
+     Function argMax (alias source) (children 1)
+      ExpressionList (children 2)
+       Identifier source
+       Identifier p.inserted_at
+    TablesInSelectQuery (children 2)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier t_rp (alias p)
+     TablesInSelectQueryElement (children 2)
+      TableExpression (children 1)
+       TableIdentifier ref_rp
+      TableJoin (children 1)
+       Function equals (children 1)
+        ExpressionList (children 2)
+         Identifier ref_rp.id
+         Identifier p.asset_id
+    ExpressionList (children 3)
+     Identifier date
+     Identifier asset_id
+     Identifier asset_name

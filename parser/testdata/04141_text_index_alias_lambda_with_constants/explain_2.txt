@@ -1,0 +1,64 @@
+CreateQuery user_favorites (children 3)
+ Identifier user_favorites
+ Columns definition (children 2)
+  ExpressionList (children 5)
+   ColumnDeclaration user_id (children 1)
+    DataType UInt64
+   ColumnDeclaration colors (children 1)
+    DataType String
+   ColumnDeclaration color_map (children 1)
+    DataType Map (children 1)
+     ExpressionList (children 2)
+      DataType String
+      DataType String
+   ColumnDeclaration colors_text (children 2)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType String
+    Function splitByChar (children 1)
+     ExpressionList (children 2)
+      Literal \',\'
+      Identifier colors
+   ColumnDeclaration colors_kv (children 2)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType String
+    Function arrayMap (children 1)
+     ExpressionList (children 3)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 2)
+          Identifier k
+          Identifier v
+        Function concat (children 1)
+         ExpressionList (children 3)
+          Identifier k
+          Literal \'=\'
+          Identifier v
+      Function mapKeys (children 1)
+       ExpressionList (children 1)
+        Identifier color_map
+      Function mapValues (children 1)
+       ExpressionList (children 1)
+        Identifier color_map
+  ExpressionList (children 2)
+   Index (children 2)
+    Identifier colors_text
+    Function text (children 1)
+     ExpressionList (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier tokenizer
+        Literal \'array\'
+   Index (children 2)
+    Identifier colors_kv
+    Function text (children 1)
+     ExpressionList (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier tokenizer
+        Literal \'array\'
+ Storage definition (children 2)
+  Function MergeTree
+  Identifier user_id

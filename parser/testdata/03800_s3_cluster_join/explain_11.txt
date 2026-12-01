@@ -1,0 +1,34 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Asterisk
+   TablesInSelectQuery (children 2)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Function s3Cluster (alias t1) (children 1)
+       ExpressionList (children 5)
+        Identifier test_shard_localhost
+        Literal \'http://localhost:11111/test/03800_a.parquet\'
+        Literal \'NOSIGN\'
+        Literal \'Parquet\'
+        Literal \'boolean_col Boolean, long_col Int64\'
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      Function s3Cluster (alias t2) (children 1)
+       ExpressionList (children 5)
+        Identifier test_shard_localhost
+        Literal \'http://localhost:11111/test/03800_b.parquet\'
+        Literal \'NOSIGN\'
+        Literal \'Parquet\'
+        Literal \'boolean_col Boolean, long_col Int64\'
+     TableJoin (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier t1.boolean_col
+        Identifier t2.boolean_col
+   ExpressionList (children 2)
+    OrderByElement (children 1)
+     Identifier t1.boolean_col
+    OrderByElement (children 1)
+     Identifier t2.boolean_col

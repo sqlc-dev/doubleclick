@@ -1,0 +1,29 @@
+CreateQuery test_ttl_agg_untainted_carrier_reject (children 3)
+ Identifier test_ttl_agg_untainted_carrier_reject
+ Columns definition (children 1)
+  ExpressionList (children 3)
+   ColumnDeclaration key (children 1)
+    DataType UInt64
+   ColumnDeclaration num (children 1)
+    DataType UInt32
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier key
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function isNotNull (children 1)
+     ExpressionList (children 1)
+      Function finalizeAggregation (children 1)
+       ExpressionList (children 1)
+        Function CAST (children 1)
+         ExpressionList (children 2)
+          Identifier num
+          Literal \'Variant(AggregateFunction(max, UInt32), UInt32)\'

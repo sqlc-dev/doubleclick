@@ -1,0 +1,38 @@
+CreateQuery test_ttl_agg_selected_carrier_accept (children 3)
+ Identifier test_ttl_agg_selected_carrier_accept
+ Columns definition (children 1)
+  ExpressionList (children 3)
+   ColumnDeclaration cond (children 1)
+    DataType UInt8
+   ColumnDeclaration state (children 1)
+    DataType AggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier max
+      DataType UInt64
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+ Storage definition (children 3)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function isNotNull (children 1)
+     ExpressionList (children 1)
+      Function if (children 1)
+       ExpressionList (children 3)
+        Identifier cond
+        Function CAST (children 1)
+         ExpressionList (children 2)
+          Identifier state
+          Literal \'Dynamic\'
+        Function CAST (children 1)
+         ExpressionList (children 2)
+          Literal UInt64_0
+          Literal \'Dynamic\'

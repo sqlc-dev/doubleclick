@@ -1,0 +1,28 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 3)
+    Literal \'DictionaryLifetime\' (alias t)
+    Function JSONExtractUInt (alias min_s) (children 1)
+     ExpressionList (children 4)
+      Identifier j
+      Literal \'dictionary\'
+      Literal \'lifetime\'
+      Literal \'min_sec\'
+    Function JSONExtractUInt (alias max_s) (children 1)
+     ExpressionList (children 4)
+      Identifier j
+      Literal \'dictionary\'
+      Literal \'lifetime\'
+      Literal \'max_sec\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 1)
+           Function parseQueryToJSON (alias j) (children 1)
+            ExpressionList (children 1)
+             Literal \'CREATE DICTIONARY dict (id UInt64, name String DEFAULT \\\'\\\') PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE \\\'t\\\')) LAYOUT(HASHED()) LIFETIME(MIN 0 MAX 1000)\'

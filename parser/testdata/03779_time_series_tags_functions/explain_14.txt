@@ -1,0 +1,97 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 8)
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group1
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group2
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier same_group2
+      Identifier group2
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier again_group2
+      Identifier group2
+    Function timeSeriesGroupToTags (children 1)
+     ExpressionList (children 1)
+      Identifier group3
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier same_group3
+      Identifier group3
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier again_group3
+      Identifier group3
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier same_dest_group
+      Identifier dest_group
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 10)
+           Function timeSeriesTagsToGroup (alias dest_group) (children 1)
+            ExpressionList (children 3)
+             Function array (children 1)
+              ExpressionList (children 2)
+               Literal Tuple_(\'region\', \'eu\')
+               Literal Tuple_(\'env\', \'dev\')
+             Literal \'__name__\'
+             Literal \'http_requests_count\'
+           Function timeSeriesTagsToGroup (alias src_group) (children 1)
+            ExpressionList (children 3)
+             Function array (children 1)
+              ExpressionList (children 2)
+               Literal Tuple_(\'code\', \'404\')
+               Literal Tuple_(\'message\', \'Page not found\')
+             Literal \'__name__\'
+             Literal \'http_codes\'
+           Function timeSeriesCopyTags (alias group1) (children 1)
+            ExpressionList (children 3)
+             Identifier dest_group
+             Identifier src_group
+             Literal Array_[\'__name__\']
+           Function timeSeriesCopyTags (alias group2) (children 1)
+            ExpressionList (children 3)
+             Identifier group1
+             Identifier src_group
+             Literal Array_[\'code\']
+           Function timeSeriesCopyTags (alias same_group2) (children 1)
+            ExpressionList (children 3)
+             Identifier group2
+             Identifier src_group
+             Literal Array_[\'code\']
+           Function timeSeriesCopyTags (alias again_group2) (children 1)
+            ExpressionList (children 3)
+             Identifier group2
+             Identifier src_group
+             Literal Array_[\'unknown\']
+           Function timeSeriesCopyTags (alias group3) (children 1)
+            ExpressionList (children 3)
+             Identifier group2
+             Identifier src_group
+             Literal Array_[\'env\']
+           Function timeSeriesCopyTags (alias same_group3) (children 1)
+            ExpressionList (children 3)
+             Identifier dest_group
+             Identifier src_group
+             Literal Array_[\'__name__\', \'code\', \'unknown\', \'env\']
+           Function timeSeriesCopyTags (alias again_group3) (children 1)
+            ExpressionList (children 3)
+             Identifier dest_group
+             Identifier src_group
+             Literal Array_[\'code\', \'code\', \'env\', \'__name__\', \'code\']
+           Function timeSeriesCopyTags (alias same_dest_group) (children 1)
+            ExpressionList (children 3)
+             Identifier dest_group
+             Identifier src_group
+             Literal Array_[]

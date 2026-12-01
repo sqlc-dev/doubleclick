@@ -1,0 +1,30 @@
+CreateQuery t_ttl_where_json_subcolumn (children 3)
+ Identifier t_ttl_where_json_subcolumn
+ Columns definition (children 1)
+  ExpressionList (children 3)
+   ColumnDeclaration id (children 1)
+    DataType UInt32
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+   ColumnDeclaration j (children 1)
+    DataType JSON (children 1)
+     ExpressionList (children 1)
+      ASTObjectTypeArgument (children 1)
+       ObjectTypedPath ts (children 1)
+        DataType UInt32
+ Storage definition (children 4)
+  Function MergeTree
+  Identifier id
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function greater (children 1)
+     ExpressionList (children 2)
+      Identifier j.ts
+      Literal UInt64_0
+  Set

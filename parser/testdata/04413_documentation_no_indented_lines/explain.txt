@@ -1,0 +1,300 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 5)
+   ExpressionList (children 7)
+    Function arrayMap (alias lines) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier l
+        Function replaceAll (children 1)
+         ExpressionList (children 3)
+          Identifier l
+          Literal \'\\t\'
+          Literal \'    \'
+      Function splitByChar (children 1)
+       ExpressionList (children 2)
+        Literal \'\\n\'
+        Identifier description
+    Function length (alias n) (children 1)
+     ExpressionList (children 1)
+      Identifier lines
+    Function arrayMap (alias indent) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier l
+        Function toUInt32 (children 1)
+         ExpressionList (children 1)
+          Function minus (children 1)
+           ExpressionList (children 2)
+            Function length (children 1)
+             ExpressionList (children 1)
+              Identifier l
+            Function length (children 1)
+             ExpressionList (children 1)
+              Function replaceRegexpOne (children 1)
+               ExpressionList (children 3)
+                Identifier l
+                Literal \'^ +\'
+                Literal \'\'
+      Identifier lines
+    Function arrayMap (alias nonblank) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier l
+        Function match (children 1)
+         ExpressionList (children 2)
+          Identifier l
+          Literal \'\\\\S\'
+      Identifier lines
+    Function arrayCumSum (alias fences_through) (children 1)
+     ExpressionList (children 1)
+      Function arrayMap (children 1)
+       ExpressionList (children 2)
+        Function lambda (children 1)
+         ExpressionList (children 2)
+          Function tuple (children 1)
+           ExpressionList (children 1)
+            Identifier l
+          Function toUInt8 (children 1)
+           ExpressionList (children 1)
+            Function match (children 1)
+             ExpressionList (children 2)
+              Identifier l
+              Literal \'^ *```\'
+        Identifier lines
+    Function arrayMap (alias is_list) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier l
+        Function match (children 1)
+         ExpressionList (children 2)
+          Identifier l
+          Literal \'^ *([-*+]|[0-9]+[.)])\\\\s\'
+      Identifier lines
+    Function arrayMap (alias list_offset) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier l
+        Function toUInt32 (children 1)
+         ExpressionList (children 1)
+          Function length (children 1)
+           ExpressionList (children 1)
+            Function extract (children 1)
+             ExpressionList (children 2)
+              Identifier l
+              Literal \'^( *(?:[-*+]|[0-9]+[.)])\\\\s+)\'
+      Identifier lines
+   ExpressionList (children 2)
+    Identifier name
+    Identifier type
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.documentation
+   Function arrayExists (children 1)
+    ExpressionList (children 2)
+     Function lambda (children 1)
+      ExpressionList (children 2)
+       Function tuple (children 1)
+        ExpressionList (children 1)
+         Identifier i
+       Function and (children 1)
+        ExpressionList (children 5)
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Identifier nonblank
+           Identifier i
+         Function equals (children 1)
+          ExpressionList (children 2)
+           Function modulo (children 1)
+            ExpressionList (children 2)
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Identifier fences_through
+               Function minus (children 1)
+                ExpressionList (children 2)
+                 Identifier i
+                 Literal UInt64_1
+             Literal UInt64_2
+           Literal UInt64_0
+         Function greaterOrEquals (children 1)
+          ExpressionList (children 2)
+           Function arrayElement (children 1)
+            ExpressionList (children 2)
+             Identifier indent
+             Identifier i
+           Literal UInt64_4
+         Function not (children 1)
+          ExpressionList (children 1)
+           Function arrayElement (children 1)
+            ExpressionList (children 2)
+             Identifier nonblank
+             Function minus (children 1)
+              ExpressionList (children 2)
+               Identifier i
+               Literal UInt64_1
+         Function or (children 1)
+          ExpressionList (children 2)
+           Function empty (children 1)
+            ExpressionList (children 1)
+             Function arrayFilter (children 1)
+              ExpressionList (children 2)
+               Function lambda (children 1)
+                ExpressionList (children 2)
+                 Function tuple (children 1)
+                  ExpressionList (children 1)
+                   Identifier j
+                 Function and (children 1)
+                  ExpressionList (children 2)
+                   Function arrayElement (children 1)
+                    ExpressionList (children 2)
+                     Identifier nonblank
+                     Identifier j
+                   Function less (children 1)
+                    ExpressionList (children 2)
+                     Function arrayElement (children 1)
+                      ExpressionList (children 2)
+                       Identifier indent
+                       Identifier j
+                     Function arrayElement (children 1)
+                      ExpressionList (children 2)
+                       Identifier indent
+                       Identifier i
+               Function range (children 1)
+                ExpressionList (children 2)
+                 Literal UInt64_1
+                 Identifier i
+           Function greaterOrEquals (children 1)
+            ExpressionList (children 2)
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Identifier indent
+               Identifier i
+             Function plus (children 1)
+              ExpressionList (children 2)
+               Function if (children 1)
+                ExpressionList (children 3)
+                 Function arrayElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier is_list
+                   Function arrayMax (children 1)
+                    ExpressionList (children 1)
+                     Function arrayFilter (children 1)
+                      ExpressionList (children 2)
+                       Function lambda (children 1)
+                        ExpressionList (children 2)
+                         Function tuple (children 1)
+                          ExpressionList (children 1)
+                           Identifier j
+                         Function and (children 1)
+                          ExpressionList (children 2)
+                           Function arrayElement (children 1)
+                            ExpressionList (children 2)
+                             Identifier nonblank
+                             Identifier j
+                           Function less (children 1)
+                            ExpressionList (children 2)
+                             Function arrayElement (children 1)
+                              ExpressionList (children 2)
+                               Identifier indent
+                               Identifier j
+                             Function arrayElement (children 1)
+                              ExpressionList (children 2)
+                               Identifier indent
+                               Identifier i
+                       Function range (children 1)
+                        ExpressionList (children 2)
+                         Literal UInt64_1
+                         Identifier i
+                 Function arrayElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier list_offset
+                   Function arrayMax (children 1)
+                    ExpressionList (children 1)
+                     Function arrayFilter (children 1)
+                      ExpressionList (children 2)
+                       Function lambda (children 1)
+                        ExpressionList (children 2)
+                         Function tuple (children 1)
+                          ExpressionList (children 1)
+                           Identifier j
+                         Function and (children 1)
+                          ExpressionList (children 2)
+                           Function arrayElement (children 1)
+                            ExpressionList (children 2)
+                             Identifier nonblank
+                             Identifier j
+                           Function less (children 1)
+                            ExpressionList (children 2)
+                             Function arrayElement (children 1)
+                              ExpressionList (children 2)
+                               Identifier indent
+                               Identifier j
+                             Function arrayElement (children 1)
+                              ExpressionList (children 2)
+                               Identifier indent
+                               Identifier i
+                       Function range (children 1)
+                        ExpressionList (children 2)
+                         Literal UInt64_1
+                         Identifier i
+                 Function arrayElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier indent
+                   Function arrayMax (children 1)
+                    ExpressionList (children 1)
+                     Function arrayFilter (children 1)
+                      ExpressionList (children 2)
+                       Function lambda (children 1)
+                        ExpressionList (children 2)
+                         Function tuple (children 1)
+                          ExpressionList (children 1)
+                           Identifier j
+                         Function and (children 1)
+                          ExpressionList (children 2)
+                           Function arrayElement (children 1)
+                            ExpressionList (children 2)
+                             Identifier nonblank
+                             Identifier j
+                           Function less (children 1)
+                            ExpressionList (children 2)
+                             Function arrayElement (children 1)
+                              ExpressionList (children 2)
+                               Identifier indent
+                               Identifier j
+                             Function arrayElement (children 1)
+                              ExpressionList (children 2)
+                               Identifier indent
+                               Identifier i
+                       Function range (children 1)
+                        ExpressionList (children 2)
+                         Literal UInt64_1
+                         Identifier i
+               Literal UInt64_4
+     Function range (children 1)
+      ExpressionList (children 2)
+       Literal UInt64_2
+       Function plus (children 1)
+        ExpressionList (children 2)
+         Identifier n
+         Literal UInt64_1
+   ExpressionList (children 2)
+    OrderByElement (children 1)
+     Identifier type
+    OrderByElement (children 1)
+     Identifier name

@@ -1,0 +1,91 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 2)
+    Literal \'both columns in reader header\'
+    Function and (children 1)
+     ExpressionList (children 2)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Function countIf (children 1)
+         ExpressionList (children 1)
+          Function like (children 1)
+           ExpressionList (children 2)
+            Identifier explain
+            Literal \'%arr.nested.b%\'
+        Literal UInt64_0
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Function countIf (children 1)
+         ExpressionList (children 1)
+          Function like (children 1)
+           ExpressionList (children 2)
+            Identifier explain
+            Literal \'%arr.id%\'
+        Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN\'
+               Literal \'header = 1\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 2)
+                   ExpressionList (children 2)
+                    Function sum (children 1)
+                     ExpressionList (children 1)
+                      Function length (children 1)
+                       ExpressionList (children 1)
+                        Identifier nb
+                    Function countIf (children 1)
+                     ExpressionList (children 1)
+                      Function notEquals (children 1)
+                       ExpressionList (children 2)
+                        Identifier aid
+                        Function arrayMap (children 1)
+                         ExpressionList (children 2)
+                          Function lambda (children 1)
+                           ExpressionList (children 2)
+                            Function tuple (children 1)
+                             ExpressionList (children 1)
+                              Identifier x
+                            Function plus (children 1)
+                             ExpressionList (children 2)
+                              Identifier x
+                              Literal UInt64_10
+                          Function range (children 1)
+                           ExpressionList (children 1)
+                            Function plus (children 1)
+                             ExpressionList (children 2)
+                              Function modulo (children 1)
+                               ExpressionList (children 2)
+                                Identifier id
+                                Literal UInt64_3
+                              Literal UInt64_1
+                   TablesInSelectQuery (children 1)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      Subquery (children 1)
+                       SelectWithUnionQuery (children 1)
+                        ExpressionList (children 1)
+                         SelectQuery (children 2)
+                          ExpressionList (children 3)
+                           Identifier id
+                           Identifier arr.nested.b (alias nb)
+                           Identifier arr.id (alias aid)
+                          TablesInSelectQuery (children 1)
+                           TablesInSelectQueryElement (children 1)
+                            TableExpression (children 1)
+                             TableIdentifier t_shared_offsets_wide

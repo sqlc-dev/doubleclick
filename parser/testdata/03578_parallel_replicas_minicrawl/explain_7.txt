@@ -1,0 +1,1543 @@
+InsertQuery   (children 2)
+ Identifier minicrawl_processed
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 3)
+    ExpressionList (children 106)
+     Function like (alias is_idn) (children 1)
+      ExpressionList (children 2)
+       Identifier domain
+       Literal \'%xn--%\'
+     Function topLevelDomain (alias top_level_domain) (children 1)
+      ExpressionList (children 1)
+       Identifier domain
+     Function extract (alias curl_error) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'curl: (\\\\(\\\\d+\\\\) [^\\n]+)\'
+     Function toUInt8OrZero (alias curl_error_code) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier log
+         Literal \'curl: \\\\((\\\\d+)\\\\) [^\\n]+\'
+     Function equals (alias success) (children 1)
+      ExpressionList (children 2)
+       Identifier curl_error_code
+       Literal UInt64_0
+     Function countSubstrings (alias num_redirects) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'Issue another request to this URL\'
+     Function if (alias final_url) (children 1)
+      ExpressionList (children 3)
+       Function empty (children 1)
+        ExpressionList (children 1)
+         Function arrayElement (alias final_redirect) (children 1)
+          ExpressionList (children 2)
+           Function extractAll (children 1)
+            ExpressionList (children 2)
+             Identifier log
+             Literal \'[Ll]ocation: (\\\\S+)\'
+           Literal Int64_-1
+       Function concat (children 1)
+        ExpressionList (children 3)
+         Literal \'http://\'
+         Identifier domain
+         Literal \'/\'
+       Identifier final_redirect
+     Function domain (alias final_url_domain) (children 1)
+      ExpressionList (children 1)
+       Identifier final_url
+     Function extractAll (alias redirect_urls) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'[Ll]ocation: (\\\\S+)\'
+     Function extract (alias resolved_address) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'\\\\*   Trying ([0-9a-z\\\\.\\\\:\\\\[\\\\]]+):\\\\d+\\\\.\\\\.\\\\.\'
+     Function toIPv4OrZero (alias resolved_address_ipv4) (children 1)
+      ExpressionList (children 1)
+       Identifier resolved_address
+     Function toIPv6OrZero (alias resolved_address_ipv6) (children 1)
+      ExpressionList (children 1)
+       Identifier resolved_address
+     Function arrayElement (alias final_resolved_address) (children 1)
+      ExpressionList (children 2)
+       Function extractAll (children 1)
+        ExpressionList (children 2)
+         Identifier log
+         Literal \'\\\\*   Trying ([0-9a-z\\\\.\\\\:\\\\[\\\\]]+):\\\\d+\\\\.\\\\.\\\\.\'
+       Literal Int64_-1
+     Function toIPv4OrZero (alias final_resolved_address_ipv4) (children 1)
+      ExpressionList (children 1)
+       Identifier final_resolved_address
+     Function toIPv6OrZero (alias final_resolved_address_ipv6) (children 1)
+      ExpressionList (children 1)
+       Identifier final_resolved_address
+     Function like (alias is_https) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'%TLS handshake%\'
+     Function arrayElement (alias http_version) (children 1)
+      ExpressionList (children 2)
+       Function extractAll (children 1)
+        ExpressionList (children 2)
+         Identifier log
+         Literal \'< HTTP/([\\\\d\\\\.]+)\'
+       Literal Int64_-1
+     Function toUInt16OrZero (alias http_code) (children 1)
+      ExpressionList (children 1)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Function extractAll (children 1)
+          ExpressionList (children 2)
+           Identifier log
+           Literal \'< HTTP/[\\\\d\\\\.]+ (\\\\d+)\'
+         Literal Int64_-1
+     Function arrayElement (alias http_message) (children 1)
+      ExpressionList (children 2)
+       Function extractAll (children 1)
+        ExpressionList (children 2)
+         Identifier log
+         Literal \'< HTTP/[\\\\d\\\\.]+ \\\\d+(?: ([^\\r\\n]+))?\'
+       Literal Int64_-1
+     Function arrayMap (alias all_header_names) (children 1)
+      ExpressionList (children 2)
+       Function lambda (children 1)
+        ExpressionList (children 2)
+         Function tuple (children 1)
+          ExpressionList (children 1)
+           Identifier x
+         Function lower (children 1)
+          ExpressionList (children 1)
+           Identifier x
+       Function extractAll (children 1)
+        ExpressionList (children 2)
+         Identifier log
+         Literal \'< ([\\\\w\\\\-]+): [^\\r\\n]+\'
+     Function arrayMap (alias all_headers) (children 1)
+      ExpressionList (children 2)
+       Function lambda (children 1)
+        ExpressionList (children 2)
+         Function tuple (children 1)
+          ExpressionList (children 1)
+           Identifier x
+         Function CAST (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 2)
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal UInt64_1
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal UInt64_2
+           Literal \'Tuple(name String, value String)\'
+       Function extractAllGroupsVertical (children 1)
+        ExpressionList (children 2)
+         Identifier log
+         Literal \'< ([\\\\w\\\\-]+): ([^\\r\\n]+)\'
+     Function extractAllGroupsHorizontal (alias headers_arrays) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'< ([\\\\w\\\\-]+): ([^\\r\\n]+)\'
+     Function CAST (alias headers) (children 1)
+      ExpressionList (children 2)
+       Function tuple (children 1)
+        ExpressionList (children 2)
+         Function arrayMap (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function lower (children 1)
+              ExpressionList (children 1)
+               Identifier x
+           Function arrayElement (children 1)
+            ExpressionList (children 2)
+             Identifier headers_arrays
+             Literal UInt64_1
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Identifier headers_arrays
+           Literal UInt64_2
+       Literal \'Map(String, String)\'
+     Function CAST (alias last_headers) (children 1)
+      ExpressionList (children 2)
+       Function arrayFilter (children 1)
+        ExpressionList (children 3)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 2)
+             Identifier kv
+             Identifier i
+           Function equals (children 1)
+            ExpressionList (children 2)
+             Identifier i
+             Literal UInt64_1
+         Function reverse (children 1)
+          ExpressionList (children 1)
+           Function CAST (children 1)
+            ExpressionList (children 2)
+             Identifier headers
+             Literal \'Array(Tuple(String, String))\'
+         Function arrayEnumerateUniq (children 1)
+          ExpressionList (children 1)
+           Function reverse (children 1)
+            ExpressionList (children 1)
+             Function mapKeys (children 1)
+              ExpressionList (children 1)
+               Identifier headers
+       Literal \'Map(String, String)\'
+     Function arrayElement (alias server_full) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'server\'
+     Function extract (alias server) (children 1)
+      ExpressionList (children 2)
+       Identifier server_full
+       Literal \'^[^/ ]+\'
+     Function parseDateTimeBestEffortOrZero (alias server_time) (children 1)
+      ExpressionList (children 1)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier last_headers
+         Literal \'date\'
+     Function parseDateTimeBestEffortOrZero (alias last_modified) (children 1)
+      ExpressionList (children 1)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier last_headers
+         Literal \'last-modified\'
+     Function parseDateTimeBestEffortOrZero (alias expires) (children 1)
+      ExpressionList (children 1)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier last_headers
+         Literal \'expires\'
+     Function arrayElement (alias connection) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'connection\'
+     Function arrayElement (alias content_type_all) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'content-type\'
+     Function lower (alias content_type) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_all
+         Literal \'^([^;]+)[;,]?\'
+     Function lower (alias content_type_charset) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_all
+         Literal \'charset=([\\\\w\\\\-]+)\'
+     Function length (alias real_content_length) (children 1)
+      ExpressionList (children 1)
+       Identifier content
+     Function toUInt32OrZero (alias header_content_length) (children 1)
+      ExpressionList (children 1)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier last_headers
+         Literal \'content-length\'
+     Function multiIf (alias converted_content) (children 1)
+      ExpressionList (children 43)
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'gbk\', \'gb2312\', \'gb18030\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'gb18030\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'euc-jp\', \'eucjp\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'euc-jp\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'euc-kr\', \'euckr\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'euc-kr\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'shift-jis\', \'shift_jis\', \'sjis\', \'cp932\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'shift-jis\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal \'tis-620\'
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'tis-620\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal \'big5\'
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'big5\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal \'koi8-r\'
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'koi8-r\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal \'koi8-u\'
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'koi8-u\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'iso-8859-1\', \'latin1\', \'iso8859-1\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'iso-8859-1\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'iso-8859-2\', \'latin2\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'iso-8859-2\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal \'iso-8859-7\'
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'iso-8859-7\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'iso-8859-9\', \'latin5\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'iso-8859-9\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'iso-8859-15\', \'latin9\', \'latin0\', \'latin6\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'iso-8859-15\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'windows-1250\', \'windows1250\', \'cp1250\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'cp1250\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'windows-1251\', \'windows1251\', \'cp1251\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'cp1251\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'windows-1252\', \'windows1252\', \'cp1252\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'cp1252\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'windows-1253\', \'windows1253\', \'cp1253\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'cp1253\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'windows-1254\', \'windows1254\', \'cp1254\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'cp1254\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'windows-1255\', \'windows1255\', \'cp1255\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'cp1255\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'windows-1256\', \'windows1256\', \'cp1256\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'cp1256\'
+         Literal \'utf-8\'
+       Function in (children 1)
+        ExpressionList (children 2)
+         Identifier content_type_charset
+         Literal Tuple_(\'windows-1257\', \'windows1257\', \'cp1257\')
+       Function convertCharset (children 1)
+        ExpressionList (children 3)
+         Identifier content
+         Literal \'cp1257\'
+         Literal \'utf-8\'
+       Identifier content
+     Function arrayElement (alias transfer_encoding) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'transfer-encoding\'
+     Function arrayElement (alias powered_by_full) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'x-powered-by\'
+     Function extract (alias powered_by) (children 1)
+      ExpressionList (children 2)
+       Identifier powered_by_full
+       Literal \'^[^/ ]+\'
+     Function arrayElement (alias redirect_by) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'x-redirect-by\'
+     Function toInt32OrZero (alias age) (children 1)
+      ExpressionList (children 1)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier last_headers
+         Literal \'age\'
+     Function mapContains (alias has_etag) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'etag\'
+     Function mapContains (alias has_csp) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'content-security-policy\'
+     Function mapContains (alias has_hsts) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'strict-transport-security\'
+     Function toUInt32OrZero (alias hsts_max_age) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Identifier last_headers
+           Literal \'strict-transport-security\'
+         Literal \'max-age=(\\\\d+)\'
+     Function like (alias hsts_include_subdomains) (children 1)
+      ExpressionList (children 2)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier last_headers
+         Literal \'strict-transport-security\'
+       Literal \'%includeSubDomains%\'
+     Function extract (alias csp_report_uri) (children 1)
+      ExpressionList (children 2)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier last_headers
+         Literal \'content-security-policy\'
+       Literal \'report-uri ?(http[^ ;]+)\'
+     Function extract (alias csp_report_to) (children 1)
+      ExpressionList (children 2)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier last_headers
+         Literal \'content-security-policy\'
+       Literal \'report-to .+?"url": ?"([^"]+)"\'
+     Function if (alias csp_report) (children 1)
+      ExpressionList (children 3)
+       Function empty (children 1)
+        ExpressionList (children 1)
+         Identifier csp_report_to
+       Identifier csp_report_uri
+       Identifier csp_report_to
+     Function arrayElement (alias keep_alive) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'keep-alive\'
+     Function toUInt32OrZero (alias keep_alive_timeout) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier keep_alive
+         Literal \'timeout=(\\\\d+)\'
+     Function toUInt32OrZero (alias keep_alive_max) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier keep_alive
+         Literal \'max=(\\\\d+)\'
+     Function arrayElement (alias via) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'via\'
+     Function arrayElement (alias header_content_language_full) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'content-language\'
+     Function lower (alias header_content_language) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier header_content_language_full
+         Literal \'^\\\\w\\\\w\'
+     Function lower (alias header_content_country) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier header_content_language_full
+         Literal \'-(\\\\w\\\\w)\'
+     Function arrayElement (alias accept_client_hints) (children 1)
+      ExpressionList (children 2)
+       Identifier last_headers
+       Literal \'accept-ch\'
+     Function equals (alias accept_ranges) (children 1)
+      ExpressionList (children 2)
+       Function lower (children 1)
+        ExpressionList (children 1)
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Identifier last_headers
+           Literal \'accept-ranges\'
+       Literal \'bytes\'
+     Function splitByRegexp (alias upgrade_protocols) (children 1)
+      ExpressionList (children 2)
+       Literal \', *\'
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier last_headers
+         Literal \'upgrade\'
+     Function extract (alias tls_full) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'\\\\* SSL connection using (\\\\S+) \'
+     Function extract (alias tls_version) (children 1)
+      ExpressionList (children 2)
+       Identifier tls_full
+       Literal \'TLSv([\\\\d\\\\.]+)\'
+     Function extract (alias tls_cipher) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'\\\\* SSL connection using \\\\S+ / (\\\\w+)\'
+     Function extract (alias alpn_protocol) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'\\\\* ALPN, server accepted to use (\\\\S+)\'
+     Function like (alias certificate_ok) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'%\\n*  SSL certificate verify ok%\'
+     Function extract (alias certificate_cn) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'\\n\\\\*  subject:.+? CN=([^;\\\\s]+)\'
+     Function extract (alias certificate_issuer) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'\\n\\\\*  .+O=([^;\\n]+)\'
+     Function extract (alias certificate_issuer_country) (children 1)
+      ExpressionList (children 2)
+       Identifier log
+       Literal \'\\n\\\\*  .+C=([^;\\n]+)\'
+     Function parseDateTimeBestEffortOrZero (alias certificate_start_date) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier log
+         Literal \'\\n\\\\*  start date: ([^;\\n]+)\\n\'
+     Function parseDateTimeBestEffortOrZero (alias certificate_expire_date) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier log
+         Literal \'\\n\\\\*  expire date: ([^;\\n]+)\\n\'
+     Function extract (alias doctype_tag) (children 1)
+      ExpressionList (children 2)
+       Identifier converted_content
+       Literal \'(?i)<!DOCTYPE [^>]+>\'
+     Function extract (alias doctype) (children 1)
+      ExpressionList (children 2)
+       Function lower (children 1)
+        ExpressionList (children 1)
+         Identifier doctype_tag
+       Literal \'<!doctype (\\\\w+)\'
+     Function replaceRegexpAll (alias doctype_id) (children 1)
+      ExpressionList (children 3)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Function lower (children 1)
+          ExpressionList (children 1)
+           Identifier doctype_tag
+         Literal \'"-//w3c//dtd ([^/"]+)\'
+       Literal \'\\\\s+\'
+       Literal \' \'
+     Function extract (alias doctype_url) (children 1)
+      ExpressionList (children 2)
+       Function lower (children 1)
+        ExpressionList (children 1)
+         Identifier doctype_tag
+       Literal \'"([^"]+.dtd)"\'
+     Function decodeHTMLComponent (alias text) (children 1)
+      ExpressionList (children 1)
+       Function extractTextFromHTML (children 1)
+        ExpressionList (children 1)
+         Identifier converted_content
+     Function isValidUTF8 (alias is_utf8) (children 1)
+      ExpressionList (children 1)
+       Identifier content
+     Function extractAll (alias tags) (children 1)
+      ExpressionList (children 2)
+       Identifier converted_content
+       Literal \'<[\\\\w:\\\\-]+(?: [^>]*)?>\'
+     Function arrayDistinct (alias unique_tags) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function lower (children 1)
+            ExpressionList (children 1)
+             Function extract (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'<([\\\\w:\\\\-]+)\'
+         Identifier tags
+     Function arrayMap (alias tags_attributes) (children 1)
+      ExpressionList (children 2)
+       Function lambda (children 1)
+        ExpressionList (children 2)
+         Function tuple (children 1)
+          ExpressionList (children 1)
+           Identifier tag
+         Function tuple (children 1)
+          ExpressionList (children 2)
+           Function extract (children 1)
+            ExpressionList (children 2)
+             Identifier tag
+             Literal \'^<([\\\\w:\\\\-]+)\'
+           Function CAST (children 1)
+            ExpressionList (children 2)
+             Function arrayMap (children 1)
+              ExpressionList (children 2)
+               Function lambda (children 1)
+                ExpressionList (children 2)
+                 Function tuple (children 1)
+                  ExpressionList (children 1)
+                   Identifier kv
+                 Function tuple (children 1)
+                  ExpressionList (children 2)
+                   Function arrayElement (children 1)
+                    ExpressionList (children 2)
+                     Function extractGroups (alias groups) (children 1)
+                      ExpressionList (children 2)
+                       Identifier kv
+                       Literal \'([\\\\w:\\\\-]+)=["\\\'`]?([^>"\\\'`]*)["\\\'`]?\'
+                     Literal UInt64_1
+                   Function arrayElement (children 1)
+                    ExpressionList (children 2)
+                     Identifier groups
+                     Literal UInt64_2
+               Function extractAll (children 1)
+                ExpressionList (children 2)
+                 Identifier tag
+                 Literal \'\\\\s+([\\\\w:\\\\-]+=(?:["\\\'`][^>"\\\'`]*["\\\'`]|[^"\\\'`\\\\s]\\\\S+))\'
+             Literal \'Map(String, String)\'
+       Identifier tags
+     Function arrayMap (alias links) (children 1)
+      ExpressionList (children 2)
+       Function lambda (children 1)
+        ExpressionList (children 2)
+         Function tuple (children 1)
+          ExpressionList (children 1)
+           Identifier x
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Function tupleElement (children 1)
+            ExpressionList (children 2)
+             Identifier x
+             Literal UInt64_2
+           Literal \'href\'
+       Function arrayFilter (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function and (children 1)
+            ExpressionList (children 2)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_1
+               Literal \'a\'
+             Function mapContains (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_2
+               Literal \'href\'
+         Identifier tags_attributes
+     Function arrayMap (alias images) (children 1)
+      ExpressionList (children 2)
+       Function lambda (children 1)
+        ExpressionList (children 2)
+         Function tuple (children 1)
+          ExpressionList (children 1)
+           Identifier x
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Function tupleElement (children 1)
+            ExpressionList (children 2)
+             Identifier x
+             Literal UInt64_2
+           Literal \'src\'
+       Function arrayFilter (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function and (children 1)
+            ExpressionList (children 2)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_1
+               Literal \'img\'
+             Function mapContains (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_2
+               Literal \'src\'
+         Identifier tags_attributes
+     Function arrayMap (alias scripts) (children 1)
+      ExpressionList (children 2)
+       Function lambda (children 1)
+        ExpressionList (children 2)
+         Function tuple (children 1)
+          ExpressionList (children 1)
+           Identifier x
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Function tupleElement (children 1)
+            ExpressionList (children 2)
+             Identifier x
+             Literal UInt64_2
+           Literal \'src\'
+       Function arrayFilter (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function and (children 1)
+            ExpressionList (children 2)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_1
+               Literal \'script\'
+             Function mapContains (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_2
+               Literal \'src\'
+         Identifier tags_attributes
+     Function arrayMap (alias iframes) (children 1)
+      ExpressionList (children 2)
+       Function lambda (children 1)
+        ExpressionList (children 2)
+         Function tuple (children 1)
+          ExpressionList (children 1)
+           Identifier x
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Function tupleElement (children 1)
+            ExpressionList (children 2)
+             Identifier x
+             Literal UInt64_2
+           Literal \'src\'
+       Function arrayFilter (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function and (children 1)
+            ExpressionList (children 2)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_1
+               Literal \'iframe\'
+             Function mapContains (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_2
+               Literal \'src\'
+         Identifier tags_attributes
+     Function arrayMap (alias stylesheets) (children 1)
+      ExpressionList (children 2)
+       Function lambda (children 1)
+        ExpressionList (children 2)
+         Function tuple (children 1)
+          ExpressionList (children 1)
+           Identifier x
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Function tupleElement (children 1)
+            ExpressionList (children 2)
+             Identifier x
+             Literal UInt64_2
+           Literal \'href\'
+       Function arrayFilter (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function and (children 1)
+            ExpressionList (children 3)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_1
+               Literal \'link\'
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Function arrayElement (children 1)
+                ExpressionList (children 2)
+                 Function tupleElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier x
+                   Literal UInt64_2
+                 Literal \'rel\'
+               Literal \'stylesheet\'
+             Function mapContains (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_2
+               Literal \'href\'
+         Identifier tags_attributes
+     Function arrayDistinct (alias external_links) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function if (children 1)
+            ExpressionList (children 3)
+             Function like (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'//%\'
+             Function concat (children 1)
+              ExpressionList (children 2)
+               Literal \'https:\'
+               Identifier x
+             Identifier x
+         Function arrayFilter (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function match (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'^(?:[\\\\w\\\\-]+:)?//\'
+           Identifier links
+     Function arrayDistinct (alias external_images) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function if (children 1)
+            ExpressionList (children 3)
+             Function like (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'//%\'
+             Function concat (children 1)
+              ExpressionList (children 2)
+               Literal \'https:\'
+               Identifier x
+             Identifier x
+         Function arrayFilter (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function match (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'^(?:[\\\\w\\\\-]+:)?//\'
+           Identifier images
+     Function arrayDistinct (alias external_scripts) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function if (children 1)
+            ExpressionList (children 3)
+             Function like (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'//%\'
+             Function concat (children 1)
+              ExpressionList (children 2)
+               Literal \'https:\'
+               Identifier x
+             Identifier x
+         Function arrayFilter (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function match (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'^(?:[\\\\w\\\\-]+:)?//\'
+           Identifier scripts
+     Function arrayDistinct (alias external_iframes) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function if (children 1)
+            ExpressionList (children 3)
+             Function like (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'//%\'
+             Function concat (children 1)
+              ExpressionList (children 2)
+               Literal \'https:\'
+               Identifier x
+             Identifier x
+         Function arrayFilter (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function match (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'^(?:[\\\\w\\\\-]+:)?//\'
+           Identifier iframes
+     Function arrayDistinct (alias external_stylesheets) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function if (children 1)
+            ExpressionList (children 3)
+             Function like (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'//%\'
+             Function concat (children 1)
+              ExpressionList (children 2)
+               Literal \'https:\'
+               Identifier x
+             Identifier x
+         Function arrayFilter (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function match (children 1)
+              ExpressionList (children 2)
+               Identifier x
+               Literal \'^(?:[\\\\w\\\\-]+:)?//\'
+           Identifier stylesheets
+     Function arrayDistinct (alias external_links_domains) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function domainWithoutWWW (children 1)
+            ExpressionList (children 1)
+             Identifier x
+         Identifier external_links
+     Function arrayDistinct (alias external_images_domains) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function domainWithoutWWW (children 1)
+            ExpressionList (children 1)
+             Identifier x
+         Identifier external_images
+     Function arrayDistinct (alias external_scripts_domains) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function domainWithoutWWW (children 1)
+            ExpressionList (children 1)
+             Identifier x
+         Identifier external_scripts
+     Function arrayDistinct (alias external_iframes_domains) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function domainWithoutWWW (children 1)
+            ExpressionList (children 1)
+             Identifier x
+         Identifier external_iframes
+     Function arrayDistinct (alias external_stylesheets_domains) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function domainWithoutWWW (children 1)
+            ExpressionList (children 1)
+             Identifier x
+         Identifier external_stylesheets
+     Function arrayDistinct (alias script_languages) (children 1)
+      ExpressionList (children 1)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function if (children 1)
+            ExpressionList (children 3)
+             Function notEquals (children 1)
+              ExpressionList (children 2)
+               Function arrayElement (children 1)
+                ExpressionList (children 2)
+                 Function tupleElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier x
+                   Literal UInt64_2
+                 Literal \'type\'
+               Literal \'\'
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_2
+               Literal \'type\'
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_2
+               Literal \'language\'
+         Function arrayFilter (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function and (children 1)
+              ExpressionList (children 2)
+               Function equals (children 1)
+                ExpressionList (children 2)
+                 Function tupleElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier x
+                   Literal UInt64_1
+                 Literal \'script\'
+               Function or (children 1)
+                ExpressionList (children 2)
+                 Function mapContains (children 1)
+                  ExpressionList (children 2)
+                   Function tupleElement (children 1)
+                    ExpressionList (children 2)
+                     Identifier x
+                     Literal UInt64_2
+                   Literal \'type\'
+                 Function mapContains (children 1)
+                  ExpressionList (children 2)
+                   Function tupleElement (children 1)
+                    ExpressionList (children 2)
+                     Identifier x
+                     Literal UInt64_2
+                   Literal \'language\'
+           Identifier tags_attributes
+     Function arrayElement (alias icon) (children 1)
+      ExpressionList (children 2)
+       Function tupleElement (children 1)
+        ExpressionList (children 2)
+         Function arrayFirst (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function and (children 1)
+              ExpressionList (children 3)
+               Function equals (children 1)
+                ExpressionList (children 2)
+                 Function tupleElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier x
+                   Literal UInt64_1
+                 Literal \'link\'
+               Function mapContains (children 1)
+                ExpressionList (children 2)
+                 Function tupleElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier x
+                   Literal UInt64_2
+                 Literal \'href\'
+               Function ilike (children 1)
+                ExpressionList (children 2)
+                 Function arrayElement (children 1)
+                  ExpressionList (children 2)
+                   Function tupleElement (children 1)
+                    ExpressionList (children 2)
+                     Identifier x
+                     Literal UInt64_2
+                   Literal \'rel\'
+                 Literal \'%icon%\'
+           Identifier tags_attributes
+         Literal UInt64_2
+       Literal \'href\'
+     Function arrayMap (alias xml_namespaces) (children 1)
+      ExpressionList (children 2)
+       Function lambda (children 1)
+        ExpressionList (children 2)
+         Function tuple (children 1)
+          ExpressionList (children 1)
+           Identifier x
+         Function tuple (children 1)
+          ExpressionList (children 2)
+           Function arrayElement (children 1)
+            ExpressionList (children 2)
+             Identifier x
+             Literal UInt64_1
+           Function arrayElement (children 1)
+            ExpressionList (children 2)
+             Identifier x
+             Literal UInt64_2
+       Function arrayDistinct (children 1)
+        ExpressionList (children 1)
+         Function extractAllGroupsVertical (children 1)
+          ExpressionList (children 2)
+           Identifier converted_content
+           Literal \'\\\\sxmlns(?:\\\\:([\\\\w\\\\-]+))?=["\\\'`](http[^>"\\\'`]*)["\\\'`]\'
+     Function if (alias bom) (children 1)
+      ExpressionList (children 3)
+       Function or (children 1)
+        ExpressionList (children 2)
+         Function startsWith (children 1)
+          ExpressionList (children 2)
+           Identifier content
+           Literal \'þÿ\'
+         Function startsWith (children 1)
+          ExpressionList (children 2)
+           Identifier content
+           Literal \'\\0\\0þÿ\'
+       Literal \'big\'
+       Function if (children 1)
+        ExpressionList (children 3)
+         Function startsWith (children 1)
+          ExpressionList (children 2)
+           Identifier content
+           Literal \'ÿþ\'
+         Literal \'little\'
+         Function if (children 1)
+          ExpressionList (children 3)
+           Function startsWith (children 1)
+            ExpressionList (children 2)
+             Identifier content
+             Literal \'ï»¿\'
+           Literal \'utf8\'
+           Literal \'\'
+     Function arrayElement (alias html_language_full) (children 1)
+      ExpressionList (children 2)
+       Function tupleElement (children 1)
+        ExpressionList (children 2)
+         Function arrayFirst (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Function tupleElement (children 1)
+                ExpressionList (children 2)
+                 Identifier x
+                 Literal UInt64_1
+               Literal \'html\'
+           Identifier tags_attributes
+         Literal UInt64_2
+       Literal \'lang\'
+     Function lower (alias html_language) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier html_language_full
+         Literal \'^\\\\w\\\\w\'
+     Function lower (alias html_language_country) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier html_language_full
+         Literal \'-(\\\\w\\\\w)\'
+     Function decodeHTMLComponent (alias title) (children 1)
+      ExpressionList (children 1)
+       Function extract (children 1)
+        ExpressionList (children 2)
+         Identifier converted_content
+         Literal \'(?i)<title>\\\\s*([^<]+)\\\\s*</title>\'
+     Function CAST (alias meta) (children 1)
+      ExpressionList (children 2)
+       Function arrayMap (children 1)
+        ExpressionList (children 2)
+         Function lambda (children 1)
+          ExpressionList (children 2)
+           Function tuple (children 1)
+            ExpressionList (children 1)
+             Identifier x
+           Function tuple (children 1)
+            ExpressionList (children 2)
+             Function if (children 1)
+              ExpressionList (children 3)
+               Function notEquals (children 1)
+                ExpressionList (children 2)
+                 Function arrayElement (children 1)
+                  ExpressionList (children 2)
+                   Function tupleElement (children 1)
+                    ExpressionList (children 2)
+                     Identifier x
+                     Literal UInt64_2
+                   Literal \'name\'
+                 Literal \'\'
+               Function arrayElement (children 1)
+                ExpressionList (children 2)
+                 Function tupleElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier x
+                   Literal UInt64_2
+                 Literal \'name\'
+               Function arrayElement (children 1)
+                ExpressionList (children 2)
+                 Function tupleElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier x
+                   Literal UInt64_2
+                 Literal \'property\'
+             Function decodeHTMLComponent (children 1)
+              ExpressionList (children 1)
+               Function arrayElement (children 1)
+                ExpressionList (children 2)
+                 Function tupleElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier x
+                   Literal UInt64_2
+                 Literal \'content\'
+         Function arrayFilter (children 1)
+          ExpressionList (children 2)
+           Function lambda (children 1)
+            ExpressionList (children 2)
+             Function tuple (children 1)
+              ExpressionList (children 1)
+               Identifier x
+             Function and (children 1)
+              ExpressionList (children 2)
+               Function equals (children 1)
+                ExpressionList (children 2)
+                 Function tupleElement (children 1)
+                  ExpressionList (children 2)
+                   Identifier x
+                   Literal UInt64_1
+                 Literal \'meta\'
+               Function or (children 1)
+                ExpressionList (children 2)
+                 Function mapContains (children 1)
+                  ExpressionList (children 2)
+                   Function tupleElement (children 1)
+                    ExpressionList (children 2)
+                     Identifier x
+                     Literal UInt64_2
+                   Literal \'name\'
+                 Function mapContains (children 1)
+                  ExpressionList (children 2)
+                   Function tupleElement (children 1)
+                    ExpressionList (children 2)
+                     Identifier x
+                     Literal UInt64_2
+                   Literal \'property\'
+           Identifier tags_attributes
+       Literal \'Map(String, String)\'
+     Function arrayElement (alias generator) (children 1)
+      ExpressionList (children 2)
+       Identifier meta
+       Literal \'generator\'
+     Function cutQueryString (alias nel_url) (children 1)
+      ExpressionList (children 1)
+       Function JSON_VALUE (children 1)
+        ExpressionList (children 2)
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Identifier last_headers
+           Literal \'report-to\'
+         Literal \'$.endpoints[*].url\'
+     Function cutQueryString (alias nel_group) (children 1)
+      ExpressionList (children 1)
+       Function JSON_VALUE (children 1)
+        ExpressionList (children 2)
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Identifier last_headers
+           Literal \'report-to\'
+         Literal \'$.group\'
+     Literal UInt64_1
+    ExpressionList (children 101)
+     Identifier date
+     Identifier rank
+     Identifier domain
+     Identifier is_idn
+     Identifier top_level_domain
+     Identifier success
+     Identifier log
+     Identifier title
+     Identifier text
+     Identifier converted_content
+     Identifier curl_error
+     Identifier curl_error_code
+     Identifier num_redirects
+     Identifier final_url
+     Identifier final_url_domain
+     Identifier redirect_urls
+     Identifier resolved_address
+     Identifier resolved_address_ipv4
+     Identifier resolved_address_ipv6
+     Identifier final_resolved_address
+     Identifier final_resolved_address_ipv4
+     Identifier final_resolved_address_ipv6
+     Identifier is_https
+     Identifier http_version
+     Identifier http_code
+     Identifier http_message
+     Identifier all_header_names
+     Identifier headers
+     Identifier last_headers
+     Identifier server_full
+     Identifier server
+     Identifier server_time
+     Identifier last_modified
+     Identifier expires
+     Identifier connection
+     Identifier content_type_all
+     Identifier content_type
+     Identifier content_type_charset
+     Identifier real_content_length
+     Identifier header_content_length
+     Identifier transfer_encoding
+     Identifier powered_by_full
+     Identifier powered_by
+     Identifier redirect_by
+     Identifier age
+     Identifier has_etag
+     Identifier has_csp
+     Identifier has_hsts
+     Identifier hsts_max_age
+     Identifier hsts_include_subdomains
+     Identifier csp_report
+     Identifier keep_alive_timeout
+     Identifier keep_alive_max
+     Identifier via
+     Identifier header_content_language
+     Identifier header_content_country
+     Identifier accept_client_hints
+     Identifier accept_ranges
+     Identifier upgrade_protocols
+     Identifier tls_version
+     Identifier tls_cipher
+     Identifier alpn_protocol
+     Identifier certificate_ok
+     Identifier certificate_cn
+     Identifier certificate_issuer
+     Identifier certificate_issuer_country
+     Identifier certificate_start_date
+     Identifier certificate_expire_date
+     Identifier doctype_tag
+     Identifier doctype
+     Identifier doctype_id
+     Identifier doctype_url
+     Identifier is_utf8
+     Identifier unique_tags
+     Identifier tags_attributes
+     Identifier links
+     Identifier images
+     Identifier scripts
+     Identifier iframes
+     Identifier stylesheets
+     Identifier external_links
+     Identifier external_images
+     Identifier external_scripts
+     Identifier external_iframes
+     Identifier external_stylesheets
+     Identifier external_links_domains
+     Identifier external_images_domains
+     Identifier external_scripts_domains
+     Identifier external_iframes_domains
+     Identifier external_stylesheets_domains
+     Identifier script_languages
+     Identifier icon
+     Identifier xml_namespaces
+     Identifier bom
+     Identifier html_language_full
+     Identifier html_language
+     Identifier html_language_country
+     Identifier meta
+     Identifier generator
+     Identifier nel_url
+     Identifier nel_group
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier minicrawl

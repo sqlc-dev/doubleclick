@@ -1,0 +1,131 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 2)
+    Subquery (alias tuuid) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Function toString (children 1)
+          ExpressionList (children 1)
+           Identifier uuid
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.tables
+        Function and (children 1)
+         ExpressionList (children 2)
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier database
+            Function currentDatabase (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier name
+            Literal \'t_dia_sampling\'
+    Subquery (alias initiators) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Function groupArray (children 1)
+          ExpressionList (children 1)
+           Identifier query_id
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.query_log
+        Function and (children 1)
+         ExpressionList (children 4)
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier current_database
+            Function currentDatabase (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier is_initial_query
+            Literal UInt64_1
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier type
+            Literal \'QueryFinish\'
+          Function greaterOrEquals (children 1)
+           ExpressionList (children 2)
+            Identifier event_date
+            Function minus (children 1)
+             ExpressionList (children 2)
+              Function today (children 1)
+               ExpressionList
+              Literal UInt64_1
+   ExpressionList (children 2)
+    Function greater (alias combined_filter_forwarded) (children 1)
+     ExpressionList (children 2)
+      Function countIf (children 1)
+       ExpressionList (children 1)
+        Function and (children 1)
+         ExpressionList (children 2)
+          Function ilike (children 1)
+           ExpressionList (children 2)
+            Identifier query
+            Literal \'%less(value,%\'
+          Function ilike (children 1)
+           ExpressionList (children 2)
+            Identifier query
+            Literal \'%intHash32(key)%\'
+      Literal UInt64_0
+    Function greater (alias sampling_only_forwarded) (children 1)
+     ExpressionList (children 2)
+      Function countIf (children 1)
+       ExpressionList (children 1)
+        Function and (children 1)
+         ExpressionList (children 2)
+          Function notILike (children 1)
+           ExpressionList (children 2)
+            Identifier query
+            Literal \'%less(value,%\'
+          Function ilike (children 1)
+           ExpressionList (children 2)
+            Identifier query
+            Literal \'%intHash32(key)%\'
+      Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 6)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier is_initial_query
+       Literal UInt64_0
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function has (children 1)
+      ExpressionList (children 2)
+       Identifier initiators
+       Identifier initial_query_id
+     Function ilike (children 1)
+      ExpressionList (children 2)
+       Identifier query
+       Literal \'%mergeTreeAnalyzeIndexesUUID%\'
+     Function ilike (children 1)
+      ExpressionList (children 2)
+       Identifier query
+       Function concat (children 1)
+        ExpressionList (children 3)
+         Literal \'%\'
+         Identifier tuuid
+         Literal \'%\'
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function today (children 1)
+          ExpressionList
+         Literal UInt64_1

@@ -1,0 +1,70 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 2)
+    Literal \'analyzer inner_reads_in_order\'
+    Function greaterOrEquals (children 1)
+     ExpressionList (children 2)
+      Function countIf (children 1)
+       ExpressionList (children 1)
+        Function like (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \'%InOrder%\'
+      Literal UInt64_1
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN PIPELINE\'
+               Literal \'\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 3)
+                   ExpressionList (children 1)
+                    Identifier s.k
+                   TablesInSelectQuery (children 2)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      Subquery (alias s) (children 1)
+                       SelectWithUnionQuery (children 1)
+                        ExpressionList (children 1)
+                         SelectQuery (children 4)
+                          ExpressionList (children 1)
+                           Identifier l.k (alias k)
+                          TablesInSelectQuery (children 2)
+                           TablesInSelectQueryElement (children 1)
+                            TableExpression (children 1)
+                             TableIdentifier pfsmj_pkr_ord (alias l)
+                           TablesInSelectQueryElement (children 2)
+                            TableExpression (children 1)
+                             TableIdentifier pfsmj_pkr_dim (alias r)
+                            TableJoin (children 1)
+                             Function equals (children 1)
+                              ExpressionList (children 2)
+                               Identifier l.k
+                               Identifier r.k
+                          ExpressionList (children 1)
+                           OrderByElement (children 1)
+                            Identifier l.k
+                          Set
+                    TablesInSelectQueryElement (children 2)
+                     TableExpression (children 1)
+                      TableIdentifier pfsmj_pkr_probe (alias p)
+                     TableJoin (children 1)
+                      Function equals (children 1)
+                       ExpressionList (children 2)
+                        Identifier s.k
+                        Identifier p.j
+                   Set

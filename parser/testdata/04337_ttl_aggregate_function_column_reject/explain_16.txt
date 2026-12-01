@@ -1,0 +1,38 @@
+CreateQuery test_ttl_agg_lambda (children 3)
+ Identifier test_ttl_agg_lambda
+ Columns definition (children 1)
+  ExpressionList (children 1)
+   ColumnDeclaration ts (children 1)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType AggregateFunction (children 1)
+       ExpressionList (children 2)
+        Identifier max
+        DataType DateTime64 (children 1)
+         ExpressionList (children 1)
+          Literal UInt64_3
+ Storage definition (children 3)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Function arrayMap (children 1)
+         ExpressionList (children 2)
+          Function lambda (children 1)
+           ExpressionList (children 2)
+            Function tuple (children 1)
+             ExpressionList (children 1)
+              Identifier x
+            Function toDateTime (children 1)
+             ExpressionList (children 1)
+              Identifier x
+          Identifier ts
+        Literal UInt64_1
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1

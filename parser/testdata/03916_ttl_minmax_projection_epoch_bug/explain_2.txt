@@ -1,0 +1,24 @@
+CreateQuery test_ttl_minmax_epoch (children 3)
+ Identifier test_ttl_minmax_epoch
+ Columns definition (children 1)
+  ExpressionList (children 1)
+   ColumnDeclaration timestamp (children 1)
+    DataType DateTime64 (children 1)
+     ExpressionList (children 2)
+      Literal UInt64_9
+      Literal \'UTC\'
+ Storage definition (children 5)
+  Function MergeTree
+  Function toYYYYMMDD (children 1)
+   ExpressionList (children 1)
+    Identifier timestamp
+  Identifier timestamp
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier timestamp
+      Function toIntervalMinute (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+  Set

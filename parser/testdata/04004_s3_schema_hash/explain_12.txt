@@ -1,0 +1,25 @@
+CreateQuery test_04004_hash_partitioned (children 3)
+ Identifier test_04004_hash_partitioned
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration a (children 1)
+    DataType UInt64
+   ColumnDeclaration b (children 1)
+    DataType String
+ Storage definition (children 2)
+  Function S3 (children 1)
+   ExpressionList (children 4)
+    Identifier s3_conn
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier filename
+      Literal \'test_04004/{_schema_hash}/{_partition_id}/data.parquet\'
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier format
+      Identifier Parquet
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier partition_strategy
+      Literal \'wildcard\'
+  Identifier a

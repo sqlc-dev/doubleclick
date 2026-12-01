@@ -1,0 +1,56 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function greater (alias dropped_marks) (children 1)
+     ExpressionList (children 2)
+      Function sum (children 1)
+       ExpressionList (children 1)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'ReadPoolRangeRefinerDroppedMarks\'
+      Literal UInt64_100
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 2)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function in (children 1)
+      ExpressionList (children 2)
+       Identifier initial_query_id
+       Subquery (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 3)
+           ExpressionList (children 1)
+            Identifier query_id
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier system.query_log
+           Function and (children 1)
+            ExpressionList (children 5)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier current_database
+               Function currentDatabase (children 1)
+                ExpressionList
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier type
+               Literal \'QueryFinish\'
+             Identifier is_initial_query
+             Function like (children 1)
+              ExpressionList (children 2)
+               Identifier query
+               Literal \'%refiner_query_parallel_replicas_reverse%\'
+             Function notLike (children 1)
+              ExpressionList (children 2)
+               Identifier query
+               Literal \'%query_log%\'

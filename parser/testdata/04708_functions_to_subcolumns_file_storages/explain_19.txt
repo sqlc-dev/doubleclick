@@ -1,0 +1,52 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function count (children 1)
+     ExpressionList
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN QUERY TREE\'
+               Literal \'\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 2)
+                   ExpressionList (children 2)
+                    Function tupleElement (children 1)
+                     ExpressionList (children 2)
+                      Identifier a.tup
+                      Literal UInt64_1
+                    Identifier b.tup
+                   TablesInSelectQuery (children 2)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      Function file (alias a) (children 1)
+                       ExpressionList (children 3)
+                        Literal \'nonexistent_04708_a.parquet\'
+                        Identifier Parquet
+                        Literal \'id UInt64, tup Tuple(`1` UInt64, `2` String)\'
+                    TablesInSelectQueryElement (children 2)
+                     TableExpression (children 1)
+                      Function file (alias b) (children 1)
+                       ExpressionList (children 3)
+                        Literal \'nonexistent_04708_b.parquet\'
+                        Identifier Parquet
+                        Literal \'id UInt64, tup Tuple(`1` UInt64, `2` String)\'
+                     TableJoin
+   Function ilike (children 1)
+    ExpressionList (children 2)
+     Identifier explain
+     Literal \'%column_name: tup.1%\'

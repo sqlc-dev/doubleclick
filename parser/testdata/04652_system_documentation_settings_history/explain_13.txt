@@ -1,0 +1,105 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function count (children 1)
+     ExpressionList
+   TablesInSelectQuery (children 2)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.documentation (alias d)
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      Subquery (alias c) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 3)
+           Identifier name
+           Function argMin (alias oldest) (children 1)
+            ExpressionList (children 2)
+             Identifier version
+             Function arrayMap (children 1)
+              ExpressionList (children 2)
+               Function lambda (children 1)
+                ExpressionList (children 2)
+                 Function tuple (children 1)
+                  ExpressionList (children 1)
+                   Identifier x
+                 Function toUInt32 (children 1)
+                  ExpressionList (children 1)
+                   Identifier x
+               Function splitByChar (children 1)
+                ExpressionList (children 2)
+                 Literal \'.\'
+                 Identifier version
+           Function argMin (alias oldest_has_unchanged_default) (children 1)
+            ExpressionList (children 2)
+             Identifier has_unchanged_default
+             Function arrayMap (children 1)
+              ExpressionList (children 2)
+               Function lambda (children 1)
+                ExpressionList (children 2)
+                 Function tuple (children 1)
+                  ExpressionList (children 1)
+                   Identifier x
+                 Function toUInt32 (children 1)
+                  ExpressionList (children 1)
+                   Identifier x
+               Function splitByChar (children 1)
+                ExpressionList (children 2)
+                 Literal \'.\'
+                 Identifier version
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Subquery (children 1)
+              SelectWithUnionQuery (children 1)
+               ExpressionList (children 1)
+                SelectQuery (children 3)
+                 ExpressionList (children 3)
+                  Identifier name
+                  Identifier version
+                  Function max (alias has_unchanged_default) (children 1)
+                   ExpressionList (children 1)
+                    Function equals (children 1)
+                     ExpressionList (children 2)
+                      Identifier previous_value
+                      Identifier new_value
+                 TablesInSelectQuery (children 1)
+                  TablesInSelectQueryElement (children 1)
+                   TableExpression (children 1)
+                    TableIdentifier session_changes
+                 ExpressionList (children 2)
+                  Identifier name
+                  Identifier version
+          ExpressionList (children 1)
+           Identifier name
+     TableJoin (children 1)
+      ExpressionList (children 1)
+       Identifier name
+   Function and (children 1)
+    ExpressionList (children 3)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier d.type
+       Literal \'Setting\'
+     Function greater (children 1)
+      ExpressionList (children 2)
+       Function position (children 1)
+        ExpressionList (children 2)
+         Identifier d.description
+         Literal \'**Introduced in:** v\'
+       Literal UInt64_0
+     Function or (children 1)
+      ExpressionList (children 2)
+       Function notEquals (children 1)
+        ExpressionList (children 2)
+         Function extract (children 1)
+          ExpressionList (children 2)
+           Identifier d.description
+           Literal \'\\\\*\\\\*Introduced in:\\\\*\\\\* v([0-9.]+)\'
+         Identifier c.oldest
+       Function not (children 1)
+        ExpressionList (children 1)
+         Identifier c.oldest_has_unchanged_default

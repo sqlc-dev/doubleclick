@@ -4,11 +4,15 @@ SelectWithUnionQuery (children 1)
    ExpressionList (children 1)
     Function concat (children 1)
      ExpressionList (children 2)
-      Literal \'Sorted ORDER BY key, dt LIMIT BY key, val: \'
-      Function trimBoth (children 1)
-       ExpressionList (children 2)
-        Identifier explain
-        Literal \' \'
+      Literal \'Sorted ORDER BY val, key LIMIT BY key: \'
+      Function replaceRegexpOne (children 1)
+       ExpressionList (children 3)
+        Function trimBoth (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \' \'
+        Literal \' × \\\\d+$\'
+        Literal \'\'
    TablesInSelectQuery (children 1)
     TablesInSelectQueryElement (children 1)
      TableExpression (children 1)
@@ -37,15 +41,14 @@ SelectWithUnionQuery (children 1)
                       TableIdentifier 03701_sorted
                    ExpressionList (children 2)
                     OrderByElement (children 1)
-                     Identifier key
+                     Identifier val
                     OrderByElement (children 1)
-                     Identifier dt
+                     Identifier key
                    Literal UInt64_1
-                   ExpressionList (children 2)
+                   ExpressionList (children 1)
                     Identifier key
-                    Identifier val
                    Literal UInt64_10
    Function like (children 1)
     ExpressionList (children 2)
      Identifier explain
-     Literal \'%LimitByTransform%\'
+     Literal \'%LimitBy%Transform\'

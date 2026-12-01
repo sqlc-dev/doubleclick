@@ -1,0 +1,89 @@
+SelectWithUnionQuery (children 2)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 2)
+    Function greater (alias stats_collected) (children 1)
+     ExpressionList (children 2)
+      Function maxIf (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'RuntimeDataflowStatisticsInputBytes\'
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier log_comment
+          Literal \'04502_autopr_aggregated_window\'
+      Literal UInt64_0
+    Function and (alias output_pinned_to_aggregation_boundary) (children 1)
+     ExpressionList (children 2)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Function maxIf (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'RuntimeDataflowStatisticsOutputBytes\'
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier log_comment
+            Literal \'04502_autopr_aggregated_window\'
+        Literal UInt64_0
+      Function lessOrEquals (children 1)
+       ExpressionList (children 2)
+        Function maxIf (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'RuntimeDataflowStatisticsOutputBytes\'
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier log_comment
+            Literal \'04502_autopr_aggregated_window\'
+        Function maxIf (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'RuntimeDataflowStatisticsInputBytes\'
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier log_comment
+            Literal \'04502_autopr_aggregated_window\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 5)
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function NOW (children 1)
+          ExpressionList
+         Function toIntervalMinute (children 1)
+          ExpressionList (children 1)
+           Literal UInt64_15
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Literal \'04502_autopr_aggregated_window\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+ Identifier TSVWithNames

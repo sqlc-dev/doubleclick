@@ -1,22 +1,25 @@
-CreateQuery tab (children 3)
- Identifier tab
- Columns definition (children 2)
-  ExpressionList (children 2)
-   ColumnDeclaration id (children 1)
-    DataType Int32
-   ColumnDeclaration vec (children 1)
-    DataType Array (children 1)
-     ExpressionList (children 1)
-      DataType BFloat16
+Explain EXPLAIN (children 2)
+ Set
+ SelectWithUnionQuery (children 1)
   ExpressionList (children 1)
-   Index (children 2)
-    Identifier vec
-    Function vector_similarity (children 1)
-     ExpressionList (children 3)
-      Literal \'hnsw\'
-      Literal \'L2Distance\'
-      Literal UInt64_2
- Storage definition (children 3)
-  Function MergeTree
-  Identifier id
-  Set
+   SelectQuery (children 5)
+    ExpressionList (children 1)
+     Literal Array_[Float64_0, Float64_2] (alias reference_vec)
+    ExpressionList (children 3)
+     Identifier id
+     Identifier vec
+     Function cosineDistance (children 1)
+      ExpressionList (children 2)
+       Identifier vec
+       Identifier reference_vec
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier tab_cos_bf16
+    ExpressionList (children 1)
+     OrderByElement (children 1)
+      Function cosineDistance (children 1)
+       ExpressionList (children 2)
+        Identifier vec
+        Identifier reference_vec
+    Literal UInt64_3

@@ -1,0 +1,115 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 1)
+    Function format (children 1)
+     ExpressionList (children 9)
+      Literal \'cluster={}, hedged={}, async={}, Micros>0={}, Scheduled={}, Unavailable matches={}, Fallback={}, MissingParts={}\'
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier Settings
+        Literal \'cluster_for_parallel_replicas\'
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier Settings
+        Literal \'use_hedged_requests\'
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier Settings
+        Literal \'async_socket_for_remote\'
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'DistributedIndexAnalysisMicroseconds\'
+        Literal UInt64_0
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'DistributedIndexAnalysisScheduledReplicas\'
+      Function if (children 1)
+       ExpressionList (children 3)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function CAST (children 1)
+           ExpressionList (children 2)
+            Function arrayElement (children 1)
+             ExpressionList (children 2)
+              Identifier Settings
+              Literal \'use_hedged_requests\'
+            Literal \'UInt64\'
+          Literal UInt64_1
+        Function in (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'DistributedIndexAnalysisReplicaUnavailable\'
+          Literal Tuple_(UInt64_0, UInt64_1)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'DistributedIndexAnalysisReplicaUnavailable\'
+          Literal UInt64_1
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'DistributedIndexAnalysisReplicaFallback\'
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'DistributedIndexAnalysisMissingParts\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 8)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function now (children 1)
+          ExpressionList
+         Literal UInt64_600
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier query_kind
+       Literal \'Select\'
+     Identifier is_initial_query
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier Settings
+         Literal \'distributed_index_analysis\'
+       Literal \'1\'
+     Function endsWith (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Function concat (children 1)
+        ExpressionList (children 2)
+         Literal \'-\'
+         Function currentDatabase (children 1)
+          ExpressionList
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier event_time_microseconds

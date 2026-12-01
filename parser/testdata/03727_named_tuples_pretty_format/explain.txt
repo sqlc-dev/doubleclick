@@ -1,0 +1,89 @@
+SelectWithUnionQuery (children 2)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 1)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 2)
+         ExpressionList (children 10)
+          Identifier number (alias row_num)
+          Literal Array_[UInt64_1, UInt64_2] (alias top_ints)
+          Literal Array_[NULL, \'Hello\'] (alias top_nulls)
+          Literal Array_[\'Row1\', NULL] (alias top_strs)
+          Literal Array_[UInt64_42, UInt64_7] (alias ids)
+          Literal Array_[\'ClickHouse\', \'Database\'] (alias names)
+          Function array (alias nesteds) (children 1)
+           ExpressionList (children 2)
+            Literal Tuple_(UInt64_1, \'nested\', NULL)
+            Literal Tuple_(UInt64_2, \'inner\', UInt64_123)
+          Function array (alias arrs) (children 1)
+           ExpressionList (children 2)
+            Function array (children 1)
+             ExpressionList (children 2)
+              Literal Tuple_(UInt64_100, \'foo\')
+              Literal Tuple_(UInt64_200, \'bar\')
+            Function array (children 1)
+             ExpressionList (children 2)
+              Literal Tuple_(UInt64_300, \'baz\')
+              Literal Tuple_(UInt64_400, \'qux\')
+          Literal Array_[NULL, \'Some text\'] (alias optionals)
+          Literal Array_[UInt64_999, UInt64_555] (alias extra_ids)
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            Function numbers (children 1)
+             ExpressionList (children 2)
+              Literal UInt64_1
+              Literal UInt64_2
+   ExpressionList (children 4)
+    Function arrayElement (alias top_int) (children 1)
+     ExpressionList (children 2)
+      Identifier top_ints
+      Identifier row_num
+    Function arrayElement (alias top_null) (children 1)
+     ExpressionList (children 2)
+      Identifier top_nulls
+      Identifier row_num
+    Function arrayElement (alias top_str) (children 1)
+     ExpressionList (children 2)
+      Identifier top_strs
+      Identifier row_num
+    Function CAST (alias my_named_tuple) (children 1)
+     ExpressionList (children 2)
+      Function tuple (children 1)
+       ExpressionList (children 6)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ids
+          Identifier row_num
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier names
+          Identifier row_num
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier nesteds
+          Identifier row_num
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier arrs
+          Identifier row_num
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier optionals
+          Identifier row_num
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier extra_ids
+          Identifier row_num
+      Literal \'Tuple(id UInt64, name String, nested Tuple(n_id UInt8, n_name String, n_null Nullable(Int32)), arr Array(Tuple(a UInt16, b String)), optional_field Nullable(String), extra_id UInt32)\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier data
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier top_int
+ Identifier PrettyMonoBlock

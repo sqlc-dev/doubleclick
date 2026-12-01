@@ -1,0 +1,35 @@
+CreateQuery t_ttl_array_map_length (children 3)
+ Identifier t_ttl_array_map_length
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+   ColumnDeclaration arr (children 1)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType UInt32
+ Storage definition (children 3)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Function length (children 1)
+         ExpressionList (children 1)
+          Function arrayMap (children 1)
+           ExpressionList (children 2)
+            Function lambda (children 1)
+             ExpressionList (children 2)
+              Function tuple (children 1)
+               ExpressionList (children 1)
+                Identifier x
+              Function CAST (children 1)
+               ExpressionList (children 2)
+                Literal UInt64_1
+                Literal \'Dynamic\'
+            Identifier arr

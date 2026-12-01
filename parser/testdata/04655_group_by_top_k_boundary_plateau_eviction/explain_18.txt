@@ -1,0 +1,58 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 5)
+   ExpressionList (children 4)
+    Identifier log_comment
+    Function greater (alias skipped_many) (children 1)
+     ExpressionList (children 2)
+      Function max (children 1)
+       ExpressionList (children 1)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'AggregationTopKRowsSkipped\'
+      Literal UInt64_100000
+    Function greater (alias evicted_some) (children 1)
+     ExpressionList (children 2)
+      Function max (children 1)
+       ExpressionList (children 1)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'AggregationTopKKeysEvicted\'
+      Literal UInt64_0
+    Function max (alias frozen) (children 1)
+     ExpressionList (children 1)
+      Function arrayElement (children 1)
+       ExpressionList (children 2)
+        Identifier ProfileEvents
+        Literal \'AggregationTopKHeapsFrozen\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 4)
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function in (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Literal Tuple_(\'04655_plateau_first\', \'04655_plateau_last\')
+   ExpressionList (children 1)
+    Identifier log_comment
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier log_comment

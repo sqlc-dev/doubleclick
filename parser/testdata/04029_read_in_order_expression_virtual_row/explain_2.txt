@@ -1,0 +1,35 @@
+CreateQuery t_vrow_reverse (children 3)
+ Identifier t_vrow_reverse
+ Columns definition (children 1)
+  ExpressionList (children 5)
+   ColumnDeclaration ts (children 1)
+    DataType DateTime
+   ColumnDeclaration user_id (children 1)
+    DataType String
+   ColumnDeclaration score_a (children 1)
+    DataType UInt64
+   ColumnDeclaration score_b (children 1)
+    DataType UInt64
+   ColumnDeclaration value (children 1)
+    DataType UInt64
+ Storage definition (children 2)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList (children 3)
+    Function toUnixTimestamp (children 1)
+     ExpressionList (children 1)
+      Identifier ts
+    Function sipHash64 (children 1)
+     ExpressionList (children 1)
+      Identifier user_id
+    Function if (children 1)
+     ExpressionList (children 3)
+      Function notEquals (children 1)
+       ExpressionList (children 2)
+        Identifier user_id
+        Literal \'\'
+      Function plus (children 1)
+       ExpressionList (children 2)
+        Identifier score_a
+        Identifier score_b
+      Literal UInt64_0

@@ -1,0 +1,126 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 2)
+    Identifier check_name
+    Identifier ok
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 3)
+           Function tupleElement (alias idx) (children 1)
+            ExpressionList (children 2)
+             Identifier row
+             Literal UInt64_1
+           Function tupleElement (alias check_name) (children 1)
+            ExpressionList (children 2)
+             Identifier row
+             Literal UInt64_2
+           Function tupleElement (alias ok) (children 1)
+            ExpressionList (children 2)
+             Identifier row
+             Literal UInt64_3
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Subquery (children 1)
+              SelectWithUnionQuery (children 1)
+               ExpressionList (children 1)
+                SelectQuery (children 2)
+                 ExpressionList (children 1)
+                  Function arrayJoin (alias row) (children 1)
+                   ExpressionList (children 1)
+                    Function array (children 1)
+                     ExpressionList (children 3)
+                      Function tuple (children 1)
+                       ExpressionList (children 3)
+                        Literal UInt64_1
+                        Literal \'cold_read_from_source\'
+                        Function greater (children 1)
+                         ExpressionList (children 2)
+                          Identifier cold
+                          Literal UInt64_0
+                      Function tuple (children 1)
+                       ExpressionList (children 3)
+                        Literal UInt64_2
+                        Literal \'executor_populated_cache\'
+                        Function greater (children 1)
+                         ExpressionList (children 2)
+                          Identifier cold_pop
+                          Literal UInt64_0
+                      Function tuple (children 1)
+                       ExpressionList (children 3)
+                        Literal UInt64_3
+                        Literal \'warm_served_from_cache\'
+                        Function equals (children 1)
+                         ExpressionList (children 2)
+                          Identifier warm
+                          Literal UInt64_0
+                 TablesInSelectQuery (children 1)
+                  TablesInSelectQueryElement (children 1)
+                   TableExpression (children 1)
+                    Subquery (children 1)
+                     SelectWithUnionQuery (children 1)
+                      ExpressionList (children 1)
+                       SelectQuery (children 3)
+                        ExpressionList (children 3)
+                         Function sumIf (alias cold) (children 1)
+                          ExpressionList (children 2)
+                           Function arrayElement (children 1)
+                            ExpressionList (children 2)
+                             Identifier ProfileEvents
+                             Literal \'ReaderExecutorBytesFromSource\'
+                           Function equals (children 1)
+                            ExpressionList (children 2)
+                             Identifier log_comment
+                             Literal \'reader_executor_cold\'
+                         Function sumIf (alias warm) (children 1)
+                          ExpressionList (children 2)
+                           Function arrayElement (children 1)
+                            ExpressionList (children 2)
+                             Identifier ProfileEvents
+                             Literal \'ReaderExecutorBytesFromSource\'
+                           Function equals (children 1)
+                            ExpressionList (children 2)
+                             Identifier log_comment
+                             Literal \'reader_executor_warm\'
+                         Function sumIf (alias cold_pop) (children 1)
+                          ExpressionList (children 2)
+                           Function arrayElement (children 1)
+                            ExpressionList (children 2)
+                             Identifier ProfileEvents
+                             Literal \'ReaderExecutorCachePopulateRequests\'
+                           Function equals (children 1)
+                            ExpressionList (children 2)
+                             Identifier log_comment
+                             Literal \'reader_executor_cold\'
+                        TablesInSelectQuery (children 1)
+                         TablesInSelectQueryElement (children 1)
+                          TableExpression (children 1)
+                           TableIdentifier system.query_log
+                        Function and (children 1)
+                         ExpressionList (children 3)
+                          Function equals (children 1)
+                           ExpressionList (children 2)
+                            Identifier current_database
+                            Function currentDatabase (children 1)
+                             ExpressionList
+                          Function equals (children 1)
+                           ExpressionList (children 2)
+                            Identifier type
+                            Literal \'QueryFinish\'
+                          Function greaterOrEquals (children 1)
+                           ExpressionList (children 2)
+                            Identifier event_date
+                            Function minus (children 1)
+                             ExpressionList (children 2)
+                              Function today (children 1)
+                               ExpressionList
+                              Literal UInt64_1
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier idx

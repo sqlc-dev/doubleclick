@@ -1,0 +1,73 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 1)
+    Function unhex (alias key) (children 1)
+     ExpressionList (children 1)
+      Literal \'00112233445566778899aabbccddeeff\'
+   ExpressionList (children 4)
+    Literal \'aes-128-cbc\' (alias mode)
+    Function equals (alias encrypt_no_iv_matches) (children 1)
+     ExpressionList (children 2)
+      Function hex (children 1)
+       ExpressionList (children 1)
+        Function encrypt (children 1)
+         ExpressionList (children 3)
+          Literal \'aes-128-cbc\'
+          Identifier p
+          Identifier key
+      Function hex (children 1)
+       ExpressionList (children 1)
+        Function encrypt (children 1)
+         ExpressionList (children 3)
+          Literal \'aes-128-cbc\'
+          Identifier p
+          Function materialize (children 1)
+           ExpressionList (children 1)
+            Identifier key
+    Function equals (alias encrypt_empty_iv_matches) (children 1)
+     ExpressionList (children 2)
+      Function hex (children 1)
+       ExpressionList (children 1)
+        Function encrypt (children 1)
+         ExpressionList (children 4)
+          Literal \'aes-128-cbc\'
+          Identifier p
+          Identifier key
+          Literal \'[HIDDEN]\'
+      Function hex (children 1)
+       ExpressionList (children 1)
+        Function encrypt (children 1)
+         ExpressionList (children 4)
+          Literal \'aes-128-cbc\'
+          Identifier p
+          Function materialize (children 1)
+           ExpressionList (children 1)
+            Identifier key
+          Literal \'[HIDDEN]\'
+    Function equals (alias roundtrip_no_iv_ok) (children 1)
+     ExpressionList (children 2)
+      Function decrypt (children 1)
+       ExpressionList (children 3)
+        Literal \'aes-128-cbc\'
+        Function encrypt (children 1)
+         ExpressionList (children 3)
+          Literal \'[HIDDEN]\'
+          Identifier p
+          Identifier key
+        Identifier key
+      Identifier p
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 1)
+           Function arrayJoin (alias p) (children 1)
+            ExpressionList (children 1)
+             Literal Array_[\'the quick brown!\', \'the quick brown!\', \'lazy dog jumped!\']
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier p

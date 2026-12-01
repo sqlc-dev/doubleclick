@@ -1,0 +1,72 @@
+CreateQuery text_index_negative_cache_stats (children 2)
+ Identifier text_index_negative_cache_stats
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 5)
+    ExpressionList (children 5)
+     Function arrayElement (alias dictionary_reads) (children 1)
+      ExpressionList (children 2)
+       Identifier ProfileEvents
+       Literal \'TextIndexReadDictionaryBlocks\'
+     Function arrayElement (alias positive_hits) (children 1)
+      ExpressionList (children 2)
+       Identifier ProfileEvents
+       Literal \'TextIndexTokensCacheHits\'
+     Function arrayElement (alias cache_misses) (children 1)
+      ExpressionList (children 2)
+       Identifier ProfileEvents
+       Literal \'TextIndexTokensCacheMisses\'
+     Function arrayElement (alias negative_hits) (children 1)
+      ExpressionList (children 2)
+       Identifier ProfileEvents
+       Literal \'TextIndexTokensCacheNegativeHits\'
+     Function arrayElement (alias negative_misses) (children 1)
+      ExpressionList (children 2)
+       Identifier ProfileEvents
+       Literal \'TextIndexTokensCacheNegativeMisses\'
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier system.query_log
+    Function and (children 1)
+     ExpressionList (children 6)
+      Function greaterOrEquals (children 1)
+       ExpressionList (children 2)
+        Identifier event_date
+        Function yesterday (children 1)
+         ExpressionList
+      Function greaterOrEquals (children 1)
+       ExpressionList (children 2)
+        Identifier event_time
+        Function minus (children 1)
+         ExpressionList (children 2)
+          Function now (children 1)
+           ExpressionList
+          Literal UInt64_600
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier query_kind
+        Literal \'Select\'
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier current_database
+        Function currentDatabase (children 1)
+         ExpressionList
+      Function endsWith (children 1)
+       ExpressionList (children 2)
+        Function trimRight (children 1)
+         ExpressionList (children 1)
+          Identifier query
+        Function concat (children 1)
+         ExpressionList (children 3)
+          Literal \'hasAnyTokens(message, \\\'\'
+          QueryParameter filter:String
+          Literal \'\\\');\'
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier type
+        Literal \'QueryFinish\'
+    ExpressionList (children 1)
+     OrderByElement (children 1)
+      Identifier event_time_microseconds
+    Literal UInt64_1

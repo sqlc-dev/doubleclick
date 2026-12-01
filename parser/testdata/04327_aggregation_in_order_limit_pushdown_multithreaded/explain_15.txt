@@ -1,0 +1,70 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 1)
+    Function if (children 1)
+     ExpressionList (children 3)
+      Function less (children 1)
+       ExpressionList (children 2)
+        Identifier on_reads
+        Identifier off_reads
+      Literal \'PUSHDOWN_FIRES\'
+      Function format (children 1)
+       ExpressionList (children 3)
+        Literal \'FAIL: on={} off={}\'
+        Identifier on_reads
+        Identifier off_reads
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 2)
+           Function anyIf (alias on_reads) (children 1)
+            ExpressionList (children 2)
+             Identifier read_rows
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier log_comment
+               Literal \'04327_mt_on\'
+           Function anyIf (alias off_reads) (children 1)
+            ExpressionList (children 2)
+             Identifier read_rows
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier log_comment
+               Literal \'04327_mt_off\'
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier system.query_log
+          Function and (children 1)
+           ExpressionList (children 5)
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier current_database
+              Function currentDatabase (children 1)
+               ExpressionList
+            Function in (children 1)
+             ExpressionList (children 2)
+              Identifier log_comment
+              Literal Tuple_(\'04327_mt_on\', \'04327_mt_off\')
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier type
+              Literal \'QueryFinish\'
+            Function greaterOrEquals (children 1)
+             ExpressionList (children 2)
+              Identifier event_date
+              Function yesterday (children 1)
+               ExpressionList
+            Function greaterOrEquals (children 1)
+             ExpressionList (children 2)
+              Identifier event_time
+              Function minus (children 1)
+               ExpressionList (children 2)
+                Function now (children 1)
+                 ExpressionList
+                Literal UInt64_600

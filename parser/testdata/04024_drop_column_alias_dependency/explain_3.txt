@@ -1,0 +1,36 @@
+CreateQuery test_drop_column_alias_dep (children 3)
+ Identifier test_drop_column_alias_dep
+ Columns definition (children 1)
+  ExpressionList (children 4)
+   ColumnDeclaration data (children 1)
+    DataType JSON
+   ColumnDeclaration seq (children 1)
+    DataType UInt64
+   ColumnDeclaration item (children 1)
+    DataType String
+   ColumnDeclaration derived_hashes (children 2)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType FixedString (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_32
+    Function arrayMap (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier item
+        Function unhex (children 1)
+         ExpressionList (children 1)
+          Function CAST (children 1)
+           ExpressionList (children 2)
+            Identifier item.hash
+            Literal \'String\'
+      Function CAST (children 1)
+       ExpressionList (children 2)
+        Identifier data.nested.entries
+        Literal \'Array(JSON)\'
+ Storage definition (children 2)
+  Function MergeTree
+  Identifier seq

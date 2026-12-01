@@ -1,0 +1,66 @@
+CreateQuery tab (children 3)
+ Identifier tab
+ Columns definition (children 2)
+  ExpressionList (children 8)
+   ColumnDeclaration id (children 1)
+    DataType UInt32
+   ColumnDeclaration n (children 1)
+    DataType UInt32
+   ColumnDeclaration s_set (children 1)
+    DataType String
+   ColumnDeclaration s_bf (children 1)
+    DataType String
+   ColumnDeclaration s_tbf (children 1)
+    DataType String
+   ColumnDeclaration s_ngram (children 1)
+    DataType String
+   ColumnDeclaration arr (children 1)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType String
+   ColumnDeclaration m (children 1)
+    DataType Map (children 1)
+     ExpressionList (children 2)
+      DataType String
+      DataType LowCardinality (children 1)
+       ExpressionList (children 1)
+        DataType String
+  ExpressionList (children 7)
+   Index (children 2)
+    Identifier n
+    Function minmax
+   Index (children 2)
+    Identifier s_set
+    Function set (children 1)
+     ExpressionList (children 1)
+      Literal UInt64_100
+   Index (children 2)
+    Identifier s_bf
+    Function bloom_filter
+   Index (children 2)
+    Identifier s_tbf
+    Function tokenbf_v1 (children 1)
+     ExpressionList (children 3)
+      Literal UInt64_512
+      Literal UInt64_3
+      Literal UInt64_0
+   Index (children 2)
+    Identifier s_ngram
+    Function ngrambf_v1 (children 1)
+     ExpressionList (children 4)
+      Literal UInt64_3
+      Literal UInt64_512
+      Literal UInt64_3
+      Literal UInt64_0
+   Index (children 2)
+    Identifier arr
+    Function bloom_filter
+   Index (children 2)
+    Function mapValues (children 1)
+     ExpressionList (children 1)
+      Identifier m
+    Function bloom_filter
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier id
+  Set

@@ -1,0 +1,34 @@
+CreateQuery test_ttl_cast_variant_source_accept (children 3)
+ Identifier test_ttl_cast_variant_source_accept
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration v (children 1)
+    DataType Variant (children 1)
+     ExpressionList (children 2)
+      DataType String
+      DataType Array (children 1)
+       ExpressionList (children 1)
+        DataType UInt32
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+ Storage definition (children 3)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function greater (children 1)
+     ExpressionList (children 2)
+      Function length (children 1)
+       ExpressionList (children 1)
+        Function CAST (children 1)
+         ExpressionList (children 2)
+          Identifier v
+          Literal \'Dynamic\'
+      Literal UInt64_3

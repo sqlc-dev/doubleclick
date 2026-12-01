@@ -1,0 +1,33 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 9)
+    Identifier id
+    Identifier nested_metrics.level1.simple_sum (alias l1_sum)
+    Identifier nested_metrics.level1.level2.simple_max (alias l2_max)
+    Identifier nested_metrics.level1.level2.level3.simple_min (alias l3_min)
+    Function uniqMerge (alias l3_unique_count) (children 1)
+     ExpressionList (children 1)
+      Identifier nested_metrics.level1.level2.level3.agg_uniq
+    Identifier nested_metrics.level1.level2.level3.level4.simple_any_last (alias l4_any_last)
+    Function countMerge (alias l4_count) (children 1)
+     ExpressionList (children 1)
+      Identifier nested_metrics.level1.level2.level3.level4.agg_count
+    Identifier nested_metrics.parallel_branch.simple_bit_or (alias parallel_bit_or)
+    Function avgMerge (alias parallel_avg) (children 1)
+     ExpressionList (children 1)
+      Identifier nested_metrics.parallel_branch.agg_avg
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier test_nested_tuple_agg
+   ExpressionList (children 6)
+    Identifier id
+    Identifier nested_metrics.level1.simple_sum
+    Identifier nested_metrics.level1.level2.simple_max
+    Identifier nested_metrics.level1.level2.level3.simple_min
+    Identifier nested_metrics.level1.level2.level3.level4.simple_any_last
+    Identifier nested_metrics.parallel_branch.simple_bit_or
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier id

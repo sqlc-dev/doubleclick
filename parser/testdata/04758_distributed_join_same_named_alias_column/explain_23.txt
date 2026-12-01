@@ -1,0 +1,52 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 3)
+    Identifier a.id
+    Identifier j.left_foo
+    Identifier j.right_foo
+   TablesInSelectQuery (children 2)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier na_dist (alias a)
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      Subquery (alias j) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 3)
+           Identifier l.id
+           Identifier l.foo (alias left_foo)
+           Identifier r.foo (alias right_foo)
+          TablesInSelectQuery (children 2)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier na_dist (alias l)
+           TablesInSelectQueryElement (children 2)
+            TableExpression (children 1)
+             TableIdentifier nb_dist (alias r)
+            TableJoin (children 1)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier l.id
+               Identifier r.id
+          Function greater (children 1)
+           ExpressionList (children 2)
+            Function plus (children 1)
+             ExpressionList (children 2)
+              Identifier l.foo
+              Identifier r.foo
+            Literal UInt64_0
+     TableJoin (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier a.id
+        Identifier j.id
+   ExpressionList (children 3)
+    OrderByElement (children 1)
+     Identifier a.id
+    OrderByElement (children 1)
+     Identifier j.left_foo
+    OrderByElement (children 1)
+     Identifier j.right_foo

@@ -1,0 +1,83 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 4)
+    Identifier shape
+    Function greater (alias in_prunes) (children 1)
+     ExpressionList (children 2)
+      Function maxIf (children 1)
+       ExpressionList (children 2)
+        Identifier dropped
+        Identifier is_in
+      Literal UInt64_0
+    Function greater (alias range_prunes) (children 1)
+     ExpressionList (children 2)
+      Function maxIf (children 1)
+       ExpressionList (children 2)
+        Identifier dropped
+        Function not (children 1)
+         ExpressionList (children 1)
+          Identifier is_in
+      Literal UInt64_0
+    Function less (alias range_drops_fewer) (children 1)
+     ExpressionList (children 2)
+      Function maxIf (children 1)
+       ExpressionList (children 2)
+        Identifier dropped
+        Function not (children 1)
+         ExpressionList (children 1)
+          Identifier is_in
+      Function maxIf (children 1)
+       ExpressionList (children 2)
+        Identifier dropped
+        Identifier is_in
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 3)
+           Function replaceRegexpOne (alias shape) (children 1)
+            ExpressionList (children 3)
+             Identifier log_comment
+             Literal \'^04628_(in|range)_\'
+             Literal \'\'
+           Function like (alias is_in) (children 1)
+            ExpressionList (children 2)
+             Identifier log_comment
+             Literal \'04628\\\\_in\\\\_%\'
+           Function argMax (alias dropped) (children 1)
+            ExpressionList (children 2)
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Identifier ProfileEvents
+               Literal \'RuntimeFilterGranulesDropped\'
+             Identifier event_time
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier system.query_log
+          Function and (children 1)
+           ExpressionList (children 3)
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier current_database
+              Function currentDatabase (children 1)
+               ExpressionList
+            Function in (children 1)
+             ExpressionList (children 2)
+              Identifier log_comment
+              Literal Tuple_(\'04628_in_desc_second\', \'04628_in_desc_first\', \'04628_in_desc_single\', \'04628_range_desc_second\', \'04628_range_desc_first\', \'04628_range_desc_single\')
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier type
+              Literal \'QueryFinish\'
+          ExpressionList (children 1)
+           Identifier log_comment
+   ExpressionList (children 1)
+    Identifier shape
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier shape

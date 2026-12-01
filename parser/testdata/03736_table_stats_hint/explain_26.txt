@@ -1,0 +1,64 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Identifier explain
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN\'
+               Literal \'keep_logical_steps = 1, actions = 1\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 3)
+                   ExpressionList (children 1)
+                    Function count (children 1)
+                     ExpressionList
+                   TablesInSelectQuery (children 2)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      TableIdentifier partsupp
+                    TablesInSelectQueryElement (children 2)
+                     TableExpression (children 1)
+                      TableIdentifier part
+                     TableJoin
+                   Function and (children 1)
+                    ExpressionList (children 2)
+                     Function equals (children 1)
+                      ExpressionList (children 2)
+                       Identifier ps_partkey
+                       Identifier p_partkey
+                     Function greaterOrEquals (children 1)
+                      ExpressionList (children 2)
+                       Identifier ps_availqty
+                       Literal UInt64_10
+   Function or (children 1)
+    ExpressionList (children 4)
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'% Join: %\'
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'% ResultRows: %\'
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'% Expression (%\'
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'% ReadFromMergeTree %\'

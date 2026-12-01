@@ -1,0 +1,29 @@
+CreateQuery test_ttl_cast_string_to_dynamic_reject (children 3)
+ Identifier test_ttl_cast_string_to_dynamic_reject
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration s (children 1)
+    DataType String
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+ Storage definition (children 3)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function greater (children 1)
+     ExpressionList (children 2)
+      Function length (children 1)
+       ExpressionList (children 1)
+        Function CAST (children 1)
+         ExpressionList (children 2)
+          Identifier s
+          Literal \'Dynamic\'
+      Literal UInt64_3

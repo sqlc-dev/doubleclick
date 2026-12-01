@@ -1,0 +1,41 @@
+CreateQuery alias_registrations (children 2)
+ Identifier alias_registrations
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 3)
+    ExpressionList (children 1)
+     Identifier a.name (alias name)
+    TablesInSelectQuery (children 2)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier system.settings (alias a)
+     TablesInSelectQueryElement (children 2)
+      TableExpression (children 1)
+       TableIdentifier session_records (alias r)
+      TableJoin (children 1)
+       Function equals (children 1)
+        ExpressionList (children 2)
+         Identifier r.setting
+         Identifier a.alias_for
+    Function and (children 1)
+     ExpressionList (children 4)
+      Function notEquals (children 1)
+       ExpressionList (children 2)
+        Identifier a.alias_for
+        Literal \'\'
+      Function notEquals (children 1)
+       ExpressionList (children 2)
+        Identifier r.recorded_name
+        Identifier a.name
+      Function match (children 1)
+       ExpressionList (children 2)
+        Identifier r.reason
+        Literal \'(?i)alias|renam\'
+      Function match (children 1)
+       ExpressionList (children 2)
+        Identifier r.reason
+        Function concat (children 1)
+         ExpressionList (children 3)
+          Literal \'(?:^|[^0-9A-Za-z_])\'
+          Identifier a.name
+          Literal \'(?:$|[^0-9A-Za-z_])\'

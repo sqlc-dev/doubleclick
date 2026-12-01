@@ -1,0 +1,50 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 2)
+    Subquery (alias total_metric) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Identifier value
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.asynchronous_metrics
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier metric
+          Literal \'TotalUncompressedBytesOfMergeTreeTables\'
+    Subquery (alias table_bytes) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Identifier total_bytes_uncompressed
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.tables
+        Function and (children 1)
+         ExpressionList (children 2)
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier database
+            Function currentDatabase (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier name
+            Literal \'t_total_uncompressed_metric\'
+   ExpressionList (children 1)
+    Function and (children 1)
+     ExpressionList (children 2)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Identifier table_bytes
+        Literal UInt64_0
+      Function greaterOrEquals (children 1)
+       ExpressionList (children 2)
+        Identifier total_metric
+        Identifier table_bytes

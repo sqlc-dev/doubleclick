@@ -1,0 +1,150 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 1)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 4)
+         ExpressionList (children 2)
+          Identifier table
+          Function sum (alias synced) (children 1)
+           ExpressionList (children 1)
+            Function arrayElement (children 1)
+             ExpressionList (children 2)
+              Identifier ProfileEvents
+              Literal \'DirectorySync\'
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier system.part_log
+         Function and (children 1)
+          ExpressionList (children 6)
+           Function greaterOrEquals (children 1)
+            ExpressionList (children 2)
+             Identifier event_date
+             Function yesterday (children 1)
+              ExpressionList
+           Function greaterOrEquals (children 1)
+            ExpressionList (children 2)
+             Identifier event_time
+             Function minus (children 1)
+              ExpressionList (children 2)
+               Function now (children 1)
+                ExpressionList
+               Literal UInt64_600
+           Function equals (children 1)
+            ExpressionList (children 2)
+             Identifier database
+             Function currentDatabase (children 1)
+              ExpressionList
+           Function equals (children 1)
+            ExpressionList (children 2)
+             Identifier event_type
+             Literal \'NewPart\'
+           Function equals (children 1)
+            ExpressionList (children 2)
+             Identifier part_name
+             Literal \'all_1_1_1\'
+           Function in (children 1)
+            ExpressionList (children 2)
+             Identifier table
+             Literal Tuple_(\'detach_fsync_on\', \'detach_fsync_proj\', \'detach_fsync_drop\', \'detach_fsync_off\')
+         ExpressionList (children 1)
+          Identifier table
+   ExpressionList (children 4)
+    Function greaterOrEquals (alias clone_synced) (children 1)
+     ExpressionList (children 2)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 1)
+           Identifier synced
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier dir_sync
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier table
+            Literal \'detach_fsync_on\'
+      Function plus (children 1)
+       ExpressionList (children 2)
+        Subquery (children 1)
+         SelectWithUnionQuery (children 1)
+          ExpressionList (children 1)
+           SelectQuery (children 3)
+            ExpressionList (children 1)
+             Identifier synced
+            TablesInSelectQuery (children 1)
+             TablesInSelectQueryElement (children 1)
+              TableExpression (children 1)
+               TableIdentifier dir_sync
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier table
+              Literal \'detach_fsync_drop\'
+        Literal UInt64_3
+    Function greater (alias proj_subtree_synced) (children 1)
+     ExpressionList (children 2)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 1)
+           Identifier synced
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier dir_sync
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier table
+            Literal \'detach_fsync_proj\'
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 1)
+           Identifier synced
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier dir_sync
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier table
+            Literal \'detach_fsync_on\'
+    Function equals (alias off_not_synced) (children 1)
+     ExpressionList (children 2)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 1)
+           Identifier synced
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier dir_sync
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier table
+            Literal \'detach_fsync_off\'
+      Literal UInt64_0
+    Function equals (alias all_parts_logged) (children 1)
+     ExpressionList (children 2)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Function count (children 1)
+            ExpressionList
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier dir_sync
+      Literal UInt64_4

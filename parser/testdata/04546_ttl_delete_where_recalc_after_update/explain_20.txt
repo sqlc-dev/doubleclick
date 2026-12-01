@@ -1,0 +1,36 @@
+CreateQuery ttl_delete_where_materialized_chain (children 3)
+ Identifier ttl_delete_where_materialized_chain
+ Columns definition (children 1)
+  ExpressionList (children 6)
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+   ColumnDeclaration src (children 1)
+    DataType UInt8
+   ColumnDeclaration m1 (children 2)
+    DataType UInt8
+    Identifier src
+   ColumnDeclaration m2 (children 2)
+    DataType UInt8
+    Identifier m1
+   ColumnDeclaration m3 (children 2)
+    DataType UInt8
+    Identifier m2
+   ColumnDeclaration id (children 1)
+    DataType UInt8
+ Storage definition (children 4)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalSecond (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier m3
+      Literal UInt64_1
+  Set

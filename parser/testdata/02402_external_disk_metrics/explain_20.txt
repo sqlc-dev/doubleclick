@@ -1,16 +1,102 @@
-SelectWithUnionQuery (children 2)
+SelectWithUnionQuery (children 1)
  ExpressionList (children 1)
-  SelectQuery (children 4)
-   ExpressionList (children 3)
-    Identifier CurrentMetric_TemporaryFilesForAggregation
-    Identifier CurrentMetric_TemporaryFilesForJoin
-    Identifier CurrentMetric_TemporaryFilesForSort
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function if (children 1)
+     ExpressionList (children 3)
+      Function and (children 1)
+       ExpressionList (children 7)
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'ExternalProcessingFilesTotal\'
+          Literal UInt64_1
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'ExternalProcessingCompressedBytesTotal\'
+          Literal UInt64_100000
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'ExternalProcessingUncompressedBytesTotal\'
+          Literal UInt64_100000
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'ExternalJoinWritePart\'
+          Literal UInt64_1
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'ExternalJoinMerge\'
+          Literal UInt64_0
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'ExternalJoinCompressedBytes\'
+          Literal UInt64_100000
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'ExternalJoinUncompressedBytes\'
+          Literal UInt64_100000
+      Literal \'ok\'
+      Function concat (children 1)
+       ExpressionList (children 4)
+        Literal \'fail: \'
+        Function toString (children 1)
+         ExpressionList (children 1)
+          Identifier ProfileEvents
+        Literal \' \'
+        Identifier log_comment
    TablesInSelectQuery (children 1)
     TablesInSelectQueryElement (children 1)
      TableExpression (children 1)
-      TableIdentifier system.metric_log
-   ExpressionList (children 1)
-    OrderByElement (children 1)
-     Identifier event_time
-   Literal UInt64_5
- Identifier Null
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 6)
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function now (children 1)
+          ExpressionList
+         Literal UInt64_600
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Literal \'02402_external_disk_mertrics/%join\'
+     Function ilike (children 1)
+      ExpressionList (children 2)
+       Identifier query
+       Literal \'SELECT%2097152%\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'

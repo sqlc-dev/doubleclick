@@ -1,0 +1,93 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Identifier explain
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN\'
+               Literal \'keep_logical_steps = 1, actions = 1\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 2)
+                   ExpressionList (children 5)
+                    Identifier sq.region_id
+                    Identifier rs.subsidy_type
+                    Identifier sq.product_id
+                    Identifier sq.total_amount
+                    Identifier pc.catalog_info
+                   TablesInSelectQuery (children 3)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      Subquery (alias sq) (children 1)
+                       SelectWithUnionQuery (children 1)
+                        ExpressionList (children 1)
+                         SelectQuery (children 3)
+                          ExpressionList (children 3)
+                           Identifier s.region_id
+                           Identifier s.product_id
+                           Function sum (alias total_amount) (children 1)
+                            ExpressionList (children 1)
+                             Identifier s.amount
+                          TablesInSelectQuery (children 2)
+                           TablesInSelectQueryElement (children 1)
+                            TableExpression (children 1)
+                             TableIdentifier test_sales (alias s)
+                           TablesInSelectQueryElement (children 2)
+                            TableExpression (children 1)
+                             TableIdentifier test_partners (alias p)
+                            TableJoin (children 1)
+                             Function equals (children 1)
+                              ExpressionList (children 2)
+                               Identifier s.product_id
+                               Identifier p.product_id
+                          ExpressionList (children 2)
+                           Identifier s.region_id
+                           Identifier s.product_id
+                    TablesInSelectQueryElement (children 2)
+                     TableExpression (children 1)
+                      TableIdentifier test_region_subsidies (alias rs)
+                     TableJoin (children 1)
+                      Function equals (children 1)
+                       ExpressionList (children 2)
+                        Identifier sq.region_id
+                        Identifier rs.region_id
+                    TablesInSelectQueryElement (children 2)
+                     TableExpression (children 1)
+                      TableIdentifier test_product_catalog (alias pc)
+                     TableJoin (children 1)
+                      Function equals (children 1)
+                       ExpressionList (children 2)
+                        Identifier sq.product_id
+                        Identifier pc.product_id
+   Function or (children 1)
+    ExpressionList (children 4)
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'% Join%\'
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'% ResultRows:%\'
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'% ReadFromMergeTree%\'
+     Function like (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'% Aggregating%\'

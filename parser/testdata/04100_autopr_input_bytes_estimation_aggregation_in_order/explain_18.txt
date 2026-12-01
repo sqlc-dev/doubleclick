@@ -1,0 +1,106 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function format (children 1)
+     ExpressionList (children 5)
+      Literal \'{}: output estimation off by {}x (expected~{}, estimated={})\'
+      Identifier log_comment
+      Function round (children 1)
+       ExpressionList (children 2)
+        Identifier ratio
+        Literal UInt64_2
+      Identifier expected
+      Identifier statistics_output_bytes
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 4)
+           Identifier log_comment
+           Function arrayElement (alias statistics_output_bytes) (children 1)
+            ExpressionList (children 2)
+             Identifier ProfileEvents
+             Literal \'RuntimeDataflowStatisticsOutputBytes\'
+           Function multiIf (alias expected) (children 1)
+            ExpressionList (children 11)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier log_comment
+               Literal \'agg_in_order_single\'
+             Literal UInt64_25519057
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier log_comment
+               Literal \'agg_in_order_multi\'
+             Literal UInt64_25515684
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier log_comment
+               Literal \'agg_in_order_filter\'
+             Literal UInt64_10096176
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier log_comment
+               Literal \'agg_in_order_multi_agg\'
+             Literal UInt64_33649632
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier log_comment
+               Literal \'agg_in_order_group_by_key\'
+             Literal UInt64_2532395
+             Literal UInt64_0
+           Function divide (alias ratio) (children 1)
+            ExpressionList (children 2)
+             Function greatest (children 1)
+              ExpressionList (children 2)
+               Identifier expected
+               Identifier statistics_output_bytes
+             Function least (children 1)
+              ExpressionList (children 2)
+               Identifier expected
+               Identifier statistics_output_bytes
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier system.query_log
+          Function and (children 1)
+           ExpressionList (children 5)
+            Function greaterOrEquals (children 1)
+             ExpressionList (children 2)
+              Identifier event_date
+              Function yesterday (children 1)
+               ExpressionList
+            Function greaterOrEquals (children 1)
+             ExpressionList (children 2)
+              Identifier event_time
+              Function minus (children 1)
+               ExpressionList (children 2)
+                Function NOW (children 1)
+                 ExpressionList
+                Function toIntervalMinute (children 1)
+                 ExpressionList (children 1)
+                  Literal UInt64_15
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier current_database
+              Function currentDatabase (children 1)
+               ExpressionList
+            Function like (children 1)
+             ExpressionList (children 2)
+              Identifier log_comment
+              Literal \'agg_in_order_%\'
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier type
+              Literal \'QueryFinish\'
+          ExpressionList (children 1)
+           OrderByElement (children 1)
+            Identifier event_time_microseconds
+   Function greater (children 1)
+    ExpressionList (children 2)
+     Identifier ratio
+     Literal UInt64_2

@@ -26,7 +26,7 @@ SelectWithUnionQuery (children 1)
                  ExpressionList (children 1)
                   SelectQuery (children 4)
                    ExpressionList (children 2)
-                    Literal \'Test hasAnyTokens or hasToken:\'
+                    Literal \'Test hasToken + length(text):\'
                     Function count (children 1)
                      ExpressionList
                    TablesInSelectQuery (children 1)
@@ -35,16 +35,18 @@ SelectWithUnionQuery (children 1)
                       TableIdentifier tab
                    Function or (children 1)
                     ExpressionList (children 2)
-                     Function hasAnyTokens (children 1)
-                      ExpressionList (children 2)
-                       Identifier text
-                       Literal Array_[\'Blick\']
                      Function hasToken (children 1)
                       ExpressionList (children 2)
                        Identifier text
                        Literal \'Alick\'
+                     Function greater (children 1)
+                      ExpressionList (children 2)
+                       Function length (children 1)
+                        ExpressionList (children 1)
+                         Identifier text
+                       Literal UInt64_1
                    Set
    Function like (children 1)
     ExpressionList (children 2)
      Identifier explain
-     Literal \'%Filter column:%\'
+     Literal \'%INPUT%\\\\_\\\\_text_index%\'

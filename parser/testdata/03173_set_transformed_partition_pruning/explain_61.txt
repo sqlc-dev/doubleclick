@@ -1,23 +1,24 @@
-SelectWithUnionQuery (children 1)
- ExpressionList (children 1)
-  SelectQuery (children 4)
-   ExpressionList (children 1)
-    Function count (children 1)
-     ExpressionList
-   TablesInSelectQuery (children 1)
-    TablesInSelectQueryElement (children 1)
-     TableExpression (children 1)
-      TableIdentifier 03173_nonsafe_cast
-   Function in (children 1)
-    ExpressionList (children 2)
-     Identifier id
-     Subquery (children 1)
-      SelectWithUnionQuery (children 1)
-       ExpressionList (children 2)
-        SelectQuery (children 1)
-         ExpressionList (children 1)
-          Literal \'50\'
-        SelectQuery (children 1)
-         ExpressionList (children 1)
-          Literal \'99\'
-   Set
+CreateQuery 03173_multiple_partition_cols (children 3)
+ Identifier 03173_multiple_partition_cols
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration key1 (children 1)
+    DataType Int32
+   ColumnDeclaration key2 (children 1)
+    DataType Int32
+ Storage definition (children 3)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList (children 2)
+    Function intDiv (children 1)
+     ExpressionList (children 2)
+      Identifier key1
+      Literal UInt64_50
+    Function modulo (children 1)
+     ExpressionList (children 2)
+      Function xxHash32 (children 1)
+       ExpressionList (children 1)
+        Identifier key2
+      Literal UInt64_3
+  Function tuple (children 1)
+   ExpressionList

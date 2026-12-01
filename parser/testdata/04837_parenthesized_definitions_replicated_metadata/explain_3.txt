@@ -1,0 +1,55 @@
+CreateQuery t_parens_zk_r1 (children 3)
+ Identifier t_parens_zk_r1
+ Columns definition (children 4)
+  ExpressionList (children 3)
+   ColumnDeclaration x (children 1)
+    DataType UInt64
+   ColumnDeclaration d (children 1)
+    DataType Date
+   ColumnDeclaration y (children 2)
+    DataType UInt64
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier x
+      Literal UInt64_1
+  ExpressionList (children 1)
+   Index (children 2)
+    Function multiply (children 1)
+     ExpressionList (children 2)
+      Identifier x
+      Identifier y
+    Function minmax
+  ExpressionList (children 1)
+   Constraint (children 1)
+    Function greater (children 1)
+     ExpressionList (children 2)
+      Identifier x
+      Literal UInt64_0
+  ExpressionList (children 1)
+   Projection (children 1)
+    ProjectionSelectQuery (children 2)
+     ExpressionList (children 1)
+      Identifier x
+     Identifier d
+ Storage definition (children 5)
+  Function ReplicatedMergeTree (children 1)
+   ExpressionList (children 2)
+    Literal \'/clickhouse/tables/{database}/t_parens_zk\'
+    Literal \'r1\'
+  Function plus (children 1)
+   ExpressionList (children 2)
+    Identifier x
+    Literal UInt64_1
+  Function tuple (children 1)
+   ExpressionList (children 2)
+    Identifier x
+    Identifier d
+  Identifier x
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalYear (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_10

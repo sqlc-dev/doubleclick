@@ -1,0 +1,51 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 8)
+    Literal \'Storage_full\' (alias t)
+    Function JSONHas (alias has_engine) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'storage\'
+      Literal \'engine\'
+    Function JSONHas (alias has_part) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'storage\'
+      Literal \'partition_by\'
+    Function JSONHas (alias has_pk) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'storage\'
+      Literal \'primary_key\'
+    Function JSONHas (alias has_ob) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'storage\'
+      Literal \'order_by\'
+    Function JSONHas (alias has_sb) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'storage\'
+      Literal \'sample_by\'
+    Function JSONHas (alias has_ttl) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'storage\'
+      Literal \'ttl_table\'
+    Function JSONHas (alias has_settings) (children 1)
+     ExpressionList (children 3)
+      Identifier j
+      Literal \'storage\'
+      Literal \'settings\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 1)
+           Function parseQueryToJSON (alias j) (children 1)
+            ExpressionList (children 1)
+             Literal \'CREATE TABLE t (a UInt64, d Date) ENGINE = MergeTree PARTITION BY d PRIMARY KEY a ORDER BY a SAMPLE BY a TTL d + INTERVAL 1 DAY SETTINGS index_granularity = 8192\'

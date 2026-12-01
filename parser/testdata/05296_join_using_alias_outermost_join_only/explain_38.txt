@@ -1,0 +1,72 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 3)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 1)
+         ExpressionList (children 3)
+          Literal \'a\' (alias symbol)
+          Literal \'x\' (alias lp)
+          Literal UInt64_1 (alias pos)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 1)
+         ExpressionList (children 3)
+          Literal \'a\' (alias symbol)
+          Literal \'x\' (alias lp)
+          Literal UInt64_2 (alias net_volume)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 1)
+         ExpressionList (children 1)
+          Function toDateTime (alias Dttm) (children 1)
+           ExpressionList (children 1)
+            Literal \'2026-01-01 00:00:00\'
+   ExpressionList (children 4)
+    Function if (alias symbol) (children 1)
+     ExpressionList (children 3)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier m.symbol
+        Literal \'\'
+      Identifier b.symbol
+      Identifier m.symbol
+    Function if (alias lp) (children 1)
+     ExpressionList (children 3)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier m.lp
+        Literal \'\'
+      Identifier b.lp
+      Identifier m.lp
+    Function plus (alias pos) (children 1)
+     ExpressionList (children 2)
+      Identifier b.net_volume
+      Identifier m.pos
+    Identifier dttm.Dttm (alias last_updated)
+   TablesInSelectQuery (children 3)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier m
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier b
+     TableJoin (children 1)
+      ExpressionList (children 2)
+       Identifier symbol
+       Identifier lp
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier dttm
+     TableJoin (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Literal UInt64_1
+        Literal UInt64_1
