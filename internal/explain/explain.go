@@ -530,6 +530,11 @@ func Index(sb *strings.Builder, idx *ast.IndexDefinition, depth int) {
 	}
 	if idx.Type != nil {
 		// Type is a function like minmax, bloom_filter, etc.
-		explainFunctionCall(sb, idx.Type, indent+" ", depth+1)
+		// ClickHouse 26 prints TYPE minmax (no parentheses) without an argument list.
+		if !idx.TypeHasParentheses && len(idx.Type.Arguments) == 0 {
+			fmt.Fprintf(sb, "%s Function %s\n", indent, idx.Type.Name)
+		} else {
+			explainFunctionCall(sb, idx.Type, indent+" ", depth+1)
+		}
 	}
 }

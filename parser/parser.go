@@ -4361,6 +4361,7 @@ func (p *Parser) parseIndexDefinition() *ast.IndexDefinition {
 			}
 			// Check for parentheses (type parameters)
 			if p.currentIs(token.LPAREN) {
+				idx.TypeHasParentheses = true
 				p.nextToken()
 				if !p.currentIs(token.RPAREN) {
 					idx.Type.Arguments = p.parseExpressionList()
@@ -5502,6 +5503,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 					}
 					// Check for parentheses (type parameters)
 					if p.currentIs(token.LPAREN) {
+						idx.TypeHasParentheses = true
 						p.nextToken()
 						if !p.currentIs(token.RPAREN) {
 							idx.Type.Arguments = p.parseExpressionList()

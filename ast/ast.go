@@ -475,6 +475,9 @@ type IndexDefinition struct {
 	Expression  Expression     `json:"expression"`
 	Type        *FunctionCall  `json:"type"`
 	Granularity Expression     `json:"granularity,omitempty"`
+	// TypeHasParentheses is true when the type was written with parentheses,
+	// e.g. TYPE minmax() rather than TYPE minmax.
+	TypeHasParentheses bool `json:"type_has_parentheses,omitempty"`
 }
 
 func (i *IndexDefinition) Pos() token.Position { return i.Position }
