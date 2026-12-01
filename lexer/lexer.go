@@ -656,7 +656,7 @@ func (l *Lexer) readQuotedIdentifier() Item {
 		if l.ch == '\\' {
 			l.readChar()
 			if !l.eof {
-				sb.WriteRune(l.ch)
+				l.readIdentifierEscape(&sb)
 				l.readChar()
 			}
 			continue
@@ -733,55 +733,7 @@ func (l *Lexer) readBacktickIdentifier() Item {
 			if l.eof {
 				break
 			}
-			// Interpret escape sequence (same as readString)
-			switch l.ch {
-			case '\'':
-				sb.WriteRune('\'')
-			case '"':
-				sb.WriteRune('"')
-			case '\\':
-				sb.WriteRune('\\')
-			case '`':
-				sb.WriteRune('`')
-			case 'n':
-				sb.WriteRune('\n')
-			case 't':
-				sb.WriteRune('\t')
-			case 'r':
-				sb.WriteRune('\r')
-			case '0':
-				sb.WriteRune('\x00')
-			case 'a':
-				sb.WriteRune('\a')
-			case 'b':
-				sb.WriteRune('\b')
-			case 'f':
-				sb.WriteRune('\f')
-			case 'v':
-				sb.WriteRune('\v')
-			case 'e':
-				sb.WriteRune('\x1b') // escape character (ASCII 27)
-			case 'x':
-				// Hex escape: \xNN
-				l.readChar()
-				if l.eof {
-					break
-				}
-				hex1 := l.ch
-				l.readChar()
-				if l.eof {
-					sb.WriteRune(rune(hexValue(hex1)))
-					continue
-				}
-				hex2 := l.ch
-				// Convert hex digits to byte
-				val := hexValue(hex1)*16 + hexValue(hex2)
-				sb.WriteByte(byte(val))
-			default:
-				// Unknown escape, preserve both the backslash and the character
-				sb.WriteRune('\\')
-				sb.WriteRune(l.ch)
-			}
+			l.readIdentifierEscape(&sb)
 			l.readChar()
 			continue
 		}
@@ -1280,4 +1232,58 @@ func Tokenize(r io.Reader) []Item {
 		}
 	}
 	return items
+}
+
+// readIdentifierEscape interprets the escape sequence after a backslash in a
+// quoted identifier. l.ch is the character after the backslash. Unknown
+// escapes keep the backslash, as ClickHouse does.
+func (l *Lexer) readIdentifierEscape(sb *strings.Builder) {
+	switch l.ch {
+	case '\'':
+		sb.WriteRune('\'')
+	case '"':
+		sb.WriteRune('"')
+	case '\\':
+		sb.WriteRune('\\')
+	case '`':
+		sb.WriteRune('`')
+	case 'n':
+		sb.WriteRune('\n')
+	case 't':
+		sb.WriteRune('\t')
+	case 'r':
+		sb.WriteRune('\r')
+	case '0':
+		sb.WriteRune('\x00')
+	case 'a':
+		sb.WriteRune('\a')
+	case 'b':
+		sb.WriteRune('\b')
+	case 'f':
+		sb.WriteRune('\f')
+	case 'v':
+		sb.WriteRune('\v')
+	case 'e':
+		sb.WriteRune('\x1b') // escape character (ASCII 27)
+	case 'x':
+		// Hex escape: \xNN
+		l.readChar()
+		if l.eof {
+			break
+		}
+		hex1 := l.ch
+		l.readChar()
+		if l.eof {
+			sb.WriteRune(rune(hexValue(hex1)))
+			return
+		}
+		hex2 := l.ch
+		// Convert hex digits to byte
+		val := hexValue(hex1)*16 + hexValue(hex2)
+		sb.WriteByte(byte(val))
+	default:
+		// Unknown escape, preserve both the backslash and the character
+		sb.WriteRune('\\')
+		sb.WriteRune(l.ch)
+	}
 }

@@ -232,10 +232,14 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 	}
 
 	// Inherited WITH clause (ExpressionList) - output at the END
+	// ClickHouse clones these elements into every later SELECT, and a cloned
+	// join element lists its TableJoin before its TableExpression.
 	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(inheritedWith))
+	clonedAST++
 	for _, w := range inheritedWith {
 		Node(sb, w, depth+2)
 	}
+	clonedAST--
 }
 
 // ExplainSelectWithInheritedWith recursively explains a select statement with inherited WITH clause
@@ -846,8 +850,16 @@ func groupSelectsByUnionMode(selects []ast.Statement, unionModes []string) []ast
 
 	// Create a nested SelectWithUnionQuery for selects 0..modeChangeIdx (inclusive)
 	// modeChangeIdx is the index of the union operator, so we include selects[0] through selects[modeChangeIdx]
-	nestedSelects := selects[:modeChangeIdx+1]
-	nestedModes := unionModes[:modeChangeIdx]
+	// ClickHouse flattens every union inside the DISTINCT group into one
+	// list (NormalizeSelectWithUnionQueryMatcher::getSelectsFromUnionListNode).
+	var nestedSelects []ast.Statement
+	for _, sel := range selects[:modeChangeIdx+1] {
+		nestedSelects = appendFlattenedSelects(nestedSelects, sel)
+	}
+	nestedModes := make([]string, len(nestedSelects)-1)
+	for i := range nestedModes {
+		nestedModes[i] = "DISTINCT"
+	}
 
 	nested := &ast.SelectWithUnionQuery{
 		Selects:    nestedSelects,
@@ -980,4 +992,16 @@ func unionFormat(n *ast.SelectWithUnionQuery) ast.Expression {
 		}
 	}
 	return nil
+}
+
+// appendFlattenedSelects appends sel to selects, replacing any union with its
+// selects, recursively.
+func appendFlattenedSelects(selects []ast.Statement, sel ast.Statement) []ast.Statement {
+	if u, ok := sel.(*ast.SelectWithUnionQuery); ok {
+		for _, inner := range u.Selects {
+			selects = appendFlattenedSelects(selects, inner)
+		}
+		return selects
+	}
+	return append(selects, sel)
 }

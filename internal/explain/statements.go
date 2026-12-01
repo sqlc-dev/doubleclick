@@ -82,7 +82,7 @@ func explainInsertQuery(sb *strings.Builder, n *ast.InsertQuery, indent string, 
 	} else if len(n.Columns) > 0 {
 		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Columns))
 		for _, col := range n.Columns {
-			fmt.Fprintf(sb, "%s  Identifier %s\n", indent, col.Parts[len(col.Parts)-1])
+			fmt.Fprintf(sb, "%s  Identifier %s\n", indent, escapeIdentifierPart(col.Parts[len(col.Parts)-1]))
 		}
 	}
 
@@ -538,7 +538,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 					fmt.Fprintf(sb, "%s StorageOrderByElement (children %d)\n", storageIndent, 1)
 					Node(sb, n.OrderBy[0], storageChildDepth+1)
 				} else if ident, ok := n.OrderBy[0].(*ast.Identifier); ok {
-					fmt.Fprintf(sb, "%s Identifier %s\n", storageIndent, sanitizeUTF8(ident.Name()))
+					fmt.Fprintf(sb, "%s Identifier %s\n", storageIndent, formatIdentifierName(ident))
 				} else {
 					Node(sb, n.OrderBy[0], storageChildDepth)
 				}
