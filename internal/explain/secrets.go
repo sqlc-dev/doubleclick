@@ -875,6 +875,9 @@ func (f *secretFinder) findOrdinaryFunction() {
 	case name == "sipHash64Keyed" || name == "sipHash128Keyed" || name == "sipHash128ReferenceKeyed":
 		f.markSecret(0, false)
 		return
+	case name == "bigquery":
+		f.findBigQuery()
+		return
 	}
 
 	var find func()
@@ -914,6 +917,10 @@ func (f *secretFinder) findOrdinaryFunction() {
 }
 
 func (f *secretFinder) findTableEngine() {
+	if f.name == "BigQuery" {
+		f.findBigQuery()
+		return
+	}
 	var find func()
 	switch f.name {
 	case "ExternalDistributed":

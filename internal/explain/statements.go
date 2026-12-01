@@ -483,7 +483,11 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			if len(n.Engine.Parameters) > 0 {
 				fmt.Fprintf(sb, "%s Function %s (children 1)\n", storageIndent, n.Engine.Name)
 				fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(n.Engine.Parameters))
-				for _, param := range maskEngineSecrets(n.Engine.Name, n.Engine.Parameters) {
+				params := maskEngineSecrets(n.Engine.Name, n.Engine.Parameters)
+				if n.CreateDatabase {
+					params = maskDatabaseEngineSecrets(n.Engine.Name, n.Engine.Parameters)
+				}
+				for _, param := range params {
 					Node(sb, param, storageChildDepth+2)
 				}
 			} else {
@@ -1722,6 +1726,8 @@ func explainBackupQuery(sb *strings.Builder, n *ast.BackupQuery, indent string) 
 
 	// Output target function (e.g., Null, Disk('path'), Memory('b1'))
 	if n.Target != nil {
+		n := *n
+		n.Target = maskBackupLocator(n.Target)
 		if len(n.Target.Arguments) > 0 {
 			fmt.Fprintf(sb, "%s Function %s (children 1)\n", indent, n.Target.Name)
 			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Target.Arguments))
@@ -1762,6 +1768,8 @@ func explainRestoreQuery(sb *strings.Builder, n *ast.RestoreQuery, indent string
 
 	// Output source function (e.g., Null, Disk('path'), Memory('b1'))
 	if n.Source != nil {
+		n := *n
+		n.Source = maskBackupLocator(n.Source)
 		if len(n.Source.Arguments) > 0 {
 			fmt.Fprintf(sb, "%s Function %s (children 1)\n", indent, n.Source.Name)
 			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Source.Arguments))
