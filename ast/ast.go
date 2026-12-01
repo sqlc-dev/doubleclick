@@ -620,6 +620,7 @@ func (a *AlterQuery) statementNode()      {}
 type AlterCommand struct {
 	Position          token.Position     `json:"-"`
 	Type              AlterCommandType   `json:"type"`
+	ExecuteArgs       []Expression       `json:"execute_args,omitempty"`
 	Column            *ColumnDeclaration `json:"column,omitempty"`
 	ColumnName        string             `json:"column_name,omitempty"`
 	AfterColumn       string             `json:"after_column,omitempty"`
@@ -746,6 +747,8 @@ const (
 	AlterRemoveSampleBy        AlterCommandType = "REMOVE_SAMPLE_BY"
 	AlterApplyDeletedMask      AlterCommandType = "APPLY_DELETED_MASK"
 	AlterRewriteParts          AlterCommandType = "REWRITE_PARTS"
+	AlterModifyConstraint      AlterCommandType = "MODIFY_CONSTRAINT"
+	AlterExecuteCommand        AlterCommandType = "EXECUTE_COMMAND"
 )
 
 // TruncateQuery represents a TRUNCATE statement.
@@ -1339,6 +1342,7 @@ type CreateHandlerQuery struct {
 	Position token.Position `json:"-"`
 	Name     string         `json:"name"`
 	Query    Statement      `json:"query,omitempty"`
+	IsAlter  bool           `json:"is_alter,omitempty"`
 }
 
 func (c *CreateHandlerQuery) Pos() token.Position { return c.Position }

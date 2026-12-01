@@ -2335,6 +2335,16 @@ func (p *Parser) parseInExpression(left ast.Expression, not bool) ast.Expression
 		} else {
 			// Parse IN list manually to detect trailing comma
 			expr.List, expr.TrailingComma = p.parseInList()
+			// IN ((SELECT ...) UNION (SELECT ...)): the list's only element is
+			// the first operand of a set operation.
+			if len(expr.List) == 1 && !expr.TrailingComma &&
+				(p.currentIs(token.UNION) || p.currentIs(token.EXCEPT) || p.currentIs(token.INTERSECT)) {
+				if sq, ok := expr.List[0].(*ast.Subquery); ok && sq.Alias == "" {
+					q := &ast.SelectWithUnionQuery{Position: sq.Position}
+					expr.Query = p.continueSelectWithUnion(q, sq.Query, true)
+					expr.List = nil
+				}
+			}
 		}
 		p.expect(token.RPAREN)
 	} else if p.currentIs(token.LBRACKET) {

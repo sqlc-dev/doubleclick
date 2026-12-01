@@ -1902,7 +1902,16 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, cmd.ColumnName)
 		}
 		explainAlterPartition(sb, cmd, indent, depth)
-	case ast.AlterAddConstraint:
+	case ast.AlterExecuteCommand:
+		if len(cmd.ExecuteArgs) > 0 {
+			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(cmd.ExecuteArgs))
+			for _, a := range cmd.ExecuteArgs {
+				Node(sb, a, depth+2)
+			}
+		} else {
+			fmt.Fprintf(sb, "%s ExpressionList\n", indent)
+		}
+	case ast.AlterAddConstraint, ast.AlterModifyConstraint:
 		if cmd.Constraint != nil {
 			if cmd.Constraint.Expression != nil {
 				fmt.Fprintf(sb, "%s Constraint (children 1)\n", indent)
@@ -1950,6 +1959,7 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 	case ast.AlterFreeze:
 		// No children
 	case ast.AlterDeleteWhere:
+		explainAlterPartition(sb, cmd, indent, depth)
 		if cmd.Where != nil {
 			Node(sb, cmd.Where, depth+1)
 		}
@@ -2244,7 +2254,9 @@ func countAlterCommandChildren(cmd *ast.AlterCommand) int {
 		if cmd.Partition != nil {
 			children++
 		}
-	case ast.AlterAddConstraint:
+	case ast.AlterExecuteCommand:
+		children = 1
+	case ast.AlterAddConstraint, ast.AlterModifyConstraint:
 		if cmd.Constraint != nil {
 			children++
 		}
@@ -2266,6 +2278,9 @@ func countAlterCommandChildren(cmd *ast.AlterCommand) int {
 	case ast.AlterFreeze:
 		// No children
 	case ast.AlterDeleteWhere:
+		if cmd.Partition != nil {
+			children++
+		}
 		if cmd.Where != nil {
 			children++
 		}
