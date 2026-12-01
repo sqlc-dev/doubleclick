@@ -1184,14 +1184,14 @@ func explainInExpr(sb *strings.Builder, n *ast.InExpr, indent string, depth int)
 		if allTuples {
 			// Wrap all tuples in Function tuple
 			fmt.Fprintf(sb, "%s  Function tuple (children %d)\n", indent, 1)
-			fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.List))
+			explainInListHeader(sb, indent+"   ", len(n.List))
 			for _, item := range n.List {
 				explainTupleInInList(sb, item.(*ast.Literal), indent+"   ", depth+4)
 			}
 		} else {
 			// Wrap non-literal/non-tuple list items in Function tuple
 			fmt.Fprintf(sb, "%s  Function tuple (children %d)\n", indent, 1)
-			fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.List))
+			explainInListHeader(sb, indent+"   ", len(n.List))
 			for _, item := range n.List {
 				Node(sb, item, depth+4)
 			}
@@ -1316,7 +1316,7 @@ func explainInExprWithAlias(sb *strings.Builder, n *ast.InExpr, alias string, in
 					break
 				}
 			}
-			if allStringLiterals {
+			if allStringLiterals && len(n.List) > 0 {
 				// Large string list - separate children
 				argCount += len(n.List)
 			} else {
@@ -1361,14 +1361,14 @@ func explainInExprWithAlias(sb *strings.Builder, n *ast.InExpr, alias string, in
 		if allTuples {
 			// Wrap all tuples in Function tuple
 			fmt.Fprintf(sb, "%s  Function tuple (children %d)\n", indent, 1)
-			fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.List))
+			explainInListHeader(sb, indent+"   ", len(n.List))
 			for _, item := range n.List {
 				explainTupleInInList(sb, item.(*ast.Literal), indent+"   ", depth+4)
 			}
 		} else {
 			// Wrap non-literal/non-tuple list items in Function tuple
 			fmt.Fprintf(sb, "%s  Function tuple (children %d)\n", indent, 1)
-			fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.List))
+			explainInListHeader(sb, indent+"   ", len(n.List))
 			for _, item := range n.List {
 				Node(sb, item, depth+4)
 			}
@@ -2085,4 +2085,14 @@ func explainKQLFilter(sb *strings.Builder, filter *kqlFilter, indent string, dep
 		// Identifier
 		fmt.Fprintf(sb, "%s  Identifier %s\n", indent, rightVal)
 	}
+}
+
+// explainInListHeader prints the ExpressionList of an IN list; an empty list
+// (x IN ()) prints without a children count.
+func explainInListHeader(sb *strings.Builder, indent string, n int) {
+	if n == 0 {
+		fmt.Fprintf(sb, "%sExpressionList\n", indent)
+		return
+	}
+	fmt.Fprintf(sb, "%sExpressionList (children %d)\n", indent, n)
 }
