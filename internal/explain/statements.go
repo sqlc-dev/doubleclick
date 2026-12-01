@@ -1848,15 +1848,7 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 		if cmd.ColumnName != "" {
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, cmd.ColumnName)
 		}
-		if cmd.Partition != nil {
-			// PARTITION ALL is shown as Partition_ID (empty) in EXPLAIN AST
-			if ident, ok := cmd.Partition.(*ast.Identifier); ok && strings.ToUpper(ident.Name()) == "ALL" {
-				fmt.Fprintf(sb, "%s Partition_ID \n", indent)
-			} else {
-				fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
-				Node(sb, cmd.Partition, depth+2)
-			}
-		}
+		explainAlterPartition(sb, cmd, indent, depth)
 	case ast.AlterCommentColumn:
 		if cmd.ColumnName != "" {
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, cmd.ColumnName)
@@ -1883,43 +1875,17 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 		if cmd.Index != "" {
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, cmd.Index)
 		}
-		// CLEAR INDEX IN PARTITION clause
-		if cmd.Partition != nil {
-			// PARTITION ALL is shown as Partition_ID (empty) in EXPLAIN AST
-			if ident, ok := cmd.Partition.(*ast.Identifier); ok && strings.ToUpper(ident.Name()) == "ALL" {
-				fmt.Fprintf(sb, "%s Partition_ID \n", indent)
-			} else {
-				fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
-				Node(sb, cmd.Partition, depth+2)
-			}
-		}
+		explainAlterPartition(sb, cmd, indent, depth)
 	case ast.AlterMaterializeIndex:
 		if cmd.Index != "" {
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, cmd.Index)
 		}
-		// MATERIALIZE INDEX can have IN PARTITION or IN PARTITION ID clause
-		if cmd.Partition != nil {
-			if cmd.PartitionIsID {
-				if lit, ok := cmd.Partition.(*ast.Literal); ok {
-					fmt.Fprintf(sb, "%s Partition_ID Literal_\\'%s\\' (children 1)\n", indent, lit.Value)
-					Node(sb, cmd.Partition, depth+2)
-				} else {
-					fmt.Fprintf(sb, "%s Partition_ID (children 1)\n", indent)
-					Node(sb, cmd.Partition, depth+2)
-				}
-			} else {
-				fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
-				Node(sb, cmd.Partition, depth+2)
-			}
-		}
+		explainAlterPartition(sb, cmd, indent, depth)
 	case ast.AlterMaterializeColumn:
 		if cmd.ColumnName != "" {
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, cmd.ColumnName)
 		}
-		if cmd.Partition != nil {
-			fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
-			Node(sb, cmd.Partition, depth+2)
-		}
+		explainAlterPartition(sb, cmd, indent, depth)
 	case ast.AlterAddConstraint:
 		if cmd.Constraint != nil {
 			if cmd.Constraint.Expression != nil {
@@ -1964,27 +1930,7 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 		fmt.Fprintf(sb, "%s Set\n", indent)
 	case ast.AlterDropPartition, ast.AlterDropDetachedPartition, ast.AlterDetachPartition, ast.AlterAttachPartition,
 		ast.AlterReplacePartition, ast.AlterFetchPartition, ast.AlterMovePartition, ast.AlterFreezePartition, ast.AlterApplyPatches, ast.AlterApplyDeletedMask, ast.AlterRewriteParts:
-		if cmd.Partition != nil {
-			// PARTITION ALL is shown as Partition_ID (empty) in EXPLAIN AST
-			if ident, ok := cmd.Partition.(*ast.Identifier); ok && strings.ToUpper(ident.Name()) == "ALL" {
-				fmt.Fprintf(sb, "%s Partition_ID \n", indent)
-			} else if cmd.PartitionIsID {
-				// PARTITION ID 'value' is shown as Partition_ID Literal_'value' (children 1)
-				if lit, ok := cmd.Partition.(*ast.Literal); ok {
-					fmt.Fprintf(sb, "%s Partition_ID Literal_\\'%s\\' (children 1)\n", indent, lit.Value)
-					Node(sb, cmd.Partition, depth+2)
-				} else {
-					fmt.Fprintf(sb, "%s Partition_ID (children 1)\n", indent)
-					Node(sb, cmd.Partition, depth+2)
-				}
-			} else if cmd.IsPart {
-				// PART expressions are output directly without Partition wrapper
-				Node(sb, cmd.Partition, depth+1)
-			} else {
-				fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
-				Node(sb, cmd.Partition, depth+2)
-			}
-		}
+		explainAlterPartition(sb, cmd, indent, depth)
 	case ast.AlterFreeze:
 		// No children
 	case ast.AlterDeleteWhere:
@@ -1992,25 +1938,7 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 			Node(sb, cmd.Where, depth+1)
 		}
 	case ast.AlterUpdate:
-		// Output order: Partition, Where, Assignments
-		if cmd.Partition != nil {
-			// PARTITION ALL is shown as Partition_ID (empty) in EXPLAIN AST
-			if ident, ok := cmd.Partition.(*ast.Identifier); ok && strings.ToUpper(ident.Name()) == "ALL" {
-				fmt.Fprintf(sb, "%s Partition_ID \n", indent)
-			} else if cmd.PartitionIsID {
-				// PARTITION ID 'value' is shown as Partition_ID Literal_'value' (children 1)
-				if lit, ok := cmd.Partition.(*ast.Literal); ok {
-					fmt.Fprintf(sb, "%s Partition_ID Literal_\\'%s\\' (children 1)\n", indent, lit.Value)
-					Node(sb, cmd.Partition, depth+2)
-				} else {
-					fmt.Fprintf(sb, "%s Partition_ID (children 1)\n", indent)
-					Node(sb, cmd.Partition, depth+2)
-				}
-			} else {
-				fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
-				Node(sb, cmd.Partition, depth+2)
-			}
-		}
+		explainAlterPartition(sb, cmd, indent, depth)
 		if cmd.Where != nil {
 			Node(sb, cmd.Where, depth+1)
 		}
@@ -2749,4 +2677,33 @@ func getParallelWithName(stmt ast.Statement) string {
 	default:
 		return "Statement"
 	}
+}
+
+// explainAlterPartition prints the PARTITION / PARTITION ID / PART clause of an
+// ALTER command, if present.
+func explainAlterPartition(sb *strings.Builder, cmd *ast.AlterCommand, indent string, depth int) {
+	if cmd.Partition == nil {
+		return
+	}
+	if ident, ok := cmd.Partition.(*ast.Identifier); ok && strings.ToUpper(ident.Name()) == "ALL" {
+		// PARTITION ALL is shown as Partition_ID (empty)
+		fmt.Fprintf(sb, "%s Partition_ID \n", indent)
+		return
+	}
+	if cmd.PartitionIsID {
+		if lit, ok := cmd.Partition.(*ast.Literal); ok {
+			fmt.Fprintf(sb, "%s Partition_ID Literal_\\'%s\\' (children 1)\n", indent, lit.Value)
+		} else {
+			fmt.Fprintf(sb, "%s Partition_ID (children 1)\n", indent)
+		}
+		Node(sb, cmd.Partition, depth+2)
+		return
+	}
+	if cmd.IsPart {
+		// PART expressions are output directly without a Partition wrapper
+		Node(sb, cmd.Partition, depth+1)
+		return
+	}
+	fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
+	Node(sb, cmd.Partition, depth+2)
 }

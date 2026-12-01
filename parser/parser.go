@@ -5690,14 +5690,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 					cmd.Index = p.current.Value
 					p.nextToken()
 				}
-				// Parse IN PARTITION clause
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			} else if p.currentIs(token.COLUMN) {
 				cmd.Type = ast.AlterClearColumn
 				p.nextToken()
@@ -5705,14 +5698,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 					cmd.ColumnName = p.current.Value
 					p.nextToken()
 				}
-				// Parse IN PARTITION
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "PROJECTION" {
 				cmd.Type = ast.AlterClearProjection
 				p.nextToken()
@@ -5745,19 +5731,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 					cmd.Index = p.current.Value
 					p.nextToken()
 				}
-				// Parse IN PARTITION ID clause
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						// Check for PARTITION ID 'value' syntax
-						if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ID" {
-							p.nextToken()
-							cmd.PartitionIsID = true
-						}
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			} else if p.currentIs(token.COLUMN) {
 				cmd.Type = ast.AlterMaterializeColumn
 				p.nextToken()
@@ -5765,19 +5739,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 					cmd.ColumnName = p.current.Value
 					p.nextToken()
 				}
-				// Parse IN PARTITION clause
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						// Check for PARTITION ID 'value' syntax
-						if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ID" {
-							p.nextToken()
-							cmd.PartitionIsID = true
-						}
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "PROJECTION" {
 				cmd.Type = ast.AlterMaterializeProjection
 				p.nextToken()
