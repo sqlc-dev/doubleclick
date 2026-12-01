@@ -214,6 +214,17 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 		fmt.Fprintf(sb, "%sASTTransactionControl\n", indent)
 	case *ast.ExplainQuery:
 		explainExplainQuery(sb, n, indent, depth)
+	case *ast.ExecuteAsQuery:
+		children := 1
+		if n.Statement != nil {
+			children++
+		}
+		fmt.Fprintf(sb, "%sExecuteAsQuery (children %d)\n", indent, children)
+		fmt.Fprintf(sb, "%s UserNameWithHost (children 1)\n", indent)
+		Node(sb, n.User, depth+2)
+		if n.Statement != nil {
+			Node(sb, n.Statement, depth+1)
+		}
 	case *ast.ShowQuery:
 		explainShowQuery(sb, n, indent)
 	case *ast.ShowPrivilegesQuery:
@@ -253,10 +264,34 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 			fmt.Fprintf(sb, "%s%s\n", indent, queryName)
 		}
 	case *ast.CreateRowPolicyQuery:
-		fmt.Fprintf(sb, "%sCREATE ROW POLICY or ALTER ROW POLICY query\n", indent)
+		if n.Masking {
+			fmt.Fprintf(sb, "%sCREATE MASKING POLICY or ALTER MASKING POLICY query\n", indent)
+		} else {
+			fmt.Fprintf(sb, "%sCREATE ROW POLICY or ALTER ROW POLICY query\n", indent)
+		}
 	case *ast.DropRowPolicyQuery:
-		fmt.Fprintf(sb, "%sDROP ROW POLICY query\n", indent)
+		if n.Masking {
+			fmt.Fprintf(sb, "%sDROP MASKING POLICY query\n", indent)
+		} else {
+			fmt.Fprintf(sb, "%sDROP ROW POLICY query\n", indent)
+		}
+	case *ast.ShowAccessEntitiesQuery:
+		if n.Format != "" {
+			fmt.Fprintf(sb, "%sSHOW %s query (children 1)\n", indent, n.Keyword)
+			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+		} else {
+			fmt.Fprintf(sb, "%sSHOW %s query\n", indent, n.Keyword)
+		}
 	case *ast.ShowCreateRowPolicyQuery:
+		if n.Masking {
+			if n.Format != "" {
+				fmt.Fprintf(sb, "%sSHOW CREATE MASKING POLICIES query (children 1)\n", indent)
+				fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+			} else {
+				fmt.Fprintf(sb, "%sSHOW CREATE MASKING POLICIES query\n", indent)
+			}
+			break
+		}
 		// ClickHouse uses "ROW POLICIES" (plural) when FORMAT is present
 		if n.Format != "" {
 			fmt.Fprintf(sb, "%sSHOW CREATE ROW POLICIES query (children 1)\n", indent)

@@ -299,6 +299,7 @@ type CreateQuery struct {
 	OrderByHasModifiers  bool                 `json:"order_by_has_modifiers,omitempty"` // True if ORDER BY has ASC/DESC modifiers
 	PartitionBy          Expression           `json:"partition_by,omitempty"`
 	PrimaryKey          []Expression         `json:"primary_key,omitempty"`
+	UniqueKey []Expression `json:"unique_key,omitempty"` // UNIQUE KEY
 	SampleBy         Expression           `json:"sample_by,omitempty"`
 	TTL              *TTLClause           `json:"ttl,omitempty"`
 	Settings             []*SettingExpr       `json:"settings,omitempty"`
@@ -1197,6 +1198,7 @@ func (s *ShowCreateSettingsProfileQuery) statementNode()      {}
 type CreateRowPolicyQuery struct {
 	Position token.Position `json:"-"`
 	IsAlter  bool           `json:"is_alter,omitempty"`
+	Masking bool `json:"masking,omitempty"` // MASKING POLICY
 }
 
 func (c *CreateRowPolicyQuery) Pos() token.Position { return c.Position }
@@ -1207,6 +1209,7 @@ func (c *CreateRowPolicyQuery) statementNode()      {}
 type DropRowPolicyQuery struct {
 	Position token.Position `json:"-"`
 	IfExists bool           `json:"if_exists,omitempty"`
+	Masking bool `json:"masking,omitempty"` // MASKING POLICY
 }
 
 func (d *DropRowPolicyQuery) Pos() token.Position { return d.Position }
@@ -1217,6 +1220,7 @@ func (d *DropRowPolicyQuery) statementNode()      {}
 type ShowCreateRowPolicyQuery struct {
 	Position token.Position `json:"-"`
 	Format   string         `json:"format,omitempty"`
+	Masking bool `json:"masking,omitempty"` // MASKING POLICY
 }
 
 func (s *ShowCreateRowPolicyQuery) Pos() token.Position { return s.Position }
@@ -1810,3 +1814,25 @@ type ParallelWithQuery struct {
 func (p *ParallelWithQuery) Pos() token.Position { return p.Position }
 func (p *ParallelWithQuery) End() token.Position { return p.Position }
 func (p *ParallelWithQuery) statementNode()      {}
+
+// ExecuteAsQuery represents EXECUTE AS user [statement].
+type ExecuteAsQuery struct {
+	Position  token.Position `json:"-"`
+	User      Expression     `json:"user"`
+	Statement Statement      `json:"statement,omitempty"`
+}
+
+func (e *ExecuteAsQuery) Pos() token.Position { return e.Position }
+func (e *ExecuteAsQuery) End() token.Position { return e.Position }
+func (e *ExecuteAsQuery) statementNode()      {}
+
+// ShowAccessEntitiesQuery represents SHOW USERS, SHOW ROLES, SHOW [ROW] POLICIES, etc.
+type ShowAccessEntitiesQuery struct {
+	Position token.Position `json:"-"`
+	Keyword  string         `json:"keyword"` // e.g. "USERS", "ROW POLICIES"
+	Format   string         `json:"format,omitempty"`
+}
+
+func (s *ShowAccessEntitiesQuery) Pos() token.Position { return s.Position }
+func (s *ShowAccessEntitiesQuery) End() token.Position { return s.Position }
+func (s *ShowAccessEntitiesQuery) statementNode()      {}

@@ -197,6 +197,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		return
 	}
 
+	n = moveInlinePrimaryKeyToStorage(n)
 	name := n.Table
 	if n.View != "" {
 		name = n.View
@@ -227,7 +228,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	settingsInStorage := len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment)
 	// For WINDOW VIEW with INNER ENGINE, ORDER BY goes inside ViewTargets, not in regular Storage definition
 	orderByInRegularStorage := len(n.OrderBy) > 0 && !(n.WindowView && n.InnerEngine != nil)
-	hasStorageChild := n.Engine != nil || orderByInRegularStorage || len(n.PrimaryKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
+	hasStorageChild := n.Engine != nil || orderByInRegularStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
 	if hasStorageChild {
 		children++
 	}
@@ -388,7 +389,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	}
 	// For WINDOW VIEW with INNER ENGINE, ORDER BY goes inside ViewTargets
 	hasOrderByInStorage := len(n.OrderBy) > 0 && !(n.WindowView && n.InnerEngine != nil)
-	hasStorage := n.Engine != nil || hasOrderByInStorage || len(n.PrimaryKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
+	hasStorage := n.Engine != nil || hasOrderByInStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
 	if hasStorage {
 		storageChildren := 0
 		if n.Engine != nil {
@@ -401,6 +402,9 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			storageChildren++
 		}
 		if len(n.PrimaryKey) > 0 {
+			storageChildren++
+		}
+		if len(n.UniqueKey) > 0 {
 			storageChildren++
 		}
 		// SAMPLE BY is always shown in EXPLAIN AST when present
@@ -453,33 +457,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			}
 		}
 		// PRIMARY KEY comes before ORDER BY in EXPLAIN output
-		if len(n.PrimaryKey) > 0 {
-			if len(n.PrimaryKey) == 1 {
-				if ident, ok := n.PrimaryKey[0].(*ast.Identifier); ok {
-					fmt.Fprintf(sb, "%s Identifier %s\n", storageIndent, ident.Name())
-				} else if lit, ok := n.PrimaryKey[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
-					// Handle tuple literal (including empty tuple from PRIMARY KEY ())
-					exprs, _ := lit.Value.([]ast.Expression)
-					fmt.Fprintf(sb, "%s Function tuple (children %d)\n", storageIndent, 1)
-					if len(exprs) > 0 {
-						fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(exprs))
-						for _, e := range exprs {
-							Node(sb, e, storageChildDepth+2)
-						}
-					} else {
-						fmt.Fprintf(sb, "%s  ExpressionList\n", storageIndent)
-					}
-				} else {
-					Node(sb, n.PrimaryKey[0], storageChildDepth)
-				}
-			} else {
-				fmt.Fprintf(sb, "%s Function tuple (children %d)\n", storageIndent, 1)
-				fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(n.PrimaryKey))
-				for _, p := range n.PrimaryKey {
-					Node(sb, p, storageChildDepth+2)
-				}
-			}
-		}
+		explainStorageKey(sb, n.PrimaryKey, storageIndent, storageChildDepth)
 		// ORDER BY comes after PRIMARY KEY in EXPLAIN output
 		if len(n.OrderBy) > 0 {
 			if len(n.OrderBy) == 1 {
@@ -521,6 +499,8 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 				}
 			}
 		}
+		// UNIQUE KEY comes between ORDER BY and SAMPLE BY
+		explainStorageKey(sb, n.UniqueKey, storageIndent, storageChildDepth)
 		// SAMPLE BY is always shown in EXPLAIN AST when present
 		if n.SampleBy != nil {
 			Node(sb, n.SampleBy, storageChildDepth)
@@ -2717,4 +2697,78 @@ func explainAlterPartition(sb *strings.Builder, cmd *ast.AlterCommand, indent st
 	}
 	fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
 	Node(sb, cmd.Partition, depth+2)
+}
+
+// explainStorageKey prints a PRIMARY KEY or UNIQUE KEY storage expression.
+func explainStorageKey(sb *strings.Builder, keys []ast.Expression, storageIndent string, storageChildDepth int) {
+	if len(keys) > 0 {
+		if len(keys) == 1 {
+			if ident, ok := keys[0].(*ast.Identifier); ok {
+				fmt.Fprintf(sb, "%s Identifier %s\n", storageIndent, ident.Name())
+			} else if lit, ok := keys[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
+				// Handle tuple literal (including empty tuple from PRIMARY KEY ())
+				exprs, _ := lit.Value.([]ast.Expression)
+				fmt.Fprintf(sb, "%s Function tuple (children %d)\n", storageIndent, 1)
+				if len(exprs) > 0 {
+					fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(exprs))
+					for _, e := range exprs {
+						Node(sb, e, storageChildDepth+2)
+					}
+				} else {
+					fmt.Fprintf(sb, "%s  ExpressionList\n", storageIndent)
+				}
+			} else {
+				Node(sb, keys[0], storageChildDepth)
+			}
+		} else {
+			fmt.Fprintf(sb, "%s Function tuple (children %d)\n", storageIndent, 1)
+			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(keys))
+			for _, k := range keys {
+				Node(sb, k, storageChildDepth+2)
+			}
+		}
+	}
+}
+
+// moveInlinePrimaryKeyToStorage returns n with a PRIMARY KEY declared in the
+// column list ("a T PRIMARY KEY" or "PRIMARY KEY (a, b)") moved to the storage
+// PRIMARY KEY, as ClickHouse 26 does.
+func moveInlinePrimaryKeyToStorage(n *ast.CreateQuery) *ast.CreateQuery {
+	if len(n.PrimaryKey) > 0 {
+		return n
+	}
+	var pk []ast.Expression
+	var cols []string
+	for _, col := range n.Columns {
+		if col.PrimaryKey {
+			cols = append(cols, col.Name)
+		}
+	}
+	switch {
+	case len(cols) > 0:
+		exprs := make([]ast.Expression, len(cols))
+		for i, c := range cols {
+			exprs[i] = &ast.Identifier{Parts: []string{c}}
+		}
+		pk = []ast.Expression{&ast.Literal{Type: ast.LiteralTuple, Value: exprs}}
+	case n.HasEmptyColumnsPrimaryKey:
+		pk = []ast.Expression{&ast.Literal{Type: ast.LiteralTuple, Value: []ast.Expression{}}}
+	case len(n.ColumnsPrimaryKey) == 1:
+		pk = n.ColumnsPrimaryKey
+	case len(n.ColumnsPrimaryKey) > 1:
+		pk = []ast.Expression{&ast.Literal{Type: ast.LiteralTuple, Value: n.ColumnsPrimaryKey}}
+	default:
+		return n
+	}
+	c := *n
+	c.PrimaryKey = pk
+	c.ColumnsPrimaryKey = nil
+	c.HasEmptyColumnsPrimaryKey = false
+	c.Columns = make([]*ast.ColumnDeclaration, len(n.Columns))
+	for i, col := range n.Columns {
+		cc := *col
+		cc.PrimaryKey = false
+		c.Columns[i] = &cc
+	}
+	return &c
 }
