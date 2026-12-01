@@ -1290,7 +1290,11 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 				sel.Limit = nil
 			}
 			// Parse LIMIT BY expressions
-			for !p.isEndOfExpression() {
+			if p.currentIs(token.ALL) && !p.peekIs(token.LPAREN) && !p.peekIs(token.DOT) {
+				p.nextToken()
+				sel.LimitByAll = true
+			}
+			for !sel.LimitByAll && !p.isEndOfExpression() {
 				expr := p.parseExpression(LOWEST)
 				sel.LimitBy = append(sel.LimitBy, expr)
 				if p.currentIs(token.COMMA) {
@@ -1329,7 +1333,7 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 			p.nextToken()
 		}
 		// LIMIT n OFFSET m BY expr syntax - handle BY after OFFSET
-		if p.currentIs(token.BY) && sel.Limit != nil && len(sel.LimitBy) == 0 {
+		if p.currentIs(token.BY) && sel.Limit != nil && len(sel.LimitBy) == 0 && !sel.LimitByAll {
 			p.nextToken()
 			// Move Limit and Offset to LimitByLimit and LimitByOffset
 			sel.LimitByLimit = sel.Limit
@@ -1337,7 +1341,11 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 			sel.Limit = nil
 			sel.Offset = nil
 			// Parse LIMIT BY expressions
-			for !p.isEndOfExpression() {
+			if p.currentIs(token.ALL) && !p.peekIs(token.LPAREN) && !p.peekIs(token.DOT) {
+				p.nextToken()
+				sel.LimitByAll = true
+			}
+			for !sel.LimitByAll && !p.isEndOfExpression() {
 				expr := p.parseExpression(LOWEST)
 				sel.LimitBy = append(sel.LimitBy, expr)
 				if p.currentIs(token.COMMA) {
