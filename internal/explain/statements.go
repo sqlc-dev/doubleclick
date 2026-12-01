@@ -465,32 +465,28 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		// ORDER BY comes after PRIMARY KEY in EXPLAIN output
 		if len(n.OrderBy) > 0 {
 			if len(n.OrderBy) == 1 {
-				if ident, ok := n.OrderBy[0].(*ast.Identifier); ok {
-					// When ORDER BY has modifiers (ASC/DESC), wrap in StorageOrderByElement
-					if n.OrderByHasModifiers {
-						fmt.Fprintf(sb, "%s StorageOrderByElement (children %d)\n", storageIndent, 1)
-						fmt.Fprintf(sb, "%s  Identifier %s\n", storageIndent, sanitizeUTF8(ident.Name()))
-					} else {
-						fmt.Fprintf(sb, "%s Identifier %s\n", storageIndent, sanitizeUTF8(ident.Name()))
-					}
-				} else if lit, ok := n.OrderBy[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
-					// Handle tuple literal - for ORDER BY with modifiers (DESC/ASC),
-					// ClickHouse outputs just "Function tuple" without children
-					// For empty tuples or regular tuples without modifiers, output children
-					if n.OrderByHasModifiers {
-						fmt.Fprintf(sb, "%s Function tuple\n", storageIndent)
-					} else {
-						exprs, _ := lit.Value.([]ast.Expression)
-						fmt.Fprintf(sb, "%s Function tuple (children %d)\n", storageIndent, 1)
-						if len(exprs) > 0 {
-							fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(exprs))
-							for _, e := range exprs {
+				if lit, ok := n.OrderBy[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
+					// A DESC element wraps every element in StorageOrderByElement
+					exprs, _ := lit.Value.([]ast.Expression)
+					fmt.Fprintf(sb, "%s Function tuple (children %d)\n", storageIndent, 1)
+					if len(exprs) > 0 {
+						fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(exprs))
+						for _, e := range exprs {
+							if n.OrderByDesc {
+								fmt.Fprintf(sb, "%s   StorageOrderByElement (children %d)\n", storageIndent, 1)
+								Node(sb, e, storageChildDepth+3)
+							} else {
 								Node(sb, e, storageChildDepth+2)
 							}
-						} else {
-							fmt.Fprintf(sb, "%s  ExpressionList\n", storageIndent)
 						}
+					} else {
+						fmt.Fprintf(sb, "%s  ExpressionList\n", storageIndent)
 					}
+				} else if n.OrderByDesc {
+					fmt.Fprintf(sb, "%s StorageOrderByElement (children %d)\n", storageIndent, 1)
+					Node(sb, n.OrderBy[0], storageChildDepth+1)
+				} else if ident, ok := n.OrderBy[0].(*ast.Identifier); ok {
+					fmt.Fprintf(sb, "%s Identifier %s\n", storageIndent, sanitizeUTF8(ident.Name()))
 				} else {
 					Node(sb, n.OrderBy[0], storageChildDepth)
 				}

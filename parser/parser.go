@@ -2,10 +2,10 @@
 package parser
 
 import (
-	"reflect"
 	"context"
 	"fmt"
 	"io"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -799,7 +799,8 @@ func (p *Parser) parseSelectWithUnionNoPipe() *ast.SelectWithUnionQuery {
 // parseIntersectExceptWithFirstOperand handles the case where UNION is followed by INTERSECT/EXCEPT
 // Precedence: INTERSECT > UNION > EXCEPT
 // So: "A UNION ALL B INTERSECT C" = "A UNION ALL (B INTERSECT C)" - pop last SELECT for INTERSECT
-//     "A UNION ALL B EXCEPT C" = "(A UNION ALL B) EXCEPT C" - use entire UNION for EXCEPT
+//
+//	"A UNION ALL B EXCEPT C" = "(A UNION ALL B) EXCEPT C" - use entire UNION for EXCEPT
 func (p *Parser) parseIntersectExceptWithFirstOperand(unionQuery *ast.SelectWithUnionQuery) *ast.SelectWithUnionQuery {
 	// Check if we're starting with INTERSECT or EXCEPT to determine precedence behavior
 	startsWithIntersect := p.currentIs(token.INTERSECT)
@@ -2564,7 +2565,7 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 				}
 			} else if p.currentIs(token.CONSTRAINT) {
 				// Parse CONSTRAINT name CHECK/ASSUME (expression)
-				p.nextToken() // skip CONSTRAINT
+				p.nextToken()                             // skip CONSTRAINT
 				constraintName := p.parseIdentifierName() // constraint name
 				if p.currentIs(token.CHECK) {
 					p.nextToken() // skip CHECK
@@ -2711,10 +2712,11 @@ func (p *Parser) parseTableOptions(create *ast.CreateQuery) {
 				if p.currentIs(token.LPAREN) {
 					pos := p.current.Pos
 					p.nextToken()
-					exprs, hasModifier := p.parseCreateOrderByExpressions()
+					exprs, hasModifier, hasDesc := p.parseCreateOrderByExpressions()
 					p.expect(token.RPAREN)
 					// Track if any ASC/DESC modifiers were present
 					create.OrderByHasModifiers = hasModifier
+					create.OrderByDesc = hasDesc
 					// Store tuple literal for ORDER BY with multiple exprs, empty tuple, or any with ASC/DESC modifiers
 					if len(exprs) == 0 || len(exprs) > 1 || hasModifier {
 						create.OrderBy = []ast.Expression{&ast.Literal{
@@ -2743,6 +2745,7 @@ func (p *Parser) parseTableOptions(create *ast.CreateQuery) {
 					// Handle ASC/DESC modifier after single non-parenthesized ORDER BY expression
 					if p.currentIs(token.ASC) || p.currentIs(token.DESC) {
 						create.OrderByHasModifiers = true
+						create.OrderByDesc = p.currentIs(token.DESC)
 						p.nextToken()
 					}
 				}
@@ -4930,7 +4933,6 @@ func (p *Parser) parseDataType() *ast.DataType {
 					}
 				}
 			}
-
 
 			if isNamedParam {
 				// Parse as name + type pair
