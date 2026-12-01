@@ -414,6 +414,15 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 		explainDictionarySource(sb, n, indent, depth)
 	case *ast.KeyValuePair:
 		explainKeyValuePair(sb, n, indent, depth)
+	case *ast.KeyValueList:
+		if len(n.Pairs) == 0 {
+			fmt.Fprintf(sb, "%sExpressionList\n", indent)
+		} else {
+			fmt.Fprintf(sb, "%sExpressionList (children %d)\n", indent, len(n.Pairs))
+			for _, kv := range n.Pairs {
+				explainKeyValuePair(sb, kv, indent+" ", depth+1)
+			}
+		}
 	case *ast.DictionaryLifetime:
 		explainDictionaryLifetime(sb, n, indent, depth)
 	case *ast.DictionaryLayout:

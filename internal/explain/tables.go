@@ -296,7 +296,27 @@ func explainViewExplain(sb *strings.Builder, n *ast.ExplainQuery, alias string, 
 	Node(sb, n.Statement, depth+10)
 }
 
+// tableIdentifierParams returns the query parameters ({name:Type}) among a
+// table identifier's parts. ClickHouse prints such an identifier with an
+// empty name and the parameters as children.
+func tableIdentifierParams(n *ast.TableIdentifier) []string {
+	var params []string
+	for _, part := range []string{n.Database, n.Table} {
+		if len(part) > 2 && part[0] == '{' && part[len(part)-1] == '}' {
+			params = append(params, part[1:len(part)-1])
+		}
+	}
+	return params
+}
+
 func explainTableIdentifierWithAlias(sb *strings.Builder, n *ast.TableIdentifier, alias string, indent string) {
+	if params := tableIdentifierParams(n); len(params) > 0 && n.Database != "" {
+		fmt.Fprintf(sb, "%sTableIdentifier  (alias %s) (children %d)\n", indent, alias, len(params))
+		for _, prm := range params {
+			fmt.Fprintf(sb, "%s QueryParameter %s\n", indent, prm)
+		}
+		return
+	}
 	name := n.Table
 	if n.Database != "" {
 		name = n.Database + "." + n.Table
@@ -305,6 +325,13 @@ func explainTableIdentifierWithAlias(sb *strings.Builder, n *ast.TableIdentifier
 }
 
 func explainTableIdentifier(sb *strings.Builder, n *ast.TableIdentifier, indent string) {
+	if params := tableIdentifierParams(n); len(params) > 0 && n.Database != "" {
+		fmt.Fprintf(sb, "%sTableIdentifier  (children %d)\n", indent, len(params))
+		for _, prm := range params {
+			fmt.Fprintf(sb, "%s QueryParameter %s\n", indent, prm)
+		}
+		return
+	}
 	name := n.Table
 	if n.Database != "" {
 		name = n.Database + "." + n.Table
