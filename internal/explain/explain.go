@@ -205,11 +205,15 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 	case *ast.ShowPrivilegesQuery:
 		fmt.Fprintf(sb, "%sShowPrivilegesQuery\n", indent)
 	case *ast.ShowCreateQuotaQuery:
+		kw := "QUOTA"
+		if n.Plural {
+			kw = "QUOTAS"
+		}
 		if n.Format != "" {
-			fmt.Fprintf(sb, "%sSHOW CREATE QUOTA query (children 1)\n", indent)
+			fmt.Fprintf(sb, "%sSHOW CREATE %s query (children 1)\n", indent, kw)
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
 		} else {
-			fmt.Fprintf(sb, "%sSHOW CREATE QUOTA query\n", indent)
+			fmt.Fprintf(sb, "%sSHOW CREATE %s query\n", indent, kw)
 		}
 	case *ast.CreateQuotaQuery:
 		fmt.Fprintf(sb, "%sCreateQuotaQuery\n", indent)
