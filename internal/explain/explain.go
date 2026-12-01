@@ -433,12 +433,10 @@ func Column(sb *strings.Builder, col *ast.ColumnDeclaration, depth int) {
 	} else {
 		fmt.Fprintf(sb, "%sColumnDeclaration %s\n", indent, sanitizeUTF8(col.Name))
 	}
+	// Children follow ClickHouse's order: type, default, comment, codec,
+	// settings, statistics, TTL.
 	if col.Type != nil {
 		Node(sb, col.Type, depth+1)
-	}
-	// Settings comes right after Type in ClickHouse EXPLAIN output
-	if len(col.Settings) > 0 {
-		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
 	if col.Default != nil {
 		Node(sb, col.Default, depth+1)
@@ -446,17 +444,20 @@ func Column(sb *strings.Builder, col *ast.ColumnDeclaration, depth int) {
 		// EPHEMERAL columns without explicit default value show defaultValueOfTypeName function
 		fmt.Fprintf(sb, "%s Function defaultValueOfTypeName\n", indent)
 	}
-	if col.TTL != nil {
-		Node(sb, col.TTL, depth+1)
+	if col.Comment != "" {
+		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, col.Comment)
 	}
 	if col.Codec != nil {
 		explainCodecExpr(sb, col.Codec, indent+" ", depth+1)
 	}
+	if len(col.Settings) > 0 {
+		fmt.Fprintf(sb, "%s Set\n", indent)
+	}
 	if len(col.Statistics) > 0 {
 		explainStatisticsExpr(sb, col.Statistics, indent+" ", depth+1)
 	}
-	if col.Comment != "" {
-		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, col.Comment)
+	if col.TTL != nil {
+		Node(sb, col.TTL, depth+1)
 	}
 }
 

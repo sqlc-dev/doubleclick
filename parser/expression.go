@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/sqlc-dev/doubleclick/ast"
+	"github.com/sqlc-dev/doubleclick/internal/extractunit"
 	"github.com/sqlc-dev/doubleclick/token"
 )
 
@@ -362,6 +363,10 @@ func (p *Parser) parseImplicitAlias(expr ast.Expression) ast.Expression {
 		switch p.current.Token {
 		case token.KEY, token.INDEX, token.VIEW, token.DATABASE, token.TABLE, token.SYNC:
 			canBeAlias = true
+		case token.COMMENT:
+			// "SELECT 1 comment" uses comment as an alias, but COMMENT 'text'
+			// after a view's SELECT is the view comment.
+			canBeAlias = !p.peekIs(token.STRING)
 		}
 	}
 
@@ -717,11 +722,12 @@ func (p *Parser) parseIdentifierOrFunction() ast.Expression {
 	parts := []string{name}
 	for p.currentIs(token.DOT) {
 		p.nextToken()
-		if p.currentIs(token.CARET) {
+		if p.isJSONPathPrefix() {
 			// JSON path notation: x.^c0 (traverse into JSON field)
-			p.nextToken() // skip ^
+			prefix := p.current.Value
+			p.nextToken() // skip ^ or @
 			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
-				parts = append(parts, "^"+p.current.Value)
+				parts = append(parts, jsonPathPart(prefix, p.current.Value))
 				p.nextToken()
 			} else {
 				break
@@ -1642,8 +1648,22 @@ func (p *Parser) parseExtract() ast.Expression {
 		return nil
 	}
 
-	// Check if it's EXTRACT(field FROM expr) form
-	// The field must be a known date/time field identifier followed by FROM
+	// EXTRACT(unit FROM expr): unit is an interval kind (or one of its
+	// aliases) or a PostgreSQL extract-only unit such as EPOCH or ISODOW.
+	if unit, ok := extractunit.Canonical(p.current.Value); ok && (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && p.peekIs(token.FROM) {
+		p.nextToken() // skip unit
+		p.nextToken() // skip FROM
+		from := p.parseExpression(LOWEST)
+		// Handle implicit alias (identifier without AS)
+		from = p.parseImplicitAlias(from)
+		p.expect(token.RPAREN)
+		return &ast.ExtractExpr{
+			Position: pos,
+			Field:    unit,
+			From:     from,
+		}
+	}
+
 	if p.currentIs(token.IDENT) && !p.peekIs(token.LPAREN) {
 		field := strings.ToUpper(p.current.Value)
 		// Check if it's a known date/time field
@@ -2035,8 +2055,14 @@ func (p *Parser) parseBinaryExpression(left ast.Expression) ast.Expression {
 	// Only apply for comparison operators, not for AND/OR which might be followed by any() function calls
 	isComparisonOp := expr.Op == "=" || expr.Op == "==" || expr.Op == "!=" || expr.Op == "<>" ||
 		expr.Op == "<" || expr.Op == "<=" || expr.Op == ">" || expr.Op == ">="
-	if isComparisonOp && (p.currentIs(token.ANY) || p.currentIs(token.ALL)) {
+	// SOME is a synonym for ANY; only treat it as one before a subquery
+	isSome := p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "SOME") &&
+		p.peekIs(token.LPAREN) && (p.peekPeekIs(token.SELECT) || p.peekPeekIs(token.WITH))
+	if isComparisonOp && (p.currentIs(token.ANY) || p.currentIs(token.ALL) || isSome) {
 		modifier := strings.ToLower(p.current.Value)
+		if isSome {
+			modifier = "any"
+		}
 		p.nextToken()
 		if p.currentIs(token.LPAREN) {
 			p.nextToken()
@@ -2112,6 +2138,10 @@ func (p *Parser) parseLikeExpression(left ast.Expression, not bool) ast.Expressi
 	p.nextToken() // skip LIKE/ILIKE
 
 	expr.Pattern = p.parseExpression(COMPARE)
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "ESCAPE") && p.peekIs(token.STRING) {
+		p.nextToken() // skip ESCAPE
+		expr.Escape = p.parseExpression(COMPARE)
+	}
 	return expr
 }
 
@@ -2326,11 +2356,12 @@ func (p *Parser) parseArrayAccess(left ast.Expression) ast.Expression {
 			for p.currentIs(token.DOT) {
 				p.nextToken() // skip .
 
-				if p.currentIs(token.CARET) {
+				if p.isJSONPathPrefix() {
 					// Handle JSON path parent access: x.^c0
-					p.nextToken() // skip ^
+					prefix := p.current.Value
+					p.nextToken() // skip ^ or @
 					if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
-						ident.Parts = append(ident.Parts, "^"+p.current.Value)
+						ident.Parts = append(ident.Parts, jsonPathPart(prefix, p.current.Value))
 						p.nextToken()
 					} else {
 						break
@@ -2414,10 +2445,11 @@ func (p *Parser) parseDotAccess(left ast.Expression) ast.Expression {
 	p.nextToken() // skip .
 
 	// Check for JSON path parent access with ^ (e.g., x.^c0)
-	if p.currentIs(token.CARET) {
-		p.nextToken() // skip ^
+	if p.isJSONPathPrefix() {
+		prefix := p.current.Value
+		p.nextToken() // skip ^ or @
 		if p.currentIs(token.IDENT) {
-			pathPart := "^" + p.current.Value
+			pathPart := jsonPathPart(prefix, p.current.Value)
 			p.nextToken()
 			if ident, ok := left.(*ast.Identifier); ok {
 				ident.Parts = append(ident.Parts, pathPart)
@@ -2453,12 +2485,13 @@ func (p *Parser) parseDotAccess(left ast.Expression) ast.Expression {
 	}
 
 	// Handle JSON caret notation: x.^c0 (traverse into JSON field)
-	if p.currentIs(token.CARET) {
-		p.nextToken() // skip ^
+	if p.isJSONPathPrefix() {
+		prefix := p.current.Value
+		p.nextToken() // skip ^ or @
 		if ident, ok := left.(*ast.Identifier); ok {
 			// Add ^fieldname as a single part with caret prefix
 			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
-				ident.Parts = append(ident.Parts, "^"+p.current.Value)
+				ident.Parts = append(ident.Parts, jsonPathPart(prefix, p.current.Value))
 				p.nextToken()
 				return ident
 			}
@@ -3278,4 +3311,20 @@ func (p *Parser) parseColumnsReplace(matcher *ast.ColumnsMatcher) ast.Expression
 	}
 
 	return matcher
+}
+
+// isJSONPathPrefix reports whether the current token starts a JSON path
+// component after a dot: ^ (x.^a) or @ (x.@a).
+func (p *Parser) isJSONPathPrefix() bool {
+	return p.currentIs(token.CARET) || (p.currentIs(token.IDENT) && p.current.Value == "@")
+}
+
+// jsonPathPart builds an identifier part for a JSON path component. ^ parts
+// keep the prefix and are quoted when explained; @ parts are stored quoted,
+// as ClickHouse names the subcolumn json.@`a`.
+func jsonPathPart(prefix, name string) string {
+	if prefix == "@" {
+		return "@`" + name + "`"
+	}
+	return prefix + name
 }

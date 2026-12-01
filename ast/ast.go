@@ -152,6 +152,8 @@ type TableExpression struct {
 	Alias    string         `json:"alias,omitempty"`
 	Final    bool           `json:"final,omitempty"`
 	Sample   *SampleClause  `json:"sample,omitempty"`
+	// ColumnAliases holds the column alias list of "t(a, b, ...)".
+	ColumnAliases []string `json:"column_aliases,omitempty"`
 }
 
 func (t *TableExpression) Pos() token.Position { return t.Position }
@@ -719,6 +721,7 @@ const (
 	AlterModifyQuery           AlterCommandType = "MODIFY_QUERY"
 	AlterRemoveSampleBy        AlterCommandType = "REMOVE_SAMPLE_BY"
 	AlterApplyDeletedMask      AlterCommandType = "APPLY_DELETED_MASK"
+	AlterRewriteParts          AlterCommandType = "REWRITE_PARTS"
 )
 
 // TruncateQuery represents a TRUNCATE statement.
@@ -1606,6 +1609,10 @@ type WithElement struct {
 	Name       string         `json:"name"`
 	Query      Expression     `json:"query"`       // Subquery or Expression
 	ScalarWith bool           `json:"scalar_with"` // True for "(expr) AS name" syntax, false for "name AS (SELECT ...)"
+	// Materialized is true for "name AS MATERIALIZED (SELECT ...)".
+	Materialized bool `json:"materialized,omitempty"`
+	// ColumnAliases holds the column alias list of "name (a, b, ...) AS (SELECT ...)".
+	ColumnAliases []string `json:"column_aliases,omitempty"`
 }
 
 func (w *WithElement) Pos() token.Position { return w.Position }
@@ -1776,6 +1783,7 @@ type LikeExpr struct {
 	Not             bool           `json:"not,omitempty"`
 	CaseInsensitive bool           `json:"case_insensitive,omitempty"` // true for ILIKE
 	Pattern         Expression     `json:"pattern"`
+	Escape          Expression     `json:"escape,omitempty"` // ESCAPE 'c'
 	Alias           string         `json:"alias,omitempty"`
 }
 

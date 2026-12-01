@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/sqlc-dev/doubleclick/ast"
+	"github.com/sqlc-dev/doubleclick/internal/extractunit"
 )
 
 // escapeFunctionAlias escapes backslashes and single quotes in function alias names.
@@ -222,6 +223,13 @@ func explainFunctionCallWithAlias(sb *strings.Builder, n *ast.FunctionCall, alia
 func handleSpecialFunction(sb *strings.Builder, n *ast.FunctionCall, alias string, indent string, depth int) bool {
 	fnName := strings.ToUpper(n.Name)
 
+	// date_part('unit', expr) is parsed like EXTRACT(unit FROM expr)
+	if fnName == "DATE_PART" {
+		if explainDatePart(sb, n, alias, indent, depth) {
+			return true
+		}
+	}
+
 	// Handle kql() function - transforms KQL (Kusto Query Language) to SQL
 	if fnName == "KQL" {
 		return handleKQLFunction(sb, n, alias, indent, depth)
@@ -378,31 +386,19 @@ func outputQuantifiedWithAggregate(sb *strings.Builder, left ast.Expression, sub
 	Node(sb, left, depth+2)
 
 	// Output the subquery wrapped with aggregate function
-	// Structure: Subquery -> SelectWithUnionQuery -> ExpressionList -> SelectQuery with 4 children
+	// Structure: Subquery -> SelectWithUnionQuery -> ExpressionList -> SelectQuery
 	fmt.Fprintf(sb, "%s  Subquery (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s   SelectWithUnionQuery (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s     SelectQuery (children %d)\n", indent, 4)
+	fmt.Fprintf(sb, "%s     SelectQuery (children %d)\n", indent, 2)
 
-	// First ExpressionList with aggregate function
+	// ExpressionList with aggregate function
 	fmt.Fprintf(sb, "%s      ExpressionList (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s       Function %s (children %d)\n", indent, aggFunc, 1)
 	fmt.Fprintf(sb, "%s        ExpressionList (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s         Asterisk\n", indent)
 
-	// First TablesInSelectQuery - wrap the original subquery
-	fmt.Fprintf(sb, "%s      TablesInSelectQuery (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s       TablesInSelectQueryElement (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s        TableExpression (children %d)\n", indent, 1)
-	Node(sb, subquery, depth+9)
-
-	// Second ExpressionList with aggregate function (repeated)
-	fmt.Fprintf(sb, "%s      ExpressionList (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s       Function %s (children %d)\n", indent, aggFunc, 1)
-	fmt.Fprintf(sb, "%s        ExpressionList (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s         Asterisk\n", indent)
-
-	// Second TablesInSelectQuery (repeated)
+	// TablesInSelectQuery wrapping the original subquery
 	fmt.Fprintf(sb, "%s      TablesInSelectQuery (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s       TablesInSelectQueryElement (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s        TableExpression (children %d)\n", indent, 1)
@@ -1443,9 +1439,22 @@ func explainLikeExpr(sb *strings.Builder, n *ast.LikeExpr, indent string, depth 
 	} else {
 		fmt.Fprintf(sb, "%sFunction %s (children %d)\n", indent, fnName, 1)
 	}
-	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, 2)
+	explainLikeArgs(sb, n, indent, depth)
+}
+
+// explainLikeArgs prints the argument list of a LIKE function: expr, pattern
+// and the optional ESCAPE character.
+func explainLikeArgs(sb *strings.Builder, n *ast.LikeExpr, indent string, depth int) {
+	args := 2
+	if n.Escape != nil {
+		args++
+	}
+	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, args)
 	Node(sb, n.Expr, depth+2)
 	Node(sb, n.Pattern, depth+2)
+	if n.Escape != nil {
+		Node(sb, n.Escape, depth+2)
+	}
 }
 
 func explainLikeExprWithAlias(sb *strings.Builder, n *ast.LikeExpr, alias string, indent string, depth int) {
@@ -1462,9 +1471,7 @@ func explainLikeExprWithAlias(sb *strings.Builder, n *ast.LikeExpr, alias string
 	} else {
 		fmt.Fprintf(sb, "%sFunction %s (children %d)\n", indent, fnName, 1)
 	}
-	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, 2)
-	Node(sb, n.Expr, depth+2)
-	Node(sb, n.Pattern, depth+2)
+	explainLikeArgs(sb, n, indent, depth)
 }
 
 func explainBetweenExpr(sb *strings.Builder, n *ast.BetweenExpr, indent string, depth int) {
@@ -1741,43 +1748,90 @@ func explainExtractExpr(sb *strings.Builder, n *ast.ExtractExpr, indent string, 
 }
 
 func explainExtractExprWithAlias(sb *strings.Builder, n *ast.ExtractExpr, alias string, indent string, depth int) {
-	// EXTRACT is represented as Function toYear, toMonth, etc.
-	// ClickHouse uses specific function names for date/time extraction
-	fnName := extractFieldToFunction(n.Field)
-	// Only use the external alias parameter (from explicit AS on EXTRACT itself)
-	// NOT the alias from the From expression - that stays on the inner expression
-	if alias != "" {
-		fmt.Fprintf(sb, "%sFunction %s (alias %s) (children %d)\n", indent, fnName, alias, 1)
-	} else {
-		fmt.Fprintf(sb, "%sFunction %s (children %d)\n", indent, fnName, 1)
-	}
-	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, 1)
-	Node(sb, n.From, depth+2)
+	// EXTRACT(unit FROM expr) is rewritten into a function such as toYear(expr).
+	// Only the external alias (an explicit AS on EXTRACT itself) goes on the
+	// result; the alias of the From expression stays on the inner expression.
+	fn := extractTimePart(n.Field, n.From)
+	fn.Alias = alias
+	explainFunctionCall(sb, fn, indent, depth)
 }
 
-// extractFieldToFunction maps EXTRACT field names to ClickHouse function names
-func extractFieldToFunction(field string) string {
-	switch strings.ToUpper(field) {
-	case "DAY":
-		return "toDayOfMonth"
-	case "MONTH":
-		return "toMonth"
-	case "YEAR", "YYYY":
-		return "toYear"
-	case "SECOND":
-		return "toSecond"
-	case "MINUTE":
-		return "toMinute"
-	case "HOUR":
-		return "toHour"
-	case "QUARTER":
-		return "toQuarter"
-	case "WEEK":
-		return "toWeek"
-	default:
-		// Fallback to generic "to" + TitleCase(field)
-		return "to" + strings.Title(strings.ToLower(field))
+// extractTimePart builds the expression ClickHouse uses for EXTRACT(unit FROM expr).
+func extractTimePart(unit string, expr ast.Expression) *ast.FunctionCall {
+	call := func(name string, args ...ast.Expression) *ast.FunctionCall {
+		return &ast.FunctionCall{Name: name, Arguments: args}
 	}
+	num := func(v int64) *ast.Literal {
+		return &ast.Literal{Type: ast.LiteralInteger, Value: v}
+	}
+	switch strings.ToUpper(unit) {
+	case "NANOSECOND":
+		return call("toNanosecond", expr)
+	case "MICROSECOND":
+		return call("toMicrosecond", expr)
+	case "MILLISECOND":
+		return call("toMillisecond", expr)
+	case "SECOND":
+		return call("toSecond", expr)
+	case "MINUTE":
+		return call("toMinute", expr)
+	case "HOUR":
+		return call("toHour", expr)
+	case "DAY":
+		return call("toDayOfMonth", expr)
+	case "WEEK":
+		return call("toISOWeek", expr)
+	case "MONTH":
+		return call("toMonth", expr)
+	case "QUARTER":
+		return call("toQuarter", expr)
+	case "YEAR", "YYYY":
+		return call("toYear", expr)
+	case "EPOCH":
+		return call("toUnixTimestamp", expr)
+	case "DOW":
+		return call("toDayOfWeek", expr, num(2))
+	case "DOY":
+		return call("toDayOfYear", expr)
+	case "ISODOW":
+		return call("toDayOfWeek", expr)
+	case "ISOYEAR":
+		return call("toISOYear", expr)
+	case "CENTURY":
+		return call("plus", call("intDiv", call("minus", call("__toYearCalendarOnly", expr), num(1)), num(100)), num(1))
+	case "DECADE":
+		return call("intDiv", call("__toYearCalendarOnly", expr), num(10))
+	case "MILLENNIUM":
+		return call("plus", call("intDiv", call("minus", call("__toYearCalendarOnly", expr), num(1)), num(1000)), num(1))
+	case "TIMEZONE_HOUR":
+		return call("intDiv", call("timezoneOffset", expr), call("toInt64", num(3600)))
+	case "TIMEZONE_MINUTE":
+		return call("intDiv", call("modulo", call("timezoneOffset", expr), call("toInt64", num(3600))), call("toInt64", num(60)))
+	default:
+		// Fallback to generic "to" + TitleCase(unit)
+		return call("to"+strings.Title(strings.ToLower(unit)), expr)
+	}
+}
+
+// explainDatePart handles date_part('unit', expr), which ClickHouse parses
+// like EXTRACT(unit FROM expr). Returns false if the unit is not recognized.
+func explainDatePart(sb *strings.Builder, n *ast.FunctionCall, alias string, indent string, depth int) bool {
+	if len(n.Arguments) != 2 || n.Over != nil || n.Parameters != nil || n.Distinct {
+		return false
+	}
+	lit, ok := n.Arguments[0].(*ast.Literal)
+	if !ok || lit.Type != ast.LiteralString {
+		return false
+	}
+	s, _ := lit.Value.(string)
+	unit, ok := extractunit.Canonical(s)
+	if !ok {
+		return false
+	}
+	fn := extractTimePart(unit, n.Arguments[1])
+	fn.Alias = alias
+	explainFunctionCall(sb, fn, indent, depth)
+	return true
 }
 
 func explainWindowSpec(sb *strings.Builder, n *ast.WindowSpec, indent string, depth int) {

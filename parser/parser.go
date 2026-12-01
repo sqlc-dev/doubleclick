@@ -1427,6 +1427,12 @@ func (p *Parser) parseWithClause() []ast.Expression {
 			p.nextToken() // skip identifier
 			p.nextToken() // skip AS
 
+			// name AS MATERIALIZED (SELECT ...)
+			if p.currentIs(token.MATERIALIZED) && p.peekIs(token.LPAREN) {
+				elem.Materialized = true
+				p.nextToken()
+			}
+
 			if p.currentIs(token.LPAREN) {
 				// Could be CTE: name AS (subquery) OR could be name AS (expr)
 				p.nextToken()
@@ -1470,6 +1476,36 @@ func (p *Parser) parseWithClause() []ast.Expression {
 			// Note: AS name is optional in ClickHouse, e.g., WITH 1 SELECT 1 is valid
 			elem.ScalarWith = true
 			elem.Query = p.parseExpression(ALIAS_PREC) // Use ALIAS_PREC to stop before AS
+
+			// name (a, b, ...) AS [MATERIALIZED] (subquery): a CTE with column aliases.
+			// The name and alias list were parsed as a function call.
+			if fn, ok := elem.Query.(*ast.FunctionCall); ok && p.currentIs(token.AS) &&
+				(p.peekIs(token.LPAREN) || p.peekIs(token.MATERIALIZED)) && len(fn.Parameters) == 0 && fn.Alias == "" {
+				if aliases, ok := identifierNames(fn.Arguments); ok {
+					p.nextToken() // skip AS
+					if p.currentIs(token.MATERIALIZED) {
+						elem.Materialized = true
+						p.nextToken()
+					}
+					if !p.expect(token.LPAREN) {
+						return nil
+					}
+					subquery := p.parseSelectWithUnion()
+					if !p.expect(token.RPAREN) {
+						return nil
+					}
+					elem.ScalarWith = false
+					elem.Name = fn.Name
+					elem.ColumnAliases = aliases
+					elem.Query = &ast.Subquery{Query: subquery}
+					elements = append(elements, elem)
+					if !p.currentIs(token.COMMA) {
+						break
+					}
+					p.nextToken()
+					continue
+				}
+			}
 
 			// AS name is optional
 			if p.currentIs(token.AS) {
@@ -1741,9 +1777,26 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 		if p.currentIs(token.PARALLEL) && p.peekIs(token.WITH) {
 			return expr
 		}
+		// COMMENT 'text' after a view's SELECT is not an alias
+		if p.currentIs(token.COMMENT) && p.peekIs(token.STRING) {
+			return expr
+		}
 		// Don't consume FINAL or SAMPLE as alias
 		expr.Alias = p.current.Value
 		p.nextToken()
+	}
+
+	// Column aliases: t(a, b, ...)
+	if expr.Alias != "" && p.currentIs(token.LPAREN) {
+		p.nextToken()
+		for !p.currentIs(token.RPAREN) && !p.currentIs(token.EOF) {
+			expr.ColumnAliases = append(expr.ColumnAliases, p.parseIdentifierName())
+			if !p.currentIs(token.COMMA) {
+				break
+			}
+			p.nextToken()
+		}
+		p.expect(token.RPAREN)
 	}
 
 	// Handle FINAL (after alias)
@@ -2558,6 +2611,12 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 	// Parse table options in flexible order (PARTITION BY, ORDER BY, PRIMARY KEY, etc.)
 	p.parseTableOptions(create)
 
+	// EMPTY AS SELECT creates the table without inserting the query's rows
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "EMPTY") && p.peekIs(token.AS) {
+		create.Empty = true
+		p.nextToken()
+	}
+
 	// Parse AS SELECT or AS (subquery) or AS table_function() or AS database.table
 	if p.currentIs(token.AS) {
 		p.nextToken()
@@ -3028,6 +3087,13 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 				}
 			}
 		}
+	}
+
+	// COMMENT may also follow the SELECT
+	if p.currentIs(token.COMMENT) && p.peekIs(token.STRING) {
+		p.nextToken()
+		create.Comment = p.current.Value
+		p.nextToken()
 	}
 }
 
@@ -4489,47 +4555,42 @@ func (p *Parser) parseColumnDeclaration() *ast.ColumnDeclaration {
 		p.nextToken()
 	}
 
-	// Parse CODEC
-	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "CODEC" {
-		p.nextToken()
-		col.Codec = p.parseCodecExpr()
-	}
-
-	// Parse TTL
-	if p.currentIs(token.TTL) {
-		p.nextToken()
-		col.TTL = p.parseExpression(LOWEST)
-	}
-
-	// Parse PRIMARY KEY (column constraint)
-	if p.currentIs(token.PRIMARY) {
-		p.nextToken()
-		if p.currentIs(token.KEY) {
-			col.PrimaryKey = true
+	// The remaining modifiers can appear in any order, each at most once.
+	for {
+		switch {
+		case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "CODEC") && col.Codec == nil:
 			p.nextToken()
-		}
-	}
-
-	// Parse COMMENT
-	if p.currentIs(token.COMMENT) {
-		p.nextToken()
-		if p.currentIs(token.STRING) {
+			col.Codec = p.parseCodecExpr()
+		case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "STATISTICS") && col.Statistics == nil:
+			p.nextToken()
+			col.Statistics = p.parseStatisticsExpr()
+		case p.currentIs(token.TTL) && col.TTL == nil:
+			p.nextToken()
+			col.TTL = p.parseExpression(LOWEST)
+		case p.currentIs(token.COLLATE):
+			p.nextToken()
+			if p.currentIs(token.IDENT) || p.currentIs(token.STRING) {
+				p.nextToken()
+			}
+		case p.currentIs(token.PRIMARY) && p.peekIs(token.KEY) && !col.PrimaryKey:
+			p.nextToken()
+			p.nextToken()
+			col.PrimaryKey = true
+		case p.currentIs(token.COMMENT) && p.peekIs(token.STRING) && col.Comment == "":
+			p.nextToken()
 			col.Comment = p.current.Value
 			p.nextToken()
+		case p.currentIs(token.SETTINGS) && p.peekIs(token.LPAREN) && col.Settings == nil:
+			// Column-level SETTINGS (key = value, ...). SETTINGS without a
+			// parenthesis belongs to the enclosing query.
+			p.nextToken() // skip SETTINGS
+			p.nextToken() // skip (
+			col.Settings = p.parseSettingsList()
+			p.expect(token.RPAREN)
+		default:
+			return col
 		}
 	}
-
-	// Parse column-level SETTINGS (key = value, ...)
-	// Only parse if SETTINGS is followed by LPAREN (column-level settings use parentheses)
-	// If no LPAREN, leave SETTINGS for the parent (ALTER/CREATE) to handle
-	if p.currentIs(token.SETTINGS) && p.peek.Token == token.LPAREN {
-		p.nextToken() // skip SETTINGS
-		p.nextToken() // skip (
-		col.Settings = p.parseSettingsList()
-		p.expect(token.RPAREN)
-	}
-
-	return col
 }
 
 func (p *Parser) parseDataType() *ast.DataType {
@@ -4897,6 +4958,11 @@ func (p *Parser) parseStatisticsExpr() []*ast.FunctionCall {
 			}
 
 			stats = append(stats, fn)
+		} else if p.current.Token.IsKeyword() && p.peekIs(token.LPAREN) {
+			// Keyword functions such as trim(BOTH ... FROM ...)
+			if fn, ok := p.parseExpression(LOWEST).(*ast.FunctionCall); ok {
+				stats = append(stats, fn)
+			}
 		}
 
 		if p.currentIs(token.COMMA) {
@@ -5678,14 +5744,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 					cmd.Index = p.current.Value
 					p.nextToken()
 				}
-				// Parse IN PARTITION clause
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			} else if p.currentIs(token.COLUMN) {
 				cmd.Type = ast.AlterClearColumn
 				p.nextToken()
@@ -5693,14 +5752,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 					cmd.ColumnName = p.current.Value
 					p.nextToken()
 				}
-				// Parse IN PARTITION
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "PROJECTION" {
 				cmd.Type = ast.AlterClearProjection
 				p.nextToken()
@@ -5718,6 +5770,12 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 				}
 				cmd.StatisticsColumns = p.parseStatisticsColumnList()
 			}
+		} else if upper == "REWRITE" && p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "PARTS") {
+			// REWRITE PARTS [IN PARTITION expr]
+			p.nextToken() // skip REWRITE
+			p.nextToken() // skip PARTS
+			cmd.Type = ast.AlterRewriteParts
+			p.parseAlterInPartition(cmd)
 		} else if upper == "MATERIALIZE" {
 			p.nextToken()
 			if p.currentIs(token.INDEX) {
@@ -5727,19 +5785,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 					cmd.Index = p.current.Value
 					p.nextToken()
 				}
-				// Parse IN PARTITION ID clause
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						// Check for PARTITION ID 'value' syntax
-						if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ID" {
-							p.nextToken()
-							cmd.PartitionIsID = true
-						}
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			} else if p.currentIs(token.COLUMN) {
 				cmd.Type = ast.AlterMaterializeColumn
 				p.nextToken()
@@ -5747,19 +5793,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 					cmd.ColumnName = p.current.Value
 					p.nextToken()
 				}
-				// Parse IN PARTITION clause
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						// Check for PARTITION ID 'value' syntax
-						if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ID" {
-							p.nextToken()
-							cmd.PartitionIsID = true
-						}
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "PROJECTION" {
 				cmd.Type = ast.AlterMaterializeProjection
 				p.nextToken()
@@ -6137,30 +6171,13 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 		if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "PATCHES" {
 			p.nextToken() // skip PATCHES
 			cmd.Type = ast.AlterApplyPatches
-			if p.currentIs(token.IN) {
-				p.nextToken() // skip IN
-				if p.currentIs(token.PARTITION) {
-					p.nextToken() // skip PARTITION
-					cmd.Partition = p.parseExpression(LOWEST)
-				}
-			}
+			p.parseAlterInPartition(cmd)
 		} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "DELETED" {
 			p.nextToken() // skip DELETED
 			if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "MASK" {
 				p.nextToken() // skip MASK
 				cmd.Type = ast.AlterApplyDeletedMask
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						// Check for PARTITION ID 'value' syntax
-						if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ID" {
-							p.nextToken()
-							cmd.PartitionIsID = true
-						}
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			}
 		}
 	case token.DELETE:
@@ -7090,8 +7107,10 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	}
 
 	// Parse optional table name for commands like SYNC REPLICA table
-	// Table names can be keywords like "system" or dotted like "system.one"
-	if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
+	// Table names can be keywords like "system" or dotted like "system.one".
+	// Dictionary names can also be string literals: RELOAD DICTIONARY 'name'.
+	if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() ||
+		(p.currentIs(token.STRING) && strings.HasSuffix(strings.ToUpper(sys.Command), "RELOAD DICTIONARY")) {
 		tableName := p.current.Value
 		p.nextToken()
 		if p.currentIs(token.DOT) {
@@ -8644,4 +8663,36 @@ func (p *Parser) skipTTLModifiers() {
 		}
 		break
 	}
+}
+
+// parseAlterInPartition parses an optional IN PARTITION [ID] expr clause of an
+// ALTER command.
+func (p *Parser) parseAlterInPartition(cmd *ast.AlterCommand) {
+	if !p.currentIs(token.IN) || !p.peekIs(token.PARTITION) {
+		return
+	}
+	p.nextToken() // skip IN
+	p.nextToken() // skip PARTITION
+	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ID" {
+		p.nextToken()
+		cmd.PartitionIsID = true
+	}
+	cmd.Partition = p.parseExpression(LOWEST)
+}
+
+// identifierNames returns the names of exprs if every one is a plain,
+// unaliased single-part identifier.
+func identifierNames(exprs []ast.Expression) ([]string, bool) {
+	if len(exprs) == 0 {
+		return nil, false
+	}
+	names := make([]string, 0, len(exprs))
+	for _, e := range exprs {
+		ident, ok := e.(*ast.Identifier)
+		if !ok || len(ident.Parts) != 1 || ident.Alias != "" {
+			return nil, false
+		}
+		names = append(names, ident.Parts[0])
+	}
+	return names, true
 }

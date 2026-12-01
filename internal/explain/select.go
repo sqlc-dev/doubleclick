@@ -376,6 +376,8 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 	if n.From != nil || n.ArrayJoin != nil {
 		TablesWithArrayJoin(sb, n.From, n.ArrayJoin, depth+1)
 	}
+	// CTE column aliases (WITH t (a, b) AS ...)
+	explainIdentifierList(sb, cteAliases(n), indent+" ")
 	// PREWHERE
 	if n.PreWhere != nil {
 		Node(sb, n.PreWhere, depth+1)
@@ -799,6 +801,9 @@ func countSelectQueryChildren(n *ast.SelectQuery) int {
 	if n.From != nil || n.ArrayJoin != nil {
 		count++
 	}
+	if len(cteAliases(n)) > 0 {
+		count++
+	}
 	if n.PreWhere != nil {
 		count++
 	}
@@ -861,4 +866,16 @@ func explainWindowListElement(sb *strings.Builder, w *ast.WindowDefinition, inde
 	}
 	fmt.Fprintf(sb, "%sWindowListElement (children 1)\n", indent)
 	explainWindowSpec(sb, w.Spec, indent+" ", depth+1)
+}
+
+// cteAliases returns the column alias list of the last WITH element that has
+// one. ClickHouse keeps only that list on the SELECT query.
+func cteAliases(n *ast.SelectQuery) []string {
+	var aliases []string
+	for _, w := range n.With {
+		if we, ok := w.(*ast.WithElement); ok && len(we.ColumnAliases) > 0 {
+			aliases = we.ColumnAliases
+		}
+	}
+	return aliases
 }
