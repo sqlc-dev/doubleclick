@@ -2860,10 +2860,76 @@ func (p *Parser) parseTableOptions(create *ast.CreateQuery) {
 			if len(create.Settings) == 0 {
 				create.SettingsBeforeComment = false
 			}
+		case create.Engine != nil && strings.EqualFold(create.Engine.Name, "TimeSeries") && p.isTimeSeriesTargetStart():
+			create.TimeSeriesTargets = append(create.TimeSeriesTargets, p.parseTimeSeriesTarget())
 		default:
 			return
 		}
 	}
+}
+
+func (p *Parser) isTimeSeriesTargetStart() bool {
+	if !p.currentIs(token.IDENT) {
+		return false
+	}
+	switch strings.ToUpper(p.current.Value) {
+	case "DATA", "TAGS", "METRICS", "SAMPLES":
+		return true
+	case "RECENT":
+		return p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "SAMPLES")
+	}
+	return false
+}
+
+// parseTimeSeriesTarget parses {DATA|TAGS|METRICS|[RECENT] SAMPLES}
+// followed by a table name, INNER UUID 'x', INNER ENGINE ... or INNER COLUMNS (...).
+func (p *Parser) parseTimeSeriesTarget() *ast.TimeSeriesTarget {
+	t := &ast.TimeSeriesTarget{Kind: strings.ToUpper(p.current.Value)}
+	if t.Kind == "RECENT" {
+		p.nextToken()
+		t.Kind = "RECENT SAMPLES"
+	}
+	p.nextToken()
+	if !p.currentIs(token.INNER) {
+		t.Table = p.parseIdentifierName()
+		if p.currentIs(token.DOT) {
+			p.nextToken()
+			t.Table += "." + p.parseIdentifierName()
+		}
+		return t
+	}
+	p.nextToken() // skip INNER
+	switch {
+	case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "UUID"):
+		p.nextToken()
+		if p.currentIs(token.STRING) {
+			p.nextToken()
+		}
+	case p.currentIs(token.ENGINE):
+		p.nextToken()
+		if p.currentIs(token.EQ) {
+			p.nextToken()
+		}
+		storage := &ast.CreateQuery{Position: p.current.Pos}
+		storage.Engine = p.parseEngineClause()
+		p.parseTableOptions(storage)
+		t.Storage = storage
+	case p.currentIs(token.COLUMNS):
+		p.nextToken()
+		if p.expect(token.LPAREN) {
+			for !p.currentIs(token.RPAREN) && !p.currentIs(token.EOF) {
+				if col := p.parseColumnDeclaration(); col != nil {
+					t.Columns = append(t.Columns, col)
+				}
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			p.expect(token.RPAREN)
+		}
+	}
+	return t
 }
 
 func (p *Parser) parseCreateDatabase(create *ast.CreateQuery) {

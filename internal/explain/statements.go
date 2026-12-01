@@ -251,6 +251,9 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	if n.SQLSecurity && n.AsSelect != nil {
 		children++ // View SQL Security
 	}
+	if len(n.TimeSeriesTargets) > 0 {
+		children++ // ViewTargets
+	}
 	// For materialized views with TO clause but no storage, count ViewTargets as a child
 	if n.Materialized && n.To != "" && !hasStorageChild {
 		children++ // ViewTargets
@@ -546,6 +549,9 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		// For materialized views with TO clause but no storage definition,
 		// output just ViewTargets without children
 		fmt.Fprintf(sb, "%s ViewTargets\n", indent)
+	}
+	if len(n.TimeSeriesTargets) > 0 {
+		explainTimeSeriesTargets(sb, n.TimeSeriesTargets, indent+" ", depth+1)
 	}
 	// For window views, output AsSelect before ViewTargets
 	if n.WindowView && n.AsSelect != nil {
@@ -2887,5 +2893,40 @@ func explainCreateWasmFunction(sb *strings.Builder, n *ast.CreateQuery, indent s
 	}
 	if w.Abi != "" {
 		fmt.Fprintf(sb, "%s Identifier %s\n", indent, w.Abi)
+	}
+}
+
+// explainTimeSeriesTargets prints the ViewTargets of a TimeSeries table: only
+// inner engines (as a Storage definition) and inner columns have children.
+func explainTimeSeriesTargets(sb *strings.Builder, targets []*ast.TimeSeriesTarget, indent string, depth int) {
+	children := 0
+	for _, t := range targets {
+		if t.Storage != nil || len(t.Columns) > 0 {
+			children++
+		}
+	}
+	if children == 0 {
+		fmt.Fprintf(sb, "%sViewTargets\n", indent)
+		return
+	}
+	fmt.Fprintf(sb, "%sViewTargets (children %d)\n", indent, children)
+	for _, t := range targets {
+		if t.Storage != nil {
+			// Render the inner engine as a table and keep only its Storage definition
+			var tmp strings.Builder
+			t.Storage.Table = "x"
+			Node(&tmp, t.Storage, depth)
+			lines := strings.Split(strings.TrimRight(tmp.String(), "\n"), "\n")
+			for _, line := range lines[2:] {
+				sb.WriteString(line)
+				sb.WriteString("\n")
+			}
+		} else if len(t.Columns) > 0 {
+			fmt.Fprintf(sb, "%s Columns definition (children 1)\n", indent)
+			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(t.Columns))
+			for _, col := range t.Columns {
+				Column(sb, col, depth+3)
+			}
+		}
 	}
 }
