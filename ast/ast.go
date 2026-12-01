@@ -1606,6 +1606,8 @@ type WithElement struct {
 	Name       string         `json:"name"`
 	Query      Expression     `json:"query"`       // Subquery or Expression
 	ScalarWith bool           `json:"scalar_with"` // True for "(expr) AS name" syntax, false for "name AS (SELECT ...)"
+	// Materialized is true for "name AS MATERIALIZED (SELECT ...)".
+	Materialized bool `json:"materialized,omitempty"`
 }
 
 func (w *WithElement) Pos() token.Position { return w.Position }

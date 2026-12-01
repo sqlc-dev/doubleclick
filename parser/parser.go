@@ -1427,6 +1427,12 @@ func (p *Parser) parseWithClause() []ast.Expression {
 			p.nextToken() // skip identifier
 			p.nextToken() // skip AS
 
+			// name AS MATERIALIZED (SELECT ...)
+			if p.currentIs(token.MATERIALIZED) && p.peekIs(token.LPAREN) {
+				elem.Materialized = true
+				p.nextToken()
+			}
+
 			if p.currentIs(token.LPAREN) {
 				// Could be CTE: name AS (subquery) OR could be name AS (expr)
 				p.nextToken()

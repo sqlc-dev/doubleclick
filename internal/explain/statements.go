@@ -951,7 +951,7 @@ func explainExplainQuery(sb *strings.Builder, n *ast.ExplainQuery, indent string
 	var format *ast.Identifier
 	var hasSettingsAfterFormat bool
 	var savedSettings []*ast.SettingExpr
-	if swu, ok := n.Statement.(*ast.SelectWithUnionQuery); ok {
+	if swu, ok := n.Statement.(*ast.SelectWithUnionQuery); ok && swu != nil {
 		// Check for union-level settings after format
 		if swu.SettingsAfterFormat && len(swu.Settings) > 0 {
 			hasSettingsAfterFormat = true
