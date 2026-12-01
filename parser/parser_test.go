@@ -18,6 +18,11 @@ import (
 // Use with: go test ./parser -check-explain -v
 var checkExplain = flag.Bool("check-explain", false, "Run skipped explain_todo tests to see which ones now pass")
 
+// markTodo adds failing statements to explain_todo instead of failing the test.
+// Use it after importing new tests or regenerating explain files for a new
+// ClickHouse version: go test ./parser/... -mark-todo
+var markTodo = flag.Bool("mark-todo", false, "Add failing statements to explain_todo in metadata.json instead of failing")
+
 // testMetadata holds optional metadata for a test case
 type testMetadata struct {
 	ExplainTodo map[string]bool `json:"explain_todo,omitempty"` // map of stmtN -> true to skip specific statements
@@ -188,6 +193,28 @@ func TestParser(t *testing.T) {
 				stmtIndex := i + 1
 				t.Run(fmt.Sprintf("stmt%d", stmtIndex), func(t *testing.T) {
 					stmt := stmtInfo.stmt
+					stmtKey := fmt.Sprintf("stmt%d", stmtIndex)
+
+					// fail reports a failure, or with -mark-todo records the
+					// statement in explain_todo and skips it.
+					fail := func(format string, args ...any) {
+						t.Helper()
+						if !*markTodo {
+							t.Fatalf(format, args...)
+						}
+						if metadata.ExplainTodo == nil {
+							metadata.ExplainTodo = map[string]bool{}
+						}
+						metadata.ExplainTodo[stmtKey] = true
+						updatedBytes, err := json.MarshalIndent(metadata, "", "  ")
+						if err != nil {
+							t.Fatalf("Failed to marshal updated metadata: %v", err)
+						}
+						if err := os.WriteFile(metadataPath, append(updatedBytes, '\n'), 0644); err != nil {
+							t.Fatalf("Failed to write updated metadata.json: %v", err)
+						}
+						t.Skipf("Marked explain_todo[%s]: %s", stmtKey, fmt.Sprintf(format, args...))
+					}
 
 					// Determine explain file path: explain.txt for first, explain_N.txt for N >= 2
 					var explainPath string
@@ -198,7 +225,6 @@ func TestParser(t *testing.T) {
 					}
 
 					// Skip statements marked in explain_todo (unless -check-explain is set)
-					stmtKey := fmt.Sprintf("stmt%d", stmtIndex)
 					isExplainTodo := metadata.ExplainTodo[stmtKey]
 					if isExplainTodo && !*checkExplain {
 						t.Skipf("TODO: explain_todo[%s] is true", stmtKey)
@@ -252,7 +278,7 @@ func TestParser(t *testing.T) {
 							t.Skipf("Expected parse error (intentionally invalid SQL)")
 							return
 						}
-						t.Fatalf("Parse error: %v", parseErr)
+						fail("Parse error: %v", parseErr)
 					}
 
 					// If parse_error is true but we parsed successfully, skip (our parser is more permissive)
@@ -264,7 +290,7 @@ func TestParser(t *testing.T) {
 					// Verify we can serialize to JSON
 					_, jsonErr := json.Marshal(stmts[0])
 					if jsonErr != nil {
-						t.Fatalf("JSON marshal error: %v\nQuery: %s", jsonErr, stmt)
+						fail("JSON marshal error: %v\nQuery: %s", jsonErr, stmt)
 					}
 
 					// Check explain output if explain file exists
@@ -313,7 +339,7 @@ func TestParser(t *testing.T) {
 							if isExplainTodo && *checkExplain {
 								t.Logf("EXPLAIN STILL FAILING:\nExpected:\n%s\n\nGot:\n%s", expected, actual)
 							} else {
-								t.Errorf("Explain output mismatch\nQuery: %s\nExpected:\n%s\n\nGot:\n%s", stmt, expected, actual)
+								fail("Explain output mismatch\nQuery: %s\nExpected:\n%s\n\nGot:\n%s", stmt, expected, actual)
 							}
 						} else if isExplainTodo && *checkExplain {
 							// Test passes now - remove from explain_todo
