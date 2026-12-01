@@ -287,11 +287,29 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 			fmt.Fprintf(sb, "%sDROP ROW POLICY query\n", indent)
 		}
 	case *ast.ShowAccessEntitiesQuery:
+		children := 0
+		if n.OutFile != "" {
+			children++
+		}
 		if n.Format != "" {
-			fmt.Fprintf(sb, "%sSHOW %s query (children 1)\n", indent, n.Keyword)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+			children++
+		}
+		if n.HasSettings {
+			children++
+		}
+		if children > 0 {
+			fmt.Fprintf(sb, "%sSHOW %s query (children %d)\n", indent, n.Keyword, children)
 		} else {
 			fmt.Fprintf(sb, "%sSHOW %s query\n", indent, n.Keyword)
+		}
+		if n.OutFile != "" {
+			fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.OutFile))
+		}
+		if n.Format != "" {
+			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+		}
+		if n.HasSettings {
+			fmt.Fprintf(sb, "%s Set\n", indent)
 		}
 	case *ast.ShowCreateRowPolicyQuery:
 		if n.Masking {
@@ -303,12 +321,15 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 			}
 			break
 		}
-		// ClickHouse uses "ROW POLICIES" (plural) when FORMAT is present
+		kw := "ROW POLICY"
+		if n.Plural {
+			kw = "ROW POLICIES"
+		}
 		if n.Format != "" {
-			fmt.Fprintf(sb, "%sSHOW CREATE ROW POLICIES query (children 1)\n", indent)
+			fmt.Fprintf(sb, "%sSHOW CREATE %s query (children 1)\n", indent, kw)
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
 		} else {
-			fmt.Fprintf(sb, "%sSHOW CREATE ROW POLICY query\n", indent)
+			fmt.Fprintf(sb, "%sSHOW CREATE %s query\n", indent, kw)
 		}
 	case *ast.CreateRoleQuery:
 		fmt.Fprintf(sb, "%sCreateRoleQuery\n", indent)

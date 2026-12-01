@@ -4151,10 +4151,15 @@ func (p *Parser) parseShowCreateRowPolicy(pos token.Position) *ast.ShowCreateRow
 		p.nextToken()
 	}
 
-	// Skip tokens until FORMAT or end of statement
+	// A name without ON is a short name, which matches a set of policies
+	hasOn := false
 	for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) && !p.currentIs(token.FORMAT) {
+		if p.currentIs(token.ON) {
+			hasOn = true
+		}
 		p.nextToken()
 	}
+	query.Plural = !hasOn
 
 	// Parse FORMAT clause if present
 	if p.currentIs(token.FORMAT) {
@@ -4166,6 +4171,71 @@ func (p *Parser) parseShowCreateRowPolicy(pos token.Position) *ast.ShowCreateRow
 	}
 
 	return query
+}
+
+// showCreatePluralKeyword parses the plural entity keyword of SHOW CREATE
+// USERS, ROLES, QUOTAS, PROFILES or POLICIES.
+func (p *Parser) showCreatePluralKeyword() string {
+	if !p.currentIs(token.IDENT) && !p.currentIs(token.SETTINGS) {
+		return ""
+	}
+	upper := strings.ToUpper(p.current.Value)
+	next := ""
+	if p.peekIs(token.IDENT) {
+		next = strings.ToUpper(p.peek.Value)
+	}
+	switch {
+	case upper == "USERS" || upper == "ROLES" || upper == "QUOTAS":
+		p.nextToken()
+		return upper
+	case upper == "POLICIES":
+		p.nextToken()
+		return "ROW POLICIES"
+	case upper == "PROFILES":
+		p.nextToken()
+		return "SETTINGS PROFILES"
+	case (upper == "ROW" || upper == "MASKING") && next == "POLICIES",
+		upper == "SETTINGS" && next == "PROFILES":
+		p.nextToken()
+		p.nextToken()
+		if upper == "SETTINGS" {
+			return "SETTINGS PROFILES"
+		}
+		return upper + " POLICIES"
+	}
+	return ""
+}
+
+// parseAccessEntitiesTail skips the entity filters of SHOW USERS/ROLES/...
+// and parses INTO OUTFILE, FORMAT and SETTINGS.
+func (p *Parser) parseAccessEntitiesTail(query *ast.ShowAccessEntitiesQuery) {
+	for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) && !p.currentIs(token.FORMAT) &&
+		!p.currentIs(token.INTO) && !p.currentIs(token.SETTINGS) {
+		p.nextToken()
+	}
+	for {
+		switch {
+		case p.currentIs(token.INTO) && strings.EqualFold(p.peek.Value, "OUTFILE"):
+			p.nextToken()
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				query.OutFile = p.current.Value
+				p.nextToken()
+			}
+		case p.currentIs(token.FORMAT):
+			p.nextToken()
+			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
+				query.Format = p.current.Value
+				p.nextToken()
+			}
+		case p.currentIs(token.SETTINGS):
+			query.HasSettings = true
+			p.nextToken()
+			p.parseSettingsList()
+		default:
+			return
+		}
+	}
 }
 
 func (p *Parser) parseCreateRole(pos token.Position) *ast.CreateRoleQuery {
@@ -7341,17 +7411,7 @@ func (p *Parser) parseShow() ast.Statement {
 
 	if kw := p.showAccessEntitiesKeyword(); kw != "" {
 		query := &ast.ShowAccessEntitiesQuery{Position: pos, Keyword: kw}
-		// Skip ON table filters until FORMAT or end of statement
-		for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) && !p.currentIs(token.FORMAT) {
-			p.nextToken()
-		}
-		if p.currentIs(token.FORMAT) {
-			p.nextToken()
-			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
-				query.Format = p.current.Value
-				p.nextToken()
-			}
-		}
+		p.parseAccessEntitiesTail(query)
 		return query
 	}
 
@@ -7389,6 +7449,11 @@ func (p *Parser) parseShow() ast.Statement {
 		p.nextToken()
 	case token.CREATE:
 		p.nextToken()
+		if kw := p.showCreatePluralKeyword(); kw != "" {
+			query := &ast.ShowAccessEntitiesQuery{Position: pos, Keyword: "CREATE " + kw}
+			p.parseAccessEntitiesTail(query)
+			return query
+		}
 		if p.currentIs(token.DATABASE) {
 			show.ShowType = ast.ShowCreateDB
 			p.nextToken()

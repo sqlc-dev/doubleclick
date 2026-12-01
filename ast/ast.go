@@ -1278,6 +1278,7 @@ type ShowCreateRowPolicyQuery struct {
 	Position token.Position `json:"-"`
 	Format   string         `json:"format,omitempty"`
 	Masking  bool           `json:"masking,omitempty"` // MASKING POLICY
+	Plural   bool           `json:"plural,omitempty"`  // names a set of policies
 }
 
 func (s *ShowCreateRowPolicyQuery) Pos() token.Position { return s.Position }
@@ -1918,8 +1919,10 @@ func (e *ExecuteAsQuery) statementNode()      {}
 // ShowAccessEntitiesQuery represents SHOW USERS, SHOW ROLES, SHOW [ROW] POLICIES, etc.
 type ShowAccessEntitiesQuery struct {
 	Position token.Position `json:"-"`
-	Keyword  string         `json:"keyword"` // e.g. "USERS", "ROW POLICIES"
-	Format   string         `json:"format,omitempty"`
+	Keyword     string         `json:"keyword"` // e.g. "USERS", "ROW POLICIES"
+	Format      string         `json:"format,omitempty"`
+	OutFile     string         `json:"out_file,omitempty"`
+	HasSettings bool           `json:"has_settings,omitempty"`
 }
 
 func (s *ShowAccessEntitiesQuery) Pos() token.Position { return s.Position }
