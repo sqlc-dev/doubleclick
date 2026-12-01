@@ -100,7 +100,35 @@ func (p *Parser) precedenceForCurrent() int {
 			return COMPARE
 		}
 	}
+	// x AT TIME ZONE tz / x AT LOCAL binds tighter than arithmetic
+	if p.isAtTimeZone() {
+		return UNARY
+	}
 	return p.precedence(p.current.Token)
+}
+
+func (p *Parser) isAtTimeZone() bool {
+	return p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "AT") &&
+		(p.peekIs(token.LOCAL) || (p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "TIME")))
+}
+
+// parseAtTimeZone turns x AT TIME ZONE tz into toTimeZone(x, tz) and
+// x AT LOCAL into toTimeZone(x, timeZone()).
+func (p *Parser) parseAtTimeZone(left ast.Expression) ast.Expression {
+	pos := p.current.Pos
+	p.nextToken() // skip AT
+	var tz ast.Expression
+	if p.currentIs(token.LOCAL) {
+		p.nextToken()
+		tz = &ast.FunctionCall{Position: pos, Name: "timeZone"}
+	} else {
+		p.nextToken() // skip TIME
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "ZONE") {
+			p.nextToken()
+		}
+		tz = p.parseExpression(UNARY)
+	}
+	return &ast.FunctionCall{Position: pos, Name: "toTimeZone", Arguments: []ast.Expression{left, tz}}
 }
 
 func (p *Parser) parseExpressionList() []ast.Expression {
@@ -275,7 +303,7 @@ func (p *Parser) parseFunctionArgumentList() []ast.Expression {
 
 	// Stop at RPAREN/EOF, but only stop at SETTINGS if it's a clause keyword (not followed by [ for array access)
 	// Settings['key'] is the Settings map column, not a SETTINGS clause
-	if p.currentIs(token.RPAREN) || p.currentIs(token.EOF) || (p.currentIs(token.SETTINGS) && !p.peekIs(token.LBRACKET)) {
+	if p.currentIs(token.RPAREN) || p.currentIs(token.EOF) || (p.isSettingsClauseInArgs()) {
 		return exprs
 	}
 
@@ -289,7 +317,7 @@ func (p *Parser) parseFunctionArgumentList() []ast.Expression {
 	for p.currentIs(token.COMMA) {
 		p.nextToken()
 		// Stop if we hit SETTINGS clause (but not Settings['key'] map access)
-		if p.currentIs(token.SETTINGS) && !p.peekIs(token.LBRACKET) {
+		if p.isSettingsClauseInArgs() {
 			break
 		}
 		expr := p.parseExpression(LOWEST)
@@ -455,6 +483,14 @@ func (p *Parser) parseExpression(precedence int) ast.Expression {
 func (p *Parser) parsePrefixExpression() ast.Expression {
 	switch p.current.Token {
 	case token.IDENT:
+		if p.peekIs(token.LPAREN) {
+			switch strings.ToLower(p.current.Value) {
+			case "overlay":
+				return p.parseOverlay("overlay")
+			case "overlayutf8":
+				return p.parseOverlay("overlayUTF8")
+			}
+		}
 		return p.parseIdentifierOrFunction()
 	case token.NUMBER:
 		return p.parseNumber()
@@ -539,6 +575,9 @@ func (p *Parser) parsePrefixExpression() ast.Expression {
 }
 
 func (p *Parser) parseInfixExpression(left ast.Expression) ast.Expression {
+	if p.isAtTimeZone() {
+		return p.parseAtTimeZone(left)
+	}
 	switch p.current.Token {
 	case token.PLUS, token.MINUS, token.ASTERISK, token.SLASH, token.PERCENT,
 		token.EQ, token.NEQ, token.LT, token.GT, token.LTE, token.GTE,
@@ -801,13 +840,13 @@ func (p *Parser) parseFunctionCall(name string, pos token.Position) *ast.Functio
 	if strings.ToLower(name) == "view" && (p.isQueryStart()) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
-	} else if !p.currentIs(token.RPAREN) && !(p.currentIs(token.SETTINGS) && !p.peekIs(token.LBRACKET)) {
+	} else if !p.currentIs(token.RPAREN) && !(p.isSettingsClauseInArgs()) {
 		// Parse arguments, but allow Settings['key'] map access (SETTINGS followed by [)
 		fn.Arguments = p.parseFunctionArgumentList()
 	}
 
 	// Handle SETTINGS inside function call (table functions), but not Settings['key'] map access
-	if p.currentIs(token.SETTINGS) && !p.peekIs(token.LBRACKET) {
+	if p.isSettingsClauseInArgs() {
 		p.nextToken()
 		fn.Settings = p.parseSettingsList()
 	}
@@ -1837,6 +1876,52 @@ func (p *Parser) parsePositionalParameter() ast.Expression {
 	}
 	p.nextToken()
 	return param
+}
+
+// isSettingsClauseInArgs reports whether SETTINGS inside a function's argument
+// list starts a settings clause (SETTINGS a = 1) rather than naming the
+// Settings column (Settings['x'], has(Settings, 'x')).
+func (p *Parser) isSettingsClauseInArgs() bool {
+	if !p.currentIs(token.SETTINGS) {
+		return false
+	}
+	return !p.peekIs(token.LBRACKET) && !p.peekIs(token.COMMA) && !p.peekIs(token.RPAREN) && !p.peekIs(token.DOT)
+}
+
+// parseOverlay parses OVERLAY(s PLACING r FROM pos [FOR len]) as well as the
+// plain overlay(s, r, pos[, len]) call.
+func (p *Parser) parseOverlay(name string) ast.Expression {
+	pos := p.current.Pos
+	p.nextToken() // skip name
+	p.nextToken() // skip (
+	fn := &ast.FunctionCall{Position: pos, Name: name}
+	if p.currentIs(token.RPAREN) {
+		p.nextToken()
+		return fn
+	}
+	first := p.parseExpression(ALIAS_PREC)
+	fn.Arguments = append(fn.Arguments, first)
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "PLACING") {
+		fn.SQLStandard = true
+		p.nextToken()
+		fn.Arguments = append(fn.Arguments, p.parseExpression(ALIAS_PREC))
+		if p.currentIs(token.FROM) {
+			p.nextToken()
+			fn.Arguments = append(fn.Arguments, p.parseExpression(ALIAS_PREC))
+		}
+		if p.currentIs(token.FOR) {
+			p.nextToken()
+			fn.Arguments = append(fn.Arguments, p.parseExpression(ALIAS_PREC))
+		}
+	} else {
+		fn.Arguments[0] = p.parseImplicitAlias(p.parseExpressionFrom(first, LOWEST))
+		for p.currentIs(token.COMMA) {
+			p.nextToken()
+			fn.Arguments = append(fn.Arguments, p.parseImplicitAlias(p.parseExpression(LOWEST)))
+		}
+	}
+	p.expect(token.RPAREN)
+	return fn
 }
 
 func (p *Parser) parseSubstring() ast.Expression {

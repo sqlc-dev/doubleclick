@@ -279,17 +279,19 @@ type CreateQuery struct {
 	Table                     string                            `json:"table,omitempty"`
 	View                      string                            `json:"view,omitempty"`
 	Materialized              bool                              `json:"materialized,omitempty"`
-	WindowView                bool                              `json:"window_view,omitempty"`      // WINDOW VIEW type
-	InnerEngine               *EngineClause                     `json:"inner_engine,omitempty"`     // INNER ENGINE for window views
-	ToDatabase                string                            `json:"to_database,omitempty"`      // Target database for materialized views
-	To                        string                            `json:"to,omitempty"`               // Target table for materialized views
-	Populate                  bool                              `json:"populate,omitempty"`         // POPULATE for materialized views
-	HasRefresh                bool                              `json:"has_refresh,omitempty"`      // Has REFRESH clause
-	RefreshType               string                            `json:"refresh_type,omitempty"`     // AFTER or EVERY
-	RefreshInterval           Expression                        `json:"refresh_interval,omitempty"` // Interval value
-	RefreshUnit               string                            `json:"refresh_unit,omitempty"`     // SECOND, MINUTE, etc.
-	RefreshAppend             bool                              `json:"refresh_append,omitempty"`   // APPEND TO was specified
-	Empty                     bool                              `json:"empty,omitempty"`            // EMPTY keyword was specified
+	WindowView                bool                              `json:"window_view,omitempty"`         // WINDOW VIEW type
+	InnerEngine               *EngineClause                     `json:"inner_engine,omitempty"`        // INNER ENGINE for window views
+	ToDatabase                string                            `json:"to_database,omitempty"`         // Target database for materialized views
+	To                        string                            `json:"to,omitempty"`                  // Target table for materialized views
+	Populate                  bool                              `json:"populate,omitempty"`            // POPULATE for materialized views
+	HasRefresh                bool                              `json:"has_refresh,omitempty"`         // Has REFRESH clause
+	TimeSeriesTargets         []*TimeSeriesTarget               `json:"time_series_targets,omitempty"` // TimeSeries DATA/TAGS/METRICS/SAMPLES targets
+	SQLSecurity               bool                              `json:"sql_security,omitempty"`        // Has DEFINER = ... / SQL SECURITY ...
+	RefreshType               string                            `json:"refresh_type,omitempty"`        // AFTER or EVERY
+	RefreshInterval           Expression                        `json:"refresh_interval,omitempty"`    // Interval value
+	RefreshUnit               string                            `json:"refresh_unit,omitempty"`        // SECOND, MINUTE, etc.
+	RefreshAppend             bool                              `json:"refresh_append,omitempty"`      // APPEND TO was specified
+	Empty                     bool                              `json:"empty,omitempty"`               // EMPTY keyword was specified
 	Columns                   []*ColumnDeclaration              `json:"columns,omitempty"`
 	Indexes                   []*IndexDefinition                `json:"indexes,omitempty"`
 	Projections               []*Projection                     `json:"projections,omitempty"`
@@ -319,6 +321,8 @@ type CreateQuery struct {
 	AlterUser                 bool                              `json:"alter_user,omitempty"`
 	HasAuthenticationData     bool                              `json:"has_authentication_data,omitempty"`
 	AuthenticationValues      []string                          `json:"authentication_values,omitempty"` // Password/hash values from IDENTIFIED BY
+	AuthValidUntil            map[int]string                    `json:"auth_valid_until,omitempty"`      // VALID UNTIL per AuthenticationValues index
+	UserValidUntil            string                            `json:"user_valid_until,omitempty"`      // VALID UNTIL not attached to an auth method
 	SSHKeyCount               int                               `json:"ssh_key_count,omitempty"`         // Number of SSH keys for ssh_key auth
 	CreateDictionary          bool                              `json:"create_dictionary,omitempty"`
 	DictionaryAttrs           []*DictionaryAttributeDeclaration `json:"dictionary_attrs,omitempty"`
@@ -729,6 +733,7 @@ const (
 	AlterMaterializeStatistics AlterCommandType = "MATERIALIZE_STATISTICS"
 	AlterModifyComment         AlterCommandType = "MODIFY_COMMENT"
 	AlterModifyOrderBy         AlterCommandType = "MODIFY_ORDER_BY"
+	AlterModifySQLSecurity     AlterCommandType = "MODIFY_SQL_SECURITY"
 	AlterModifySampleBy        AlterCommandType = "MODIFY_SAMPLE_BY"
 	AlterModifyQuery           AlterCommandType = "MODIFY_QUERY"
 	AlterRemoveSampleBy        AlterCommandType = "REMOVE_SAMPLE_BY"
@@ -932,6 +937,7 @@ const (
 	ExplainPlan               ExplainType = "PLAN"
 	ExplainPipeline           ExplainType = "PIPELINE"
 	ExplainEstimate           ExplainType = "ESTIMATE"
+	ExplainAnalyze            ExplainType = "ANALYZE"
 	ExplainQueryTree          ExplainType = "QUERY TREE"
 	ExplainCurrentTransaction ExplainType = "CURRENT TRANSACTION"
 )
@@ -1310,6 +1316,36 @@ type CreateWorkloadQuery struct {
 func (c *CreateWorkloadQuery) Pos() token.Position { return c.Position }
 func (c *CreateWorkloadQuery) End() token.Position { return c.Position }
 func (c *CreateWorkloadQuery) statementNode()      {}
+
+// TimeSeriesTarget is one DATA/TAGS/METRICS/SAMPLES target of a TimeSeries table.
+// Only inner engines and inner columns show up in EXPLAIN AST.
+type TimeSeriesTarget struct {
+	Kind    string               `json:"kind"`
+	Table   string               `json:"table,omitempty"`
+	Storage *CreateQuery         `json:"storage,omitempty"` // holds INNER ENGINE and its options
+	Columns []*ColumnDeclaration `json:"columns,omitempty"` // INNER COLUMNS
+}
+
+// CreateHandlerQuery represents CREATE HANDLER name ... AS query.
+type CreateHandlerQuery struct {
+	Position token.Position `json:"-"`
+	Name     string         `json:"name"`
+	Query    Statement      `json:"query,omitempty"`
+}
+
+func (c *CreateHandlerQuery) Pos() token.Position { return c.Position }
+func (c *CreateHandlerQuery) End() token.Position { return c.Position }
+func (c *CreateHandlerQuery) statementNode()      {}
+
+// DropHandlerQuery represents DROP HANDLER [IF EXISTS] name.
+type DropHandlerQuery struct {
+	Position token.Position `json:"-"`
+	Name     string         `json:"name"`
+}
+
+func (d *DropHandlerQuery) Pos() token.Position { return d.Position }
+func (d *DropHandlerQuery) End() token.Position { return d.Position }
+func (d *DropHandlerQuery) statementNode()      {}
 
 // DropWorkloadQuery represents a DROP WORKLOAD statement.
 type DropWorkloadQuery struct {

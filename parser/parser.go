@@ -257,6 +257,23 @@ func (p *Parser) parseStatement() ast.Statement {
 		if p.peek.Token == token.IDENT && strings.ToUpper(p.peek.Value) == "RESOURCE" {
 			return p.parseDropResource()
 		}
+		// Check for DROP HANDLER
+		if p.peek.Token == token.IDENT && strings.EqualFold(p.peek.Value, "HANDLER") {
+			q := &ast.DropHandlerQuery{Position: p.current.Pos}
+			p.nextToken() // DROP
+			p.nextToken() // HANDLER
+			if p.currentIs(token.IF) && p.peekIs(token.EXISTS) {
+				p.nextToken()
+				p.nextToken()
+			}
+			q.Name = p.parseIdentifierName()
+			if p.currentIs(token.ON) && p.peekIs(token.CLUSTER) {
+				p.nextToken()
+				p.nextToken()
+				p.nextToken()
+			}
+			return q
+		}
 		// Check for DROP WORKLOAD
 		if p.peek.Token == token.IDENT && strings.ToUpper(p.peek.Value) == "WORKLOAD" {
 			return p.parseDropWorkload()
@@ -1739,6 +1756,30 @@ func (p *Parser) parseTableElementWithJoin() *ast.TablesInSelectQueryElement {
 	return elem
 }
 
+// parseStandardValues parses VALUES row, row, ... into
+// SELECT * FROM SQLStandardValues(row, row, ...).
+func (p *Parser) parseStandardValues() *ast.SelectWithUnionQuery {
+	pos := p.current.Pos
+	p.nextToken() // skip VALUES
+	var rows []ast.Expression
+	for {
+		rows = append(rows, p.parseExpression(LOWEST))
+		if !p.currentIs(token.COMMA) {
+			break
+		}
+		p.nextToken()
+	}
+	fn := &ast.FunctionCall{Position: pos, Name: "SQLStandardValues", Arguments: rows}
+	sel := &ast.SelectQuery{
+		Position: pos,
+		Columns:  []ast.Expression{&ast.Asterisk{Position: pos}},
+		From: &ast.TablesInSelectQuery{Position: pos, Tables: []*ast.TablesInSelectQueryElement{
+			{Position: pos, Table: &ast.TableExpression{Position: pos, Table: fn}},
+		}},
+	}
+	return &ast.SelectWithUnionQuery{Position: pos, Selects: []ast.Statement{sel}}
+}
+
 func (p *Parser) parseTableExpression() *ast.TableExpression {
 	expr := &ast.TableExpression{
 		Position: p.current.Pos,
@@ -1759,6 +1800,9 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 			// EXPLAIN as subquery in FROM clause
 			explain := p.parseExplain()
 			expr.Table = &ast.Subquery{Query: explain}
+		} else if p.currentIs(token.VALUES) {
+			// (VALUES (1, 'a'), (2, 'b')) is SELECT * FROM SQLStandardValues(...)
+			expr.Table = &ast.Subquery{Query: p.parseStandardValues()}
 		} else {
 			// Table function or expression
 			expr.Table = p.parseExpression(LOWEST)
@@ -2347,6 +2391,8 @@ func (p *Parser) parseCreate() ast.Statement {
 		case "WORKLOAD":
 			// CREATE WORKLOAD
 			return p.parseCreateWorkload(pos)
+		case "HANDLER":
+			return p.parseCreateHandler(pos)
 		case "QUOTA":
 			// CREATE QUOTA
 			return p.parseCreateQuota(pos)
@@ -2841,10 +2887,76 @@ func (p *Parser) parseTableOptions(create *ast.CreateQuery) {
 			if len(create.Settings) == 0 {
 				create.SettingsBeforeComment = false
 			}
+		case create.Engine != nil && strings.EqualFold(create.Engine.Name, "TimeSeries") && p.isTimeSeriesTargetStart():
+			create.TimeSeriesTargets = append(create.TimeSeriesTargets, p.parseTimeSeriesTarget())
 		default:
 			return
 		}
 	}
+}
+
+func (p *Parser) isTimeSeriesTargetStart() bool {
+	if !p.currentIs(token.IDENT) {
+		return false
+	}
+	switch strings.ToUpper(p.current.Value) {
+	case "DATA", "TAGS", "METRICS", "SAMPLES":
+		return true
+	case "RECENT":
+		return p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "SAMPLES")
+	}
+	return false
+}
+
+// parseTimeSeriesTarget parses {DATA|TAGS|METRICS|[RECENT] SAMPLES}
+// followed by a table name, INNER UUID 'x', INNER ENGINE ... or INNER COLUMNS (...).
+func (p *Parser) parseTimeSeriesTarget() *ast.TimeSeriesTarget {
+	t := &ast.TimeSeriesTarget{Kind: strings.ToUpper(p.current.Value)}
+	if t.Kind == "RECENT" {
+		p.nextToken()
+		t.Kind = "RECENT SAMPLES"
+	}
+	p.nextToken()
+	if !p.currentIs(token.INNER) {
+		t.Table = p.parseIdentifierName()
+		if p.currentIs(token.DOT) {
+			p.nextToken()
+			t.Table += "." + p.parseIdentifierName()
+		}
+		return t
+	}
+	p.nextToken() // skip INNER
+	switch {
+	case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "UUID"):
+		p.nextToken()
+		if p.currentIs(token.STRING) {
+			p.nextToken()
+		}
+	case p.currentIs(token.ENGINE):
+		p.nextToken()
+		if p.currentIs(token.EQ) {
+			p.nextToken()
+		}
+		storage := &ast.CreateQuery{Position: p.current.Pos}
+		storage.Engine = p.parseEngineClause()
+		p.parseTableOptions(storage)
+		t.Storage = storage
+	case p.currentIs(token.COLUMNS):
+		p.nextToken()
+		if p.expect(token.LPAREN) {
+			for !p.currentIs(token.RPAREN) && !p.currentIs(token.EOF) {
+				if col := p.parseColumnDeclaration(); col != nil {
+					t.Columns = append(t.Columns, col)
+				}
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			p.expect(token.RPAREN)
+		}
+	}
+	return t
 }
 
 func (p *Parser) parseCreateDatabase(create *ast.CreateQuery) {
@@ -3050,6 +3162,10 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 		p.expect(token.RPAREN)
 	}
 
+	if p.parseSQLSecurity() {
+		create.SQLSecurity = true
+	}
+
 	// Handle ON CLUSTER (if it appears after column definitions instead of before)
 	if create.OnCluster == "" && p.currentIs(token.ON) {
 		p.nextToken()
@@ -3095,6 +3211,10 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 		}
 	}
 
+	if p.parseSQLSecurity() {
+		create.SQLSecurity = true
+	}
+
 	// Parse INNER ENGINE (for window views) - comes before regular ENGINE
 	if p.currentIs(token.INNER) {
 		p.nextToken() // skip INNER
@@ -3119,10 +3239,18 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 	// Parse table options (ORDER BY, PRIMARY KEY, etc.) for materialized views
 	p.parseTableOptions(create)
 
+	if p.parseSQLSecurity() {
+		create.SQLSecurity = true
+	}
+
 	// Parse POPULATE (for materialized views)
 	if p.currentIs(token.POPULATE) {
 		create.Populate = true
 		p.nextToken()
+	}
+
+	if p.parseSQLSecurity() {
+		create.SQLSecurity = true
 	}
 
 	// Parse AS SELECT or AS (subquery) INTERSECT/UNION (subquery)
@@ -3149,6 +3277,36 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 		p.nextToken()
 		create.Comment = p.current.Value
 		p.nextToken()
+	}
+}
+
+// parseSQLSecurity consumes any of DEFINER = user and SQL SECURITY
+// {DEFINER | INVOKER | NONE}, in either order, and reports whether it found one.
+func (p *Parser) parseSQLSecurity() bool {
+	found := false
+	for {
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "DEFINER") && p.peekIs(token.EQ) {
+			p.nextToken()
+			p.nextToken()
+			p.parseIdentifierName()
+			if p.currentIs(token.LPAREN) && p.peekIs(token.RPAREN) { // CURRENT_USER()
+				p.nextToken()
+				p.nextToken()
+			}
+			found = true
+			continue
+		}
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "SQL") &&
+			p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "SECURITY") {
+			p.nextToken()
+			p.nextToken()
+			if p.currentIs(token.IDENT) || p.currentIs(token.NULL) || p.current.Token.IsKeyword() {
+				p.nextToken()
+			}
+			found = true
+			continue
+		}
+		return found
 	}
 }
 
@@ -3300,7 +3458,7 @@ func (p *Parser) parseCreateUser(create *ast.CreateQuery) {
 				for p.currentIs(token.IDENT) {
 					ident := strings.ToUpper(p.current.Value)
 					// Stop at HOST, SETTINGS, DEFAULT, GRANTEES - don't consume these
-					if ident == "HOST" || ident == "SETTINGS" || ident == "DEFAULT" || ident == "GRANTEES" {
+					if ident == "HOST" || ident == "SETTINGS" || ident == "DEFAULT" || ident == "GRANTEES" || ident == "VALID" {
 						break
 					}
 					p.nextToken()
@@ -3343,6 +3501,7 @@ func (p *Parser) parseCreateUser(create *ast.CreateQuery) {
 						create.AuthenticationValues = append(create.AuthenticationValues, p.current.Value)
 						gotAuthValue = true
 						p.nextToken()
+						p.parseAuthValidUntil(create)
 					}
 				}
 				_ = gotAuthValue // suppress unused variable warning if any
@@ -3352,6 +3511,15 @@ func (p *Parser) parseCreateUser(create *ast.CreateQuery) {
 					continue
 				}
 				break
+			}
+			continue
+		}
+		if p.isValidUntil() {
+			p.nextToken()
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				create.UserValidUntil = p.current.Value
+				p.nextToken()
 			}
 			continue
 		}
@@ -3396,7 +3564,7 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 				// Skip auth method name
 				for p.currentIs(token.IDENT) {
 					ident := strings.ToUpper(p.current.Value)
-					if ident == "HOST" || ident == "SETTINGS" || ident == "DEFAULT" || ident == "GRANTEES" {
+					if ident == "HOST" || ident == "SETTINGS" || ident == "DEFAULT" || ident == "GRANTEES" || ident == "VALID" {
 						break
 					}
 					p.nextToken()
@@ -3412,6 +3580,7 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 					if p.currentIs(token.STRING) {
 						create.AuthenticationValues = append(create.AuthenticationValues, p.current.Value)
 						p.nextToken()
+						p.parseAuthValidUntil(create)
 					}
 				}
 				// Check for comma (multiple auth methods)
@@ -3423,10 +3592,41 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 			}
 			continue
 		}
+		if p.isValidUntil() {
+			p.nextToken()
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				create.UserValidUntil = p.current.Value
+				p.nextToken()
+			}
+			continue
+		}
 		p.nextToken()
 	}
 
 	return create
+}
+
+func (p *Parser) isValidUntil() bool {
+	return p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "VALID") &&
+		p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "UNTIL")
+}
+
+// parseAuthValidUntil attaches a VALID UNTIL right after an authentication
+// method to the value just parsed.
+func (p *Parser) parseAuthValidUntil(create *ast.CreateQuery) {
+	if !p.isValidUntil() {
+		return
+	}
+	p.nextToken()
+	p.nextToken()
+	if p.currentIs(token.STRING) {
+		if create.AuthValidUntil == nil {
+			create.AuthValidUntil = map[int]string{}
+		}
+		create.AuthValidUntil[len(create.AuthenticationValues)-1] = p.current.Value
+		p.nextToken()
+	}
 }
 
 func (p *Parser) parseCreateGeneric(create *ast.CreateQuery) {
@@ -4092,6 +4292,38 @@ func (p *Parser) parseCreateWorkload(pos token.Position) *ast.CreateWorkloadQuer
 	}
 
 	return query
+}
+
+// parseCreateHandler parses CREATE HANDLER [IF NOT EXISTS] name [clauses] AS query.
+// Only the query is part of EXPLAIN AST; the URL, PROTOCOL, METHODS and TYPE
+// clauses are skipped.
+func (p *Parser) parseCreateHandler(pos token.Position) *ast.CreateHandlerQuery {
+	q := &ast.CreateHandlerQuery{Position: pos}
+	p.nextToken() // skip HANDLER
+	if p.currentIs(token.IF) && p.peekIs(token.NOT) {
+		p.nextToken()
+		p.nextToken()
+		if p.currentIs(token.EXISTS) {
+			p.nextToken()
+		}
+	}
+	q.Name = p.parseIdentifierName()
+	depth := 0
+	for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) {
+		if depth == 0 && p.currentIs(token.AS) {
+			p.nextToken()
+			q.Query = p.parseStatement()
+			return q
+		}
+		if p.currentIs(token.LPAREN) {
+			depth++
+		} else if p.currentIs(token.RPAREN) {
+			depth--
+		}
+		p.nextToken()
+	}
+	p.errors = append(p.errors, fmt.Errorf("expected AS in CREATE HANDLER"))
+	return q
 }
 
 func (p *Parser) parseDropWorkload() *ast.DropWorkloadQuery {
@@ -6138,6 +6370,9 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 				cmd.Comment = p.current.Value
 				p.nextToken()
 			}
+		} else if p.parseSQLSecurity() {
+			// MODIFY [DEFINER = user] [SQL SECURITY ...]
+			cmd.Type = ast.AlterModifySQLSecurity
 		} else if p.currentIs(token.ORDER) {
 			// MODIFY ORDER BY (expr, ...)
 			cmd.Type = ast.AlterModifyOrderBy
@@ -7025,6 +7260,10 @@ func (p *Parser) parseExplain() *ast.ExplainQuery {
 			explain.ExplainType = ast.ExplainEstimate
 			explain.ExplicitType = true
 			p.nextToken()
+		case "ANALYZE":
+			explain.ExplainType = ast.ExplainAnalyze
+			explain.ExplicitType = true
+			p.nextToken()
 		case "QUERY":
 			// EXPLAIN QUERY TREE
 			p.nextToken()
@@ -7220,6 +7459,7 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	}
 
 	p.nextToken() // skip SYSTEM
+	tableQuoted := false
 
 	// Read the command - can include identifiers and keywords (like TTL, SYNC, etc.)
 	// Stop when we see:
@@ -7228,6 +7468,10 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	//    UNLESS the previous part was FAILPOINT (failpoint names are part of the command)
 	var parts []string
 	for p.currentIs(token.IDENT) || p.isSystemCommandKeyword() {
+		// A quoted identifier is always a name, never part of the command
+		if p.currentIs(token.IDENT) && (p.current.Quoted || p.current.Backquoted) {
+			break
+		}
 		// Check if this IDENT is followed by DOT - if so, it's a table name, not part of the command
 		if p.currentIs(token.IDENT) && p.peekIs(token.DOT) {
 			break
@@ -7242,6 +7486,7 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 				strings.HasSuffix(upperCmd, " SENDS") ||
 				strings.HasSuffix(upperCmd, " MUTATIONS") ||
 				upperCmd == "FLUSH DISTRIBUTED" ||
+				strings.HasSuffix(upperCmd, "LOAD DICTIONARY") ||
 				upperCmd == "STOP DISTRIBUTED SENDS" ||
 				upperCmd == "START DISTRIBUTED SENDS" {
 				// Next token should be the table name
@@ -7313,8 +7558,9 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	// Table names can be keywords like "system" or dotted like "system.one".
 	// Dictionary names can also be string literals: RELOAD DICTIONARY 'name'.
 	if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() ||
-		(p.currentIs(token.STRING) && strings.HasSuffix(strings.ToUpper(sys.Command), "RELOAD DICTIONARY")) {
+		(p.currentIs(token.STRING) && strings.HasSuffix(strings.ToUpper(sys.Command), "LOAD DICTIONARY")) {
 		tableName := p.current.Value
+		tableQuoted = p.current.Quoted || p.current.Backquoted
 		p.nextToken()
 		if p.currentIs(token.DOT) {
 			p.nextToken()
@@ -7327,7 +7573,7 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 			// For certain commands, the table name appears as both database and table in EXPLAIN
 			// But for FLUSH DISTRIBUTED, use DuplicateTableOutput instead of setting both
 			upperCmd := strings.ToUpper(sys.Command)
-			if strings.Contains(upperCmd, "RELOAD DICTIONARY") ||
+			if strings.Contains(upperCmd, "LOAD DICTIONARY") ||
 				strings.Contains(upperCmd, "DROP REPLICA") ||
 				strings.Contains(upperCmd, "RESTORE REPLICA") ||
 				strings.Contains(upperCmd, "STOP DISTRIBUTED SENDS") ||
@@ -7342,6 +7588,61 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 		}
 	}
 
+	// Some commands take a name that is not a table (disk, model, listener
+	// protocol, failpoint, ...), or no name at all; ClickHouse doesn't print
+	// those as children, so fold any trailing word back into the command.
+	if systemCommandHasNoTable(sys.Command) || (sys.Database == "" && sys.Table != "" && !tableQuoted && systemCommandHasNoTable(strings.TrimSpace(sys.Command+" "+sys.Table))) {
+		for {
+			if sys.Table != "" {
+				name := sys.Table
+				if sys.Database != "" && sys.Database != sys.Table {
+					name = sys.Database + "." + sys.Table
+				}
+				sys.Command += " " + name
+				sys.Database, sys.Table = "", ""
+			}
+			if p.currentIs(token.COMMA) {
+				p.nextToken()
+				sys.Command += ","
+			}
+			if p.currentIs(token.IDENT) || (p.current.Token.IsKeyword() && !p.currentIs(token.SETTINGS) && !p.currentIs(token.FORMAT) && !p.currentIs(token.ON)) {
+				sys.Table = p.current.Value
+				p.nextToken()
+				if p.currentIs(token.DOT) {
+					p.nextToken()
+					sys.Database = sys.Table
+					sys.Table = sys.Database + "." + p.current.Value
+					sys.Database = ""
+					p.nextToken()
+				}
+				continue
+			}
+			if p.currentIs(token.STRING) || p.currentIs(token.NUMBER) {
+				sys.Command += " " + p.current.Value
+				p.nextToken()
+				continue
+			}
+			break
+		}
+		if p.currentIs(token.ON) && p.peekIs(token.CLUSTER) {
+			p.nextToken()
+			p.nextToken()
+			sys.OnCluster = p.parseIdentifierName()
+		}
+	}
+
+	// ON CLUSTER can also follow the table name
+	if p.currentIs(token.ON) && p.peekIs(token.CLUSTER) {
+		p.nextToken()
+		p.nextToken()
+		if p.currentIs(token.STRING) {
+			sys.OnCluster = p.current.Value
+			p.nextToken()
+		} else {
+			sys.OnCluster = p.parseIdentifierName()
+		}
+	}
+
 	// Set DuplicateTableOutput for commands that need database/table output twice
 	upperCmd := strings.ToUpper(sys.Command)
 	if strings.Contains(upperCmd, "FLUSH DISTRIBUTED") {
@@ -7351,7 +7652,7 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 		}
 	} else if strings.Contains(upperCmd, "STOP DISTRIBUTED SENDS") ||
 		strings.Contains(upperCmd, "START DISTRIBUTED SENDS") ||
-		strings.Contains(upperCmd, "RELOAD DICTIONARY") {
+		strings.Contains(upperCmd, "LOAD DICTIONARY") {
 		// Only set duplicate if database and table are different (qualified name)
 		if sys.Database != sys.Table {
 			sys.DuplicateTableOutput = true
@@ -7365,6 +7666,25 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	}
 
 	return sys
+}
+
+// systemCommandHasNoTable reports whether a SYSTEM command never takes a
+// table name.
+func systemCommandHasNoTable(cmd string) bool {
+	upper := strings.ToUpper(cmd)
+	for _, prefix := range []string{
+		"FLUSH ASYNC INSERT QUEUE", "START LISTEN", "STOP LISTEN", "RELOAD MODEL", "RELOAD FUNCTION",
+		"RESTART DISK", "DROP DISK METADATA CACHE", "CLEAR DISK METADATA CACHE", "WAIT BLOBS CLEANUP",
+		"JEMALLOC", "WAIT FAILPOINT", "ENABLE FAILPOINT", "DISABLE FAILPOINT", "NOTIFY FAILPOINT",
+		"RELOAD DELTA KERNEL", "START VIEWS", "STOP VIEWS", "PAUSE VIEWS",
+		"START REPLICATED DDL", "STOP REPLICATED DDL", "START THREAD FUZZER", "STOP THREAD FUZZER",
+		"RELOAD USERS", "KILL", "SHUTDOWN", "DROP TEXT INDEX", "CLEAR TEXT INDEX",
+	} {
+		if upper == prefix || strings.HasPrefix(upper, prefix+" ") {
+			return true
+		}
+	}
+	return false
 }
 
 // isSystemCommandKeyword returns true if current token is a keyword/identifier that is part of SYSTEM command

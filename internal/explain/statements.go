@@ -131,32 +131,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		return
 	}
 	if n.CreateUser || n.AlterUser {
-		if n.HasAuthenticationData {
-			// Each authentication value is a separate AuthenticationData child
-			if len(n.AuthenticationValues) > 0 {
-				fmt.Fprintf(sb, "%sCreateUserQuery (children %d)\n", indent, len(n.AuthenticationValues))
-				for _, val := range n.AuthenticationValues {
-					// Each AuthenticationData has 1 child (the Literal value)
-					fmt.Fprintf(sb, "%s AuthenticationData (children 1)\n", indent)
-					// Escape the value - strings need \' escaping
-					escaped := escapeStringLiteral(val)
-					fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escaped)
-				}
-			} else if n.SSHKeyCount > 0 {
-				// SSH key authentication - each key is a PublicSSHKey child
-				fmt.Fprintf(sb, "%sCreateUserQuery (children 1)\n", indent)
-				fmt.Fprintf(sb, "%s AuthenticationData (children %d)\n", indent, n.SSHKeyCount)
-				for i := 0; i < n.SSHKeyCount; i++ {
-					fmt.Fprintf(sb, "%s  PublicSSHKey\n", indent)
-				}
-			} else {
-				// No values - just output CreateUserQuery with 1 child
-				fmt.Fprintf(sb, "%sCreateUserQuery (children 1)\n", indent)
-				fmt.Fprintf(sb, "%s AuthenticationData\n", indent)
-			}
-		} else {
-			fmt.Fprintf(sb, "%sCreateUserQuery\n", indent)
-		}
+		explainCreateUser(sb, n, indent)
 		return
 	}
 	if n.CreateDictionary {
@@ -247,6 +222,12 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	// Count REFRESH strategy as a child
 	if n.HasRefresh {
 		children++ // Refresh strategy definition
+	}
+	if n.SQLSecurity && n.AsSelect != nil {
+		children++ // View SQL Security
+	}
+	if len(n.TimeSeriesTargets) > 0 {
+		children++ // ViewTargets
 	}
 	// For materialized views with TO clause but no storage, count ViewTargets as a child
 	if n.Materialized && n.To != "" && !hasStorageChild {
@@ -378,6 +359,10 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	if n.Comment != "" && n.Materialized && n.AsSelect != nil {
 		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.Comment))
 		commentDone = true
+	}
+	// SQL SECURITY comes right before the SELECT
+	if n.SQLSecurity && n.AsSelect != nil && n.Materialized {
+		fmt.Fprintf(sb, "%s View SQL Security\n", indent)
 	}
 	// For materialized views, output AsSelect before storage definition
 	if n.Materialized && n.AsSelect != nil {
@@ -540,6 +525,9 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		// output just ViewTargets without children
 		fmt.Fprintf(sb, "%s ViewTargets\n", indent)
 	}
+	if len(n.TimeSeriesTargets) > 0 {
+		explainTimeSeriesTargets(sb, n.TimeSeriesTargets, indent+" ", depth+1)
+	}
 	// For window views, output AsSelect before ViewTargets
 	if n.WindowView && n.AsSelect != nil {
 		if hasFormat {
@@ -598,6 +586,9 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	}
 	// For non-materialized views, output AsSelect after storage
 	if n.AsSelect != nil && !n.Materialized && !n.WindowView {
+		if n.SQLSecurity {
+			fmt.Fprintf(sb, "%s View SQL Security\n", indent)
+		}
 		// Set context flag to prevent Format from being output at SelectWithUnionQuery level
 		// (it will be output at CreateQuery level instead)
 		if hasFormat {
@@ -1958,6 +1949,8 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 		explainStatisticsCommand(sb, cmd, indent, depth)
 	case ast.AlterDropStatistics, ast.AlterClearStatistics, ast.AlterMaterializeStatistics:
 		explainStatisticsCommand(sb, cmd, indent, depth)
+	case ast.AlterModifySQLSecurity:
+		fmt.Fprintf(sb, "%s View SQL Security\n", indent)
 	case ast.AlterModifyOrderBy:
 		// When there are multiple expressions, wrap them in a tuple function
 		if len(cmd.OrderByExpr) > 1 {
@@ -2271,6 +2264,8 @@ func countAlterCommandChildren(cmd *ast.AlterCommand) int {
 		if len(cmd.StatisticsColumns) > 0 {
 			children = 1
 		}
+	case ast.AlterModifySQLSecurity:
+		children = 1
 	case ast.AlterModifyOrderBy:
 		// MODIFY ORDER BY: multiple expressions wrapped in tuple (1 child), single expression (1 child)
 		if len(cmd.OrderByExpr) > 0 {
@@ -2873,5 +2868,92 @@ func explainCreateWasmFunction(sb *strings.Builder, n *ast.CreateQuery, indent s
 	}
 	if w.Abi != "" {
 		fmt.Fprintf(sb, "%s Identifier %s\n", indent, w.Abi)
+	}
+}
+
+// explainTimeSeriesTargets prints the ViewTargets of a TimeSeries table: only
+// inner engines (as a Storage definition) and inner columns have children.
+func explainTimeSeriesTargets(sb *strings.Builder, targets []*ast.TimeSeriesTarget, indent string, depth int) {
+	children := 0
+	for _, t := range targets {
+		if t.Storage != nil || len(t.Columns) > 0 {
+			children++
+		}
+	}
+	if children == 0 {
+		fmt.Fprintf(sb, "%sViewTargets\n", indent)
+		return
+	}
+	fmt.Fprintf(sb, "%sViewTargets (children %d)\n", indent, children)
+	for _, t := range targets {
+		if t.Storage != nil {
+			// Render the inner engine as a table and keep only its Storage definition
+			var tmp strings.Builder
+			t.Storage.Table = "x"
+			Node(&tmp, t.Storage, depth)
+			lines := strings.Split(strings.TrimRight(tmp.String(), "\n"), "\n")
+			for _, line := range lines[2:] {
+				sb.WriteString(line)
+				sb.WriteString("\n")
+			}
+		} else if len(t.Columns) > 0 {
+			fmt.Fprintf(sb, "%s Columns definition (children 1)\n", indent)
+			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(t.Columns))
+			for _, col := range t.Columns {
+				Column(sb, col, depth+3)
+			}
+		}
+	}
+}
+
+func explainCreateUser(sb *strings.Builder, n *ast.CreateQuery, indent string) {
+	children := 0
+	if n.HasAuthenticationData {
+		if len(n.AuthenticationValues) > 0 {
+			children += len(n.AuthenticationValues)
+		} else {
+			children++
+		}
+	}
+	// Without a password value, VALID UNTIL belongs to the authentication data
+	authValidUntil := n.HasAuthenticationData && len(n.AuthenticationValues) == 0 && n.SSHKeyCount == 0 && n.UserValidUntil != ""
+	if n.UserValidUntil != "" && !authValidUntil {
+		children++
+	}
+	if children == 0 {
+		fmt.Fprintf(sb, "%sCreateUserQuery\n", indent)
+		return
+	}
+	fmt.Fprintf(sb, "%sCreateUserQuery (children %d)\n", indent, children)
+	if n.HasAuthenticationData {
+		if len(n.AuthenticationValues) > 0 {
+			// Each authentication value is a separate AuthenticationData child
+			for i, val := range n.AuthenticationValues {
+				validUntil, hasValidUntil := n.AuthValidUntil[i]
+				if hasValidUntil {
+					fmt.Fprintf(sb, "%s AuthenticationData (children 2)\n", indent)
+				} else {
+					fmt.Fprintf(sb, "%s AuthenticationData (children 1)\n", indent)
+				}
+				fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(val))
+				if hasValidUntil {
+					fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(validUntil))
+				}
+			}
+		} else if n.SSHKeyCount > 0 {
+			// SSH key authentication - each key is a PublicSSHKey child
+			fmt.Fprintf(sb, "%s AuthenticationData (children %d)\n", indent, n.SSHKeyCount)
+			for i := 0; i < n.SSHKeyCount; i++ {
+				fmt.Fprintf(sb, "%s  PublicSSHKey\n", indent)
+			}
+		} else if authValidUntil {
+			fmt.Fprintf(sb, "%s AuthenticationData (children 1)\n", indent)
+			fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(n.UserValidUntil))
+		} else {
+			fmt.Fprintf(sb, "%s AuthenticationData\n", indent)
+		}
+	}
+	if n.UserValidUntil != "" && !authValidUntil {
+		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.UserValidUntil))
 	}
 }
