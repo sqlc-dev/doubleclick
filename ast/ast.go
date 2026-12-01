@@ -648,6 +648,7 @@ type AlterCommand struct {
 	Position          token.Position     `json:"-"`
 	Type              AlterCommandType   `json:"type"`
 	ExecuteArgs       []Expression       `json:"execute_args,omitempty"`
+	Refresh           *CreateQuery       `json:"refresh,omitempty"` // MODIFY REFRESH strategy (only the Refresh* fields are set)
 	Column            *ColumnDeclaration `json:"column,omitempty"`
 	ColumnName        string             `json:"column_name,omitempty"`
 	AfterColumn       string             `json:"after_column,omitempty"`
@@ -771,6 +772,7 @@ const (
 	AlterModifySQLSecurity     AlterCommandType = "MODIFY_SQL_SECURITY"
 	AlterModifySampleBy        AlterCommandType = "MODIFY_SAMPLE_BY"
 	AlterModifyQuery           AlterCommandType = "MODIFY_QUERY"
+	AlterModifyRefresh         AlterCommandType = "MODIFY_REFRESH"
 	AlterRemoveSampleBy        AlterCommandType = "REMOVE_SAMPLE_BY"
 	AlterApplyDeletedMask      AlterCommandType = "APPLY_DELETED_MASK"
 	AlterRewriteParts          AlterCommandType = "REWRITE_PARTS"
@@ -1818,6 +1820,10 @@ type Parameter struct {
 	Position token.Position `json:"-"`
 	Name     string         `json:"name,omitempty"`
 	Type     *DataType      `json:"type,omitempty"`
+	// Value, when set, is the literal the parameter was substituted with.
+	// ClickHouse substitutes parameters after parsing, so EXPLAIN prints the
+	// literal while the surrounding AST keeps its parameter shape.
+	Value *Literal `json:"value,omitempty"`
 }
 
 func (p *Parameter) Pos() token.Position { return p.Position }
