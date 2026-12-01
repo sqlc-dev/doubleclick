@@ -775,6 +775,8 @@ func explainAliasedExpr(sb *strings.Builder, n *ast.AliasedExpr, depth int) {
 	case *ast.IsNullExpr:
 		// IS NULL expressions with alias
 		explainIsNullExprWithAlias(sb, e, n.Alias, indent, depth)
+	case *ast.BetweenExpr:
+		explainBetweenExprWithAlias(sb, e, n.Alias, indent, depth)
 	case *ast.Parameter:
 		// QueryParameter with alias
 		if e.Name != "" {
