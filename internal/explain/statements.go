@@ -117,6 +117,10 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		return
 	}
 	// Handle special CREATE types
+	if n.CreateFunction && n.Wasm != nil {
+		explainCreateWasmFunction(sb, n, indent, depth)
+		return
+	}
 	if n.CreateFunction {
 		children := 2 // identifier + lambda
 		fmt.Fprintf(sb, "%sCreateFunctionQuery %s (children %d)\n", indent, n.FunctionName, children)
@@ -2771,4 +2775,49 @@ func moveInlinePrimaryKeyToStorage(n *ast.CreateQuery) *ast.CreateQuery {
 		c.Columns[i] = &cc
 	}
 	return &c
+}
+
+// explainCreateWasmFunction prints CREATE FUNCTION ... LANGUAGE WASM. The
+// children are the name, arguments, return type, module, source function,
+// module hash and ABI.
+func explainCreateWasmFunction(sb *strings.Builder, n *ast.CreateQuery, indent string, depth int) {
+	w := n.Wasm
+	children := 1
+	if w.HasArguments {
+		children++
+	}
+	if w.Returns != nil {
+		children++
+	}
+	for _, lit := range []*ast.Literal{w.Module, w.SourceFunction, w.Hash} {
+		if lit != nil {
+			children++
+		}
+	}
+	if w.Abi != "" {
+		children++
+	}
+	fmt.Fprintf(sb, "%sCreateWasmFunctionQuery %s (children %d)\n", indent, n.FunctionName, children)
+	fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.FunctionName)
+	if w.HasArguments {
+		if len(w.Arguments) > 0 {
+			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(w.Arguments))
+			for _, arg := range w.Arguments {
+				Node(sb, arg, depth+2)
+			}
+		} else {
+			fmt.Fprintf(sb, "%s ExpressionList\n", indent)
+		}
+	}
+	if w.Returns != nil {
+		Node(sb, w.Returns, depth+1)
+	}
+	for _, lit := range []*ast.Literal{w.Module, w.SourceFunction, w.Hash} {
+		if lit != nil {
+			Node(sb, lit, depth+1)
+		}
+	}
+	if w.Abi != "" {
+		fmt.Fprintf(sb, "%s Identifier %s\n", indent, w.Abi)
+	}
 }

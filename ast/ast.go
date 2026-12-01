@@ -324,6 +324,7 @@ type CreateQuery struct {
 	DictionaryDef      *DictionaryDefinition             `json:"dictionary_def,omitempty"`
 	FunctionName       string                            `json:"function_name,omitempty"`
 	FunctionBody     Expression           `json:"function_body,omitempty"`
+	Wasm *WasmFunction `json:"wasm,omitempty"` // CREATE FUNCTION ... LANGUAGE WASM
 	UserName         string               `json:"user_name,omitempty"`
 	Format           string               `json:"format,omitempty"` // For FORMAT clause
 }
@@ -1838,3 +1839,14 @@ type ShowAccessEntitiesQuery struct {
 func (s *ShowAccessEntitiesQuery) Pos() token.Position { return s.Position }
 func (s *ShowAccessEntitiesQuery) End() token.Position { return s.Position }
 func (s *ShowAccessEntitiesQuery) statementNode()      {}
+
+// WasmFunction holds the clauses of CREATE FUNCTION ... LANGUAGE WASM.
+type WasmFunction struct {
+	HasArguments   bool         `json:"has_arguments,omitempty"`
+	Arguments      []Expression `json:"arguments,omitempty"` // DataType or NameTypePair
+	Returns        *DataType    `json:"returns,omitempty"`
+	Module         *Literal     `json:"module,omitempty"`
+	SourceFunction *Literal     `json:"source_function,omitempty"`
+	Hash           *Literal     `json:"hash,omitempty"`
+	Abi            string       `json:"abi,omitempty"`
+}

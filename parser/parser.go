@@ -3179,6 +3179,73 @@ func (p *Parser) parseCreateFunction(create *ast.CreateQuery) {
 		p.nextToken()
 		create.FunctionBody = p.parseExpression(LOWEST)
 	}
+
+	// LANGUAGE WASM ...
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "LANGUAGE") &&
+		p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "WASM") {
+		p.nextToken()
+		p.nextToken()
+		create.Wasm = p.parseWasmFunction()
+	}
+}
+
+// parseWasmFunction parses the clauses of CREATE FUNCTION ... LANGUAGE WASM,
+// which may appear in any order.
+func (p *Parser) parseWasmFunction() *ast.WasmFunction {
+	w := &ast.WasmFunction{}
+	for {
+		upper := strings.ToUpper(p.current.Value)
+		switch {
+		case p.currentIs(token.FROM):
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				w.Module = &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value}
+				p.nextToken()
+			}
+			if p.currentIs(token.COLONCOLON) && p.peekIs(token.STRING) {
+				p.nextToken()
+				w.SourceFunction = &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value}
+				p.nextToken()
+			}
+		case upper == "ARGUMENTS" && p.peekIs(token.LPAREN):
+			p.nextToken()
+			p.nextToken()
+			w.HasArguments = true
+			for !p.currentIs(token.RPAREN) && !p.currentIs(token.EOF) {
+				if p.currentIs(token.IDENT) && (p.peekIs(token.IDENT) || p.peek.Token.IsKeyword()) {
+					pos := p.current.Pos
+					name := p.current.Value
+					p.nextToken()
+					w.Arguments = append(w.Arguments, &ast.NameTypePair{Position: pos, Name: name, Type: p.parseDataType()})
+				} else {
+					w.Arguments = append(w.Arguments, p.parseDataType())
+				}
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			p.expect(token.RPAREN)
+		case upper == "RETURNS":
+			p.nextToken()
+			w.Returns = p.parseDataType()
+		case upper == "SHA256_HASH" && p.peekIs(token.STRING):
+			p.nextToken()
+			w.Hash = &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value}
+			p.nextToken()
+		case upper == "ABI":
+			p.nextToken()
+			w.Abi = p.current.Value
+			p.nextToken()
+		case upper == "DETERMINISTIC" || upper == "NONDETERMINISTIC":
+			p.nextToken()
+		case p.currentIs(token.SETTINGS):
+			p.nextToken()
+			p.parseSettingsList()
+		default:
+			return w
+		}
+	}
 }
 
 func (p *Parser) parseCreateUser(create *ast.CreateQuery) {
