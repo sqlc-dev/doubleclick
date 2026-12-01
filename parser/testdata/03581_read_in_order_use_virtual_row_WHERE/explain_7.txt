@@ -1,6 +1,6 @@
 SelectWithUnionQuery (children 1)
  ExpressionList (children 1)
-  SelectQuery (children 5)
+  SelectQuery (children 6)
    ExpressionList (children 1)
     Subquery (alias id) (children 1)
      SelectWithUnionQuery (children 1)
@@ -13,7 +13,7 @@ SelectWithUnionQuery (children 1)
           TableExpression (children 1)
            TableIdentifier system.query_log
         Function and (children 1)
-         ExpressionList (children 3)
+         ExpressionList (children 4)
           Function equals (children 1)
            ExpressionList (children 2)
             Identifier current_database
@@ -31,17 +31,32 @@ SelectWithUnionQuery (children 1)
               Function today (children 1)
                ExpressionList
               Literal UInt64_1
+          Function greaterOrEquals (children 1)
+           ExpressionList (children 2)
+            Identifier event_time
+            Function minus (children 1)
+             ExpressionList (children 2)
+              Function now (children 1)
+               ExpressionList
+              Literal UInt64_600
         ExpressionList (children 1)
          OrderByElement (children 1)
           Identifier event_time
         Literal UInt64_1
-   ExpressionList (children 2)
+   ExpressionList (children 3)
     Function replace (alias name) (children 1)
      ExpressionList (children 3)
       Identifier name
       Literal \'ReadPoolParallelReplicasInOrder\'
       Literal \'ReadPoolInOrder\'
-    Identifier output_rows
+    Function count (alias processors) (children 1)
+     ExpressionList
+    Function lessOrEquals (alias reads_at_most_one_block) (children 1)
+     ExpressionList (children 2)
+      Function max (children 1)
+       ExpressionList (children 1)
+        Identifier output_rows
+      Literal UInt64_65536
    TablesInSelectQuery (children 1)
     TablesInSelectQueryElement (children 1)
      TableExpression (children 1)
@@ -70,8 +85,8 @@ SelectWithUnionQuery (children 1)
         ExpressionList (children 2)
          Identifier name
          Literal \'%VirtualRowTransform%\'
-   ExpressionList (children 2)
+   ExpressionList (children 1)
+    Identifier name
+   ExpressionList (children 1)
     OrderByElement (children 1)
      Identifier name
-    OrderByElement (children 1)
-     Identifier output_rows

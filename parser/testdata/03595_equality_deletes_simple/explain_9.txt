@@ -1,0 +1,44 @@
+SelectWithUnionQuery (children 2)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 7)
+    Identifier content
+    Identifier sequence_number
+    Identifier record_count
+    Identifier equality_ids
+    Function upper (alias file_format) (children 1)
+     ExpressionList (children 1)
+      Identifier file_format
+    Function endsWith (alias file_path_ends_with_parquet) (children 1)
+     ExpressionList (children 2)
+      Identifier file_path
+      Literal \'.parquet\'
+    Function greater (alias file_size_positive) (children 1)
+     ExpressionList (children 2)
+      Identifier file_size_in_bytes
+      Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.iceberg_files
+   Function and (children 1)
+    ExpressionList (children 3)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier table
+       Literal \'eq_deletes_t\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier content
+       Literal \'EQUALITY_DELETE\'
+   ExpressionList (children 2)
+    OrderByElement (children 1)
+     Identifier equality_ids
+    OrderByElement (children 1)
+     Identifier sequence_number
+ Identifier Vertical

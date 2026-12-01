@@ -40,7 +40,7 @@ SelectWithUnionQuery (children 2)
        ExpressionList (children 1)
         Function like (children 1)
          ExpressionList (children 2)
-          Identifier message
+          Identifier message_format_string
           Literal \'Created Set with % entries%\'
       Literal UInt64_1
     Function greaterOrEquals (alias has_parts_that_shared_set) (children 1)
@@ -49,7 +49,7 @@ SelectWithUnionQuery (children 2)
        ExpressionList (children 1)
         Function like (children 1)
          ExpressionList (children 2)
-          Identifier message
+          Identifier message_format_string
           Literal \'Got set from cache%\'
       Literal UInt64_1
    TablesInSelectQuery (children 1)
@@ -68,20 +68,30 @@ SelectWithUnionQuery (children 2)
            Identifier table_uuid
            Literal \'String\'
          Literal \'::all\\\\_%\'
-     Function greaterOrEquals (children 1)
+     Function and (children 1)
       ExpressionList (children 2)
-       Identifier event_date
-       Function yesterday (children 1)
-        ExpressionList
+       Function greaterOrEquals (children 1)
+        ExpressionList (children 2)
+         Identifier event_date
+         Function yesterday (children 1)
+          ExpressionList
+       Function greaterOrEquals (children 1)
+        ExpressionList (children 2)
+         Identifier event_time
+         Function minus (children 1)
+          ExpressionList (children 2)
+           Function now (children 1)
+            ExpressionList
+           Literal UInt64_600
      Function or (children 1)
       ExpressionList (children 2)
        Function like (children 1)
         ExpressionList (children 2)
-         Identifier message
+         Identifier message_format_string
          Literal \'Created Set with % entries%\'
        Function like (children 1)
         ExpressionList (children 2)
-         Identifier message
+         Identifier message_format_string
          Literal \'Got set from cache%\'
    ExpressionList (children 1)
     Identifier mutation_version

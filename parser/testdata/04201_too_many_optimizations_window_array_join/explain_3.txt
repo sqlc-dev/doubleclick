@@ -1,0 +1,99 @@
+InsertQuery   (children 2)
+ Identifier test_repro_101693
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 3)
+    ExpressionList (children 7)
+     Function toDate (alias dt) (children 1)
+      ExpressionList (children 1)
+       Literal \'2025-03-13\'
+     Function concat (alias sym) (children 1)
+      ExpressionList (children 2)
+       Literal \'B\'
+       Function toString (children 1)
+        ExpressionList (children 1)
+         Identifier c
+     Literal UInt64_1 (alias market)
+     Function round (alias px) (children 1)
+      ExpressionList (children 2)
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function plus (children 1)
+          ExpressionList (children 2)
+           Literal Float64_20
+           Function multiply (children 1)
+            ExpressionList (children 2)
+             Function modulo (children 1)
+              ExpressionList (children 2)
+               Identifier number
+               Literal UInt64_7
+             Literal Float64_0.2
+         Function multiply (children 1)
+          ExpressionList (children 2)
+           Function modulo (children 1)
+            ExpressionList (children 2)
+             Identifier number
+             Literal UInt64_3
+           Literal Float64_0.1
+       Literal UInt64_2
+     Function plus (alias qty1) (children 1)
+      ExpressionList (children 2)
+       Function modulo (children 1)
+        ExpressionList (children 2)
+         Identifier qty1
+         Literal UInt64_500
+       Literal UInt64_100
+     Function plus (alias qty2) (children 1)
+      ExpressionList (children 2)
+       Function modulo (children 1)
+        ExpressionList (children 2)
+         Identifier qty2
+         Literal UInt64_800
+       Literal UInt64_200
+     Function plus (alias ts) (children 1)
+      ExpressionList (children 2)
+       Literal UInt64_100000
+       Function multiply (children 1)
+        ExpressionList (children 2)
+         Identifier number
+         Literal UInt64_3
+    TablesInSelectQuery (children 2)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       Subquery (alias t) (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 3)
+           ExpressionList (children 3)
+            Function rowNumberInAllBlocks (alias number) (children 1)
+             ExpressionList
+            Identifier qty1
+            Identifier qty2
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              Function generateRandom (children 1)
+               ExpressionList (children 2)
+                Literal \'qty1 Int64, qty2 Int64\'
+                Literal UInt64_42
+           Literal UInt64_20
+     TablesInSelectQueryElement (children 2)
+      TableExpression (children 1)
+       Subquery (alias syms) (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 2)
+           ExpressionList (children 1)
+            Identifier number (alias c)
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              Function numbers (children 1)
+               ExpressionList (children 1)
+                Literal UInt64_3
+      TableJoin
+    ExpressionList (children 2)
+     OrderByElement (children 1)
+      Identifier sym
+     OrderByElement (children 1)
+      Identifier ts

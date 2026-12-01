@@ -1,13 +1,35 @@
-InsertQuery   (children 2)
- Identifier 03094_grouparrysorted_src
- SelectWithUnionQuery (children 1)
-  ExpressionList (children 1)
-   SelectQuery (children 3)
-    ExpressionList (children 1)
-     Asterisk
-    TablesInSelectQuery (children 1)
-     TablesInSelectQueryElement (children 1)
-      TableExpression (children 1)
-       Function generateRandom (children 1)
-        ExpressionList
-    Literal UInt64_500000
+CreateQuery 03094_grouparrysorted_dest (children 3)
+ Identifier 03094_grouparrysorted_dest
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration ServiceName (children 2)
+    DataType LowCardinality (children 1)
+     ExpressionList (children 1)
+      DataType String
+    Function CODEC (children 1)
+     ExpressionList (children 1)
+      Function ZSTD (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+   ColumnDeclaration SlowSpans (children 2)
+    DataType AggregateFunction (children 1)
+     ExpressionList (children 2)
+      Function groupArraySorted (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_100
+      TupleDataType Tuple (children 1)
+       ExpressionList (children 4)
+        DataType Int64
+        DataType DateTime64 (children 1)
+         ExpressionList (children 1)
+          Literal UInt64_9
+        DataType String
+        DataType String
+    Function CODEC (children 1)
+     ExpressionList (children 1)
+      Function ZSTD (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+ Storage definition (children 2)
+  Function AggregatingMergeTree
+  Identifier ServiceName

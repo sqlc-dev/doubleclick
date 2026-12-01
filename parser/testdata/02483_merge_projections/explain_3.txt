@@ -1,0 +1,53 @@
+CreateQuery t_merge_projections (children 3)
+ Identifier t_merge_projections
+ Columns definition (children 2)
+  ExpressionList (children 7)
+   ColumnDeclaration datetime (children 1)
+    DataType DateTime
+   ColumnDeclaration user_id (children 1)
+    DataType UInt64
+   ColumnDeclaration device_id (children 1)
+    DataType UInt64
+   ColumnDeclaration video_id (children 1)
+    DataType UInt64
+   ColumnDeclaration domain (children 1)
+    DataType LowCardinality (children 1)
+     ExpressionList (children 1)
+      DataType String
+   ColumnDeclaration bytes (children 1)
+    DataType UInt64
+   ColumnDeclaration duration (children 1)
+    DataType UInt64
+  ExpressionList (children 2)
+   Projection (children 1)
+    ProjectionSelectQuery (children 2)
+     ExpressionList (children 4)
+      Identifier datetime
+      Identifier device_id
+      Identifier bytes
+      Identifier duration
+     Identifier device_id
+   Projection (children 1)
+    ProjectionSelectQuery (children 2)
+     ExpressionList (children 4)
+      Function toStartOfHour (alias hour) (children 1)
+       ExpressionList (children 1)
+        Identifier datetime
+      Identifier domain
+      Function sum (children 1)
+       ExpressionList (children 1)
+        Identifier bytes
+      Function avg (children 1)
+       ExpressionList (children 1)
+        Identifier duration
+     ExpressionList (children 2)
+      Identifier hour
+      Identifier domain
+ Storage definition (children 3)
+  Function MergeTree
+  Function tuple (children 1)
+   ExpressionList (children 3)
+    Identifier user_id
+    Identifier device_id
+    Identifier video_id
+  Set

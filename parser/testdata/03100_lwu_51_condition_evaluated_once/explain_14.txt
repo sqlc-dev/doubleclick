@@ -1,0 +1,63 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 2)
+    Function equals (alias changed_matches_patch) (children 1)
+     ExpressionList (children 2)
+      Identifier changed_rows
+      Identifier patch_rows
+    Function greater (alias patch_part_written) (children 1)
+     ExpressionList (children 2)
+      Identifier patch_rows
+      Literal UInt64_0
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 2)
+           Subquery (alias changed_rows) (children 1)
+            SelectWithUnionQuery (children 1)
+             ExpressionList (children 1)
+              SelectQuery (children 2)
+               ExpressionList (children 1)
+                Function countIf (children 1)
+                 ExpressionList (children 1)
+                  Function equals (children 1)
+                   ExpressionList (children 2)
+                    Identifier b
+                    Literal UInt64_1
+               TablesInSelectQuery (children 1)
+                TablesInSelectQueryElement (children 1)
+                 TableExpression (children 1)
+                  TableIdentifier t_lwu_cond_once_upd
+           Subquery (alias patch_rows) (children 1)
+            SelectWithUnionQuery (children 1)
+             ExpressionList (children 1)
+              SelectQuery (children 3)
+               ExpressionList (children 1)
+                Function sum (children 1)
+                 ExpressionList (children 1)
+                  Identifier rows
+               TablesInSelectQuery (children 1)
+                TablesInSelectQueryElement (children 1)
+                 TableExpression (children 1)
+                  TableIdentifier system.parts
+               Function and (children 1)
+                ExpressionList (children 4)
+                 Function equals (children 1)
+                  ExpressionList (children 2)
+                   Identifier database
+                   Function currentDatabase (children 1)
+                    ExpressionList
+                 Function equals (children 1)
+                  ExpressionList (children 2)
+                   Identifier table
+                   Literal \'t_lwu_cond_once_upd\'
+                 Identifier active
+                 Function startsWith (children 1)
+                  ExpressionList (children 2)
+                   Identifier name
+                   Literal \'patch\'

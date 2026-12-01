@@ -1,0 +1,77 @@
+CreateQuery t_quoted_lambda (children 3)
+ Identifier t_quoted_lambda
+ Columns definition (children 2)
+  ExpressionList (children 5)
+   ColumnDeclaration user_id (children 1)
+    DataType UInt64
+   ColumnDeclaration color_map (children 1)
+    DataType Map (children 1)
+     ExpressionList (children 2)
+      DataType String
+      DataType String
+   ColumnDeclaration colors_kv (children 2)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType String
+    Function arrayMap (children 1)
+     ExpressionList (children 3)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 2)
+          Identifier my key
+          Identifier my value
+        Function concat (children 1)
+         ExpressionList (children 3)
+          Identifier my key
+          Literal \'=\'
+          Identifier my value
+      Function mapKeys (children 1)
+       ExpressionList (children 1)
+        Identifier color_map
+      Function mapValues (children 1)
+       ExpressionList (children 1)
+        Identifier color_map
+   ColumnDeclaration arr (children 1)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType String
+   ColumnDeclaration arr_keyword (children 2)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType String
+    Function arrayMap (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier select
+        Function concat (children 1)
+         ExpressionList (children 2)
+          Literal \'-\'
+          Identifier select
+      Identifier arr
+  ExpressionList (children 3)
+   Index (children 2)
+    Identifier colors_kv
+    Function text (children 1)
+     ExpressionList (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier tokenizer
+        Literal \'array\'
+   Index (children 2)
+    Identifier arr_keyword
+    Function text (children 1)
+     ExpressionList (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier tokenizer
+        Literal \'array\'
+   Index (children 2)
+    Identifier arr_keyword
+    Function bloom_filter
+ Storage definition (children 2)
+  Function MergeTree
+  Identifier user_id

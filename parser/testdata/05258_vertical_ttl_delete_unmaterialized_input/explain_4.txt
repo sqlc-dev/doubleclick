@@ -1,0 +1,63 @@
+CreateQuery merged_parts (children 2)
+ Identifier merged_parts
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 3)
+    ExpressionList (children 4)
+     Identifier p.table (alias table)
+     Identifier p.rows (alias rows)
+     Function greater (alias ttl_calculated) (children 1)
+      ExpressionList (children 2)
+       Identifier p.delete_ttl_info_min
+       Function toDateTime (children 1)
+        ExpressionList (children 1)
+         Literal UInt64_0
+     Identifier l.merge_algorithm (alias merge_algorithm)
+    TablesInSelectQuery (children 2)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier system.parts (alias p)
+     TablesInSelectQueryElement (children 2)
+      TableExpression (children 1)
+       Subquery (alias l) (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 3)
+           ExpressionList (children 3)
+            Identifier table
+            Identifier part_name
+            Identifier merge_algorithm
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier system.part_log
+           Function and (children 1)
+            ExpressionList (children 2)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier database
+               Function currentDatabase (children 1)
+                ExpressionList
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier event_type
+               Literal \'MergeParts\'
+      TableJoin (children 1)
+       Function and (children 1)
+        ExpressionList (children 2)
+         Function equals (children 1)
+          ExpressionList (children 2)
+           Identifier p.table
+           Identifier l.table
+         Function equals (children 1)
+          ExpressionList (children 2)
+           Identifier p.name
+           Identifier l.part_name
+    Function and (children 1)
+     ExpressionList (children 2)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier p.database
+        Function currentDatabase (children 1)
+         ExpressionList
+      Identifier p.active

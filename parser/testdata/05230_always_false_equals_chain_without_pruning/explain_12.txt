@@ -1,0 +1,66 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 1)
+    Function count (children 1)
+     ExpressionList
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 1)
+           Identifier m.k
+          TablesInSelectQuery (children 2)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier t_left (alias m)
+           TablesInSelectQueryElement (children 2)
+            TableExpression (children 1)
+             Subquery (alias p) (children 1)
+              SelectWithUnionQuery (children 1)
+               ExpressionList (children 1)
+                SelectQuery (children 4)
+                 ExpressionList (children 2)
+                  Identifier k
+                  Function argMax (alias sev) (children 1)
+                   ExpressionList (children 2)
+                    Identifier sev
+                    Identifier v
+                 TablesInSelectQuery (children 1)
+                  TablesInSelectQueryElement (children 1)
+                   TableExpression (children 1)
+                    TableIdentifier t_right
+                 Function throwIf (children 1)
+                  ExpressionList (children 2)
+                   Function greaterOrEquals (children 1)
+                    ExpressionList (children 2)
+                     Identifier v
+                     Literal UInt64_0
+                   Literal \'right side executed\'
+                 ExpressionList (children 1)
+                  Identifier k
+            TableJoin (children 1)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier m.k
+               Identifier p.k
+          Function and (children 1)
+           ExpressionList (children 2)
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Function ifNull (children 1)
+               ExpressionList (children 2)
+                Identifier p.sev
+                Identifier m.sev
+              Literal \'Low\'
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Function ifNull (children 1)
+               ExpressionList (children 2)
+                Identifier p.sev
+                Identifier m.sev
+              Literal \'Medium\'
+          Set

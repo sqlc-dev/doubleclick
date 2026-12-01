@@ -1,0 +1,32 @@
+CreateQuery test_ttl_agg_mixed_variant_finalize (children 3)
+ Identifier test_ttl_agg_mixed_variant_finalize
+ Columns definition (children 1)
+  ExpressionList (children 3)
+   ColumnDeclaration key (children 1)
+    DataType UInt64
+   ColumnDeclaration v (children 1)
+    DataType Variant (children 1)
+     ExpressionList (children 2)
+      DataType AggregateFunction (children 1)
+       ExpressionList (children 2)
+        Identifier max
+        DataType UInt32
+      DataType UInt32
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier key
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function isNotNull (children 1)
+     ExpressionList (children 1)
+      Function finalizeAggregation (children 1)
+       ExpressionList (children 1)
+        Identifier v

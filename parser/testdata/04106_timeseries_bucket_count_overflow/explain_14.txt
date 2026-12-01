@@ -1,0 +1,48 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 6)
+    Function CAST (alias timestamps) (children 1)
+     ExpressionList (children 2)
+      Literal \'[110, 120, 130, 140, 190, 200, 210, 220, 230]\'
+      Literal \'Array(DateTime)\'
+    Function CAST (alias values) (children 1)
+     ExpressionList (children 2)
+      Literal \'[1, 1, 3, 4, 5, 5, 8, 12, 13]\'
+      Literal \'Array(Float32)\'
+    Literal UInt64_90 (alias start_ts)
+    Literal UInt64_210 (alias end_ts)
+    Literal UInt64_15 (alias step_s)
+    Literal UInt64_30 (alias window_s)
+   ExpressionList (children 1)
+    Function timeSeriesResampleToGridWithStaleness (alias happy_path) (children 2)
+     ExpressionList (children 2)
+      Identifier timestamp
+      Identifier value
+     ExpressionList (children 4)
+      Identifier start_ts
+      Identifier end_ts
+      Identifier step_s
+      Identifier window_s
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 3)
+           Function arrayJoin (alias ts_and_val) (children 1)
+            ExpressionList (children 1)
+             Function arrayZip (children 1)
+              ExpressionList (children 2)
+               Identifier timestamps
+               Identifier values
+           Function tupleElement (alias timestamp) (children 1)
+            ExpressionList (children 2)
+             Identifier ts_and_val
+             Literal UInt64_1
+           Function tupleElement (alias value) (children 1)
+            ExpressionList (children 2)
+             Identifier ts_and_val
+             Literal UInt64_2

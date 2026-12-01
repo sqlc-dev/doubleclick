@@ -1,0 +1,63 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 5)
+    Literal \'num_merging_sorted\'
+    Function greaterOrEquals (children 1)
+     ExpressionList (children 2)
+      Function countIf (children 1)
+       ExpressionList (children 1)
+        Function like (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \'%MergingSorted%\'
+      Literal UInt64_1
+    Literal \'num_sources\'
+    Function sumIf (alias num_sources) (children 1)
+     ExpressionList (children 2)
+      Function toUInt64OrDefault (children 1)
+       ExpressionList (children 2)
+        Function extract (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \'× (\\\\d+)\'
+        Function toUInt64 (children 1)
+         ExpressionList (children 1)
+          Literal UInt64_1
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%MergeTreeSelect(pool: ReadPoolParallelReplicasInOrder%\'
+    Function greaterOrEquals (children 1)
+     ExpressionList (children 2)
+      Identifier num_sources
+      Literal UInt64_4
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN PIPELINE\'
+               Literal \'\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 3)
+                   ExpressionList (children 1)
+                    Identifier a
+                   TablesInSelectQuery (children 1)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      TableIdentifier t_in_order_splits
+                   ExpressionList (children 1)
+                    OrderByElement (children 1)
+                     Identifier a

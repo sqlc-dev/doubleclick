@@ -1,0 +1,51 @@
+CreateQuery test_zipkin (children 2)
+ Identifier test_zipkin
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 2)
+    ExpressionList (children 8)
+     Function lower (alias traceId) (children 1)
+      ExpressionList (children 1)
+       Function hex (children 1)
+        ExpressionList (children 1)
+         Function reinterpretAsFixedString (children 1)
+          ExpressionList (children 1)
+           Identifier trace_id
+     Function lower (alias parentId) (children 1)
+      ExpressionList (children 1)
+       Function hex (children 1)
+        ExpressionList (children 1)
+         Identifier parent_span_id
+     Function lower (alias id) (children 1)
+      ExpressionList (children 1)
+       Function hex (children 1)
+        ExpressionList (children 1)
+         Identifier span_id
+     Identifier operation_name (alias name)
+     Identifier start_time_us (alias timestamp)
+     Function minus (alias duration) (children 1)
+      ExpressionList (children 2)
+       Identifier finish_time_us
+       Identifier start_time_us
+     Function CAST (alias localEndpoint) (children 1)
+      ExpressionList (children 2)
+       Function tuple (children 1)
+        ExpressionList (children 1)
+         Literal \'clickhouse\'
+       Literal \'Tuple(serviceName text)\'
+     Function CAST (alias tags) (children 1)
+      ExpressionList (children 2)
+       Function tuple (children 1)
+        ExpressionList (children 1)
+         Function arrayElement (children 1)
+          ExpressionList (children 2)
+           Identifier attribute.values
+           Function indexOf (children 1)
+            ExpressionList (children 2)
+             Identifier attribute.names
+             Literal \'db.statement\'
+       Literal \'Tuple("db.statement" text)\'
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier test_otel_nested

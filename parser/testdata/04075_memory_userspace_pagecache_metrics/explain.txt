@@ -1,0 +1,105 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 5)
+    Subquery (alias metrics) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Function groupArray (children 1)
+          ExpressionList (children 1)
+           Function tuple (children 1)
+            ExpressionList (children 2)
+             Identifier metric
+             Identifier value
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.asynchronous_metrics
+        Function in (children 1)
+         ExpressionList (children 2)
+          Identifier metric
+          Literal Tuple_(\'CGroupMemoryUsed\', \'CGroupMemoryUsedWithoutPageCache\')
+    Function arrayCount (alias has_used) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier x
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function tupleElement (children 1)
+           ExpressionList (children 2)
+            Identifier x
+            Literal UInt64_1
+          Literal \'CGroupMemoryUsed\'
+      Identifier metrics
+    Function arrayCount (alias has_without_cache) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier x
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function tupleElement (children 1)
+           ExpressionList (children 2)
+            Identifier x
+            Literal UInt64_1
+          Literal \'CGroupMemoryUsedWithoutPageCache\'
+      Identifier metrics
+    Function arrayFirst (alias used) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier x
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function tupleElement (children 1)
+           ExpressionList (children 2)
+            Identifier x
+            Literal UInt64_1
+          Literal \'CGroupMemoryUsed\'
+      Identifier metrics
+    Function arrayFirst (alias without_cache) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier x
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function tupleElement (children 1)
+           ExpressionList (children 2)
+            Identifier x
+            Literal UInt64_1
+          Literal \'CGroupMemoryUsedWithoutPageCache\'
+      Identifier metrics
+   ExpressionList (children 2)
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier has_used
+      Identifier has_without_cache
+    Function if (children 1)
+     ExpressionList (children 3)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier has_used
+        Literal UInt64_1
+      Function lessOrEquals (children 1)
+       ExpressionList (children 2)
+        Function tupleElement (children 1)
+         ExpressionList (children 2)
+          Identifier without_cache
+          Literal UInt64_2
+        Function tupleElement (children 1)
+         ExpressionList (children 2)
+          Identifier used
+          Literal UInt64_2
+      Literal UInt64_1

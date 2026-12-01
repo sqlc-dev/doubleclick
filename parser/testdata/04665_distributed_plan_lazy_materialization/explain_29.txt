@@ -1,0 +1,162 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 3)
+    Subquery (alias key_only_query) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Function argMax (children 1)
+          ExpressionList (children 2)
+           Identifier initial_query_id
+           Identifier event_time_microseconds
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.query_log
+        Function and (children 1)
+         ExpressionList (children 4)
+          Function greaterOrEquals (children 1)
+           ExpressionList (children 2)
+            Identifier event_date
+            Function yesterday (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier type
+            Literal \'QueryFinish\'
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier current_database
+            Function currentDatabase (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier log_comment
+            Literal \'04665_key_only\'
+    Subquery (alias lazy_on_query) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Function argMax (children 1)
+          ExpressionList (children 2)
+           Identifier initial_query_id
+           Identifier event_time_microseconds
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.query_log
+        Function and (children 1)
+         ExpressionList (children 4)
+          Function greaterOrEquals (children 1)
+           ExpressionList (children 2)
+            Identifier event_date
+            Function yesterday (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier type
+            Literal \'QueryFinish\'
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier current_database
+            Function currentDatabase (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier log_comment
+            Literal \'04665_lazy_on\'
+    Subquery (alias lazy_off_query) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Function argMax (children 1)
+          ExpressionList (children 2)
+           Identifier initial_query_id
+           Identifier event_time_microseconds
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.query_log
+        Function and (children 1)
+         ExpressionList (children 4)
+          Function greaterOrEquals (children 1)
+           ExpressionList (children 2)
+            Identifier event_date
+            Function yesterday (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier type
+            Literal \'QueryFinish\'
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier current_database
+            Function currentDatabase (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier log_comment
+            Literal \'04665_lazy_off\'
+   ExpressionList (children 2)
+    Literal \'payload almost free\'
+    Function less (children 1)
+     ExpressionList (children 2)
+      Function multiply (children 1)
+       ExpressionList (children 2)
+        Function minus (children 1)
+         ExpressionList (children 2)
+          Identifier payload_bytes
+          Identifier key_only_bytes
+        Literal UInt64_4
+      Function minus (children 1)
+       ExpressionList (children 2)
+        Identifier no_lazy_bytes
+        Identifier key_only_bytes
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 3)
+          ExpressionList (children 3)
+           Function sumIf (alias key_only_bytes) (children 1)
+            ExpressionList (children 2)
+             Identifier read_bytes
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier initial_query_id
+               Identifier key_only_query
+           Function sumIf (alias payload_bytes) (children 1)
+            ExpressionList (children 2)
+             Identifier read_bytes
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier initial_query_id
+               Identifier lazy_on_query
+           Function sumIf (alias no_lazy_bytes) (children 1)
+            ExpressionList (children 2)
+             Identifier read_bytes
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier initial_query_id
+               Identifier lazy_off_query
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier system.query_log
+          Function and (children 1)
+           ExpressionList (children 2)
+            Function greaterOrEquals (children 1)
+             ExpressionList (children 2)
+              Identifier event_date
+              Function yesterday (children 1)
+               ExpressionList
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier type
+              Literal \'QueryFinish\'

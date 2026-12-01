@@ -1,108 +1,55 @@
 SelectWithUnionQuery (children 2)
  ExpressionList (children 1)
-  SelectQuery (children 5)
-   ExpressionList (children 2)
-    Identifier s_name
-    Function count (alias numwait) (children 1)
-     ExpressionList (children 1)
-      Asterisk
-   TablesInSelectQuery (children 4)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function divide (alias avg_yearly) (children 1)
+     ExpressionList (children 2)
+      Function sum (children 1)
+       ExpressionList (children 1)
+        Identifier l_extendedprice
+      Literal Float64_7
+   TablesInSelectQuery (children 2)
     TablesInSelectQueryElement (children 1)
      TableExpression (children 1)
-      TableIdentifier supplier
+      TableIdentifier lineitem
     TablesInSelectQueryElement (children 2)
      TableExpression (children 1)
-      TableIdentifier lineitem (alias l1)
-     TableJoin
-    TablesInSelectQueryElement (children 2)
-     TableExpression (children 1)
-      TableIdentifier orders
-     TableJoin
-    TablesInSelectQueryElement (children 2)
-     TableExpression (children 1)
-      TableIdentifier nation
+      TableIdentifier part
      TableJoin
    Function and (children 1)
-    ExpressionList (children 8)
+    ExpressionList (children 4)
      Function equals (children 1)
       ExpressionList (children 2)
-       Identifier s_suppkey
-       Identifier l1.l_suppkey
+       Identifier p_partkey
+       Identifier l_partkey
      Function equals (children 1)
       ExpressionList (children 2)
-       Identifier o_orderkey
-       Identifier l1.l_orderkey
+       Identifier p_brand
+       Literal \'Brand#23\'
      Function equals (children 1)
       ExpressionList (children 2)
-       Identifier o_orderstatus
-       Literal \'F\'
-     Function greater (children 1)
+       Identifier p_container
+       Literal \'MED BOX\'
+     Function less (children 1)
       ExpressionList (children 2)
-       Identifier l1.l_receiptdate
-       Identifier l1.l_commitdate
-     Function exists (children 1)
-      ExpressionList (children 1)
+       Identifier l_quantity
        Subquery (children 1)
         SelectWithUnionQuery (children 1)
          ExpressionList (children 1)
           SelectQuery (children 3)
            ExpressionList (children 1)
-            Asterisk
+            Function multiply (children 1)
+             ExpressionList (children 2)
+              Literal Float64_0.2
+              Function avg (children 1)
+               ExpressionList (children 1)
+                Identifier l_quantity
            TablesInSelectQuery (children 1)
             TablesInSelectQueryElement (children 1)
              TableExpression (children 1)
-              TableIdentifier lineitem (alias l2)
-           Function and (children 1)
+              TableIdentifier lineitem
+           Function equals (children 1)
             ExpressionList (children 2)
-             Function equals (children 1)
-              ExpressionList (children 2)
-               Identifier l2.l_orderkey
-               Identifier l1.l_orderkey
-             Function notEquals (children 1)
-              ExpressionList (children 2)
-               Identifier l2.l_suppkey
-               Identifier l1.l_suppkey
-     Function not (children 1)
-      ExpressionList (children 1)
-       Function exists (children 1)
-        ExpressionList (children 1)
-         Subquery (children 1)
-          SelectWithUnionQuery (children 1)
-           ExpressionList (children 1)
-            SelectQuery (children 3)
-             ExpressionList (children 1)
-              Asterisk
-             TablesInSelectQuery (children 1)
-              TablesInSelectQueryElement (children 1)
-               TableExpression (children 1)
-                TableIdentifier lineitem (alias l3)
-             Function and (children 1)
-              ExpressionList (children 3)
-               Function equals (children 1)
-                ExpressionList (children 2)
-                 Identifier l3.l_orderkey
-                 Identifier l1.l_orderkey
-               Function notEquals (children 1)
-                ExpressionList (children 2)
-                 Identifier l3.l_suppkey
-                 Identifier l1.l_suppkey
-               Function greater (children 1)
-                ExpressionList (children 2)
-                 Identifier l3.l_receiptdate
-                 Identifier l3.l_commitdate
-     Function equals (children 1)
-      ExpressionList (children 2)
-       Identifier s_nationkey
-       Identifier n_nationkey
-     Function equals (children 1)
-      ExpressionList (children 2)
-       Identifier n_name
-       Literal \'SAUDI ARABIA\'
-   ExpressionList (children 1)
-    Identifier s_name
-   ExpressionList (children 2)
-    OrderByElement (children 1)
-     Identifier numwait
-    OrderByElement (children 1)
-     Identifier s_name
+             Identifier l_partkey
+             Identifier p_partkey
  Identifier Null

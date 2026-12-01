@@ -40,7 +40,7 @@ SelectWithUnionQuery (children 1)
             Function arrayElement (children 1)
              ExpressionList (children 2)
               Identifier ProfileEvents
-              Literal \'ExternalJoinWritePart\'
+              Literal \'ExternalSortWritePart\'
           Literal UInt64_1
         Function greaterOrEquals (children 1)
          ExpressionList (children 2)
@@ -49,8 +49,8 @@ SelectWithUnionQuery (children 1)
             Function arrayElement (children 1)
              ExpressionList (children 2)
               Identifier ProfileEvents
-              Literal \'ExternalJoinMerge\'
-          Literal UInt64_0
+              Literal \'ExternalSortMerge\'
+          Literal UInt64_1
         Function greaterOrEquals (children 1)
          ExpressionList (children 2)
           Function any (children 1)
@@ -58,7 +58,7 @@ SelectWithUnionQuery (children 1)
             Function arrayElement (children 1)
              ExpressionList (children 2)
               Identifier ProfileEvents
-              Literal \'ExternalJoinCompressedBytes\'
+              Literal \'ExternalSortCompressedBytes\'
           Literal UInt64_100000
         Function greaterOrEquals (children 1)
          ExpressionList (children 2)
@@ -67,7 +67,7 @@ SelectWithUnionQuery (children 1)
             Function arrayElement (children 1)
              ExpressionList (children 2)
               Identifier ProfileEvents
-              Literal \'ExternalJoinUncompressedBytes\'
+              Literal \'ExternalSortUncompressedBytes\'
           Literal UInt64_100000
         Function equals (children 1)
          ExpressionList (children 2)
@@ -93,7 +93,20 @@ SelectWithUnionQuery (children 1)
      TableExpression (children 1)
       TableIdentifier system.query_log
    Function and (children 1)
-    ExpressionList (children 4)
+    ExpressionList (children 6)
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function now (children 1)
+          ExpressionList
+         Literal UInt64_600
      Function equals (children 1)
       ExpressionList (children 2)
        Identifier current_database
@@ -102,7 +115,7 @@ SelectWithUnionQuery (children 1)
      Function equals (children 1)
       ExpressionList (children 2)
        Identifier log_comment
-       Literal \'02402_external_disk_mertrics/join\'
+       Literal \'02402_external_disk_mertrics/sort\'
      Function ilike (children 1)
       ExpressionList (children 2)
        Identifier query

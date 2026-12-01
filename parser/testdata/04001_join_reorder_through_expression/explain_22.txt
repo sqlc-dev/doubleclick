@@ -1,0 +1,111 @@
+Explain EXPLAIN (children 2)
+ Set
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 3)
+    ExpressionList (children 1)
+     Asterisk
+    TablesInSelectQuery (children 2)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       Subquery (alias l) (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 2)
+           ExpressionList (children 3)
+            Identifier t0.id
+            Function upper (alias key) (children 1)
+             ExpressionList (children 1)
+              Identifier t0.val
+            Function concat (alias attr) (children 1)
+             ExpressionList (children 2)
+              Identifier t0.val
+              Function lower (children 1)
+               ExpressionList (children 1)
+                Identifier t1.val
+           TablesInSelectQuery (children 2)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              Subquery (alias t0) (children 1)
+               SelectWithUnionQuery (children 1)
+                ExpressionList (children 1)
+                 SelectQuery (children 2)
+                  ExpressionList (children 2)
+                   Function plus (alias id) (children 1)
+                    ExpressionList (children 2)
+                     Identifier id
+                     Literal UInt64_1
+                   Identifier val
+                  TablesInSelectQuery (children 1)
+                   TablesInSelectQueryElement (children 1)
+                    TableExpression (children 1)
+                     TableIdentifier t0
+            TablesInSelectQueryElement (children 2)
+             TableExpression (children 1)
+              Subquery (alias t1) (children 1)
+               SelectWithUnionQuery (children 1)
+                ExpressionList (children 1)
+                 SelectQuery (children 2)
+                  ExpressionList (children 2)
+                   Identifier id
+                   Identifier val
+                  TablesInSelectQuery (children 1)
+                   TablesInSelectQueryElement (children 1)
+                    TableExpression (children 1)
+                     TableIdentifier t1
+             TableJoin (children 1)
+              Function equals (children 1)
+               ExpressionList (children 2)
+                Identifier t0.id
+                Identifier t1.id
+     TablesInSelectQueryElement (children 2)
+      TableExpression (children 1)
+       Subquery (alias r) (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 2)
+           ExpressionList (children 2)
+            Function plus (children 1)
+             ExpressionList (children 2)
+              Identifier t2.id
+              Identifier t3.id
+            Function repeat (alias key) (children 1)
+             ExpressionList (children 2)
+              Identifier t3.val
+              Literal UInt64_2
+           TablesInSelectQuery (children 2)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier t2
+            TablesInSelectQueryElement (children 2)
+             TableExpression (children 1)
+              Subquery (alias t3) (children 1)
+               SelectWithUnionQuery (children 1)
+                ExpressionList (children 1)
+                 SelectQuery (children 2)
+                  ExpressionList (children 2)
+                   Function CAST (alias id) (children 1)
+                    ExpressionList (children 2)
+                     Function minus (children 1)
+                      ExpressionList (children 2)
+                       Identifier id
+                       Literal UInt64_1
+                     Literal \'UInt64\'
+                   Identifier val
+                  TablesInSelectQuery (children 1)
+                   TablesInSelectQueryElement (children 1)
+                    TableExpression (children 1)
+                     TableIdentifier t3
+             TableJoin (children 1)
+              Function equals (children 1)
+               ExpressionList (children 2)
+                Identifier t2.attr
+                Identifier t3.id
+      TableJoin (children 1)
+       Function equals (children 1)
+        ExpressionList (children 2)
+         Identifier l.key
+         Identifier r.key
+    ExpressionList (children 1)
+     OrderByElement (children 1)
+      Identifier l.id

@@ -1,0 +1,115 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function if (children 1)
+     ExpressionList (children 3)
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%dv_dashboard%\'
+      Literal \'dv_dashboard\'
+      Function if (children 1)
+       ExpressionList (children 3)
+        Function like (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \'%v_dashboard%\'
+        Literal \'v_dashboard\'
+        Function if (children 1)
+         ExpressionList (children 3)
+          Function or (children 1)
+           ExpressionList (children 2)
+            Function like (children 1)
+             ExpressionList (children 2)
+              Identifier explain
+              Literal \'%t_ssp%\'
+            Function like (children 1)
+             ExpressionList (children 2)
+              Identifier explain
+              Literal \'%t_dsp%\'
+          Literal \'base_table\'
+          Literal \'other\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Function viewExplain (children 1)
+       ExpressionList (children 3)
+        Literal \'EXPLAIN\'
+        Literal \'\'
+        Subquery (children 1)
+         SelectWithUnionQuery (children 1)
+          ExpressionList (children 1)
+           SelectQuery (children 7)
+            ExpressionList (children 5)
+             Function sum (alias Bids) (children 1)
+              ExpressionList (children 1)
+               Identifier bids
+             Function sum (alias BidRequests) (children 1)
+              ExpressionList (children 1)
+               Identifier bid_requests
+             Function sum (alias Impressions) (children 1)
+              ExpressionList (children 1)
+               Identifier impressions
+             Function sum (alias Clicks) (children 1)
+              ExpressionList (children 1)
+               Identifier clicks
+             Function toStartOfDay (alias Day) (children 1)
+              ExpressionList (children 2)
+               Identifier hour
+               Literal \'Europe/Paris\'
+            TablesInSelectQuery (children 1)
+             TablesInSelectQueryElement (children 1)
+              TableExpression (children 1)
+               TableIdentifier dv_dashboard
+            Function and (children 1)
+             ExpressionList (children 4)
+              Function greaterOrEquals (children 1)
+               ExpressionList (children 2)
+                Identifier hour
+                Function toDateTime (children 1)
+                 ExpressionList (children 2)
+                  Literal \'2026-01-01 00:00:00\'
+                  Literal \'Europe/Paris\'
+              Function less (children 1)
+               ExpressionList (children 2)
+                Identifier hour
+                Function toDateTime (children 1)
+                 ExpressionList (children 2)
+                  Literal \'2026-03-01 00:00:00\'
+                  Literal \'Europe/Paris\'
+              Function in (children 1)
+               ExpressionList (children 2)
+                Function if (children 1)
+                 ExpressionList (children 3)
+                  Function notEquals (children 1)
+                   ExpressionList (children 2)
+                    Identifier child_deal_id
+                    Literal UInt64_0
+                  Identifier child_deal_id
+                  Identifier deal_id
+                Literal UInt64_200
+              Function in (children 1)
+               ExpressionList (children 2)
+                Identifier network_id
+                Literal UInt64_3050
+            ExpressionList (children 1)
+             Identifier Day
+            Function or (children 1)
+             ExpressionList (children 2)
+              Function notEquals (children 1)
+               ExpressionList (children 2)
+                Identifier Impressions
+                Literal UInt64_0
+              Function notEquals (children 1)
+               ExpressionList (children 2)
+                Identifier Bids
+                Literal UInt64_0
+            ExpressionList (children 1)
+             OrderByElement (children 1)
+              Identifier Day
+            Set
+   Function like (children 1)
+    ExpressionList (children 2)
+     Identifier explain
+     Literal \'%ReadFromRemoteParallelReplicas%\'

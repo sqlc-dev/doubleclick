@@ -1,0 +1,69 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 3)
+    Function round (alias direct) (children 1)
+     ExpressionList (children 2)
+      Identifier direct
+      Literal UInt64_4
+    Function round (alias roundtrip) (children 1)
+     ExpressionList (children 2)
+      Identifier roundtrip
+      Literal UInt64_4
+    Function less (children 1)
+     ExpressionList (children 2)
+      Function abs (children 1)
+       ExpressionList (children 1)
+        Function minus (children 1)
+         ExpressionList (children 2)
+          Identifier direct
+          Identifier roundtrip
+      Literal Float64_1e-9
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 2)
+           Function finalizeAggregation (alias direct) (children 1)
+            ExpressionList (children 1)
+             Identifier st
+           Function finalizeAggregation (alias roundtrip) (children 1)
+            ExpressionList (children 1)
+             Function CAST (children 1)
+              ExpressionList (children 2)
+               Function CAST (children 1)
+                ExpressionList (children 2)
+                 Identifier st
+                 Literal \'String\'
+               Literal \'AggregateFunction(theilsU, UInt8, UInt8)\'
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Subquery (children 1)
+              SelectWithUnionQuery (children 1)
+               ExpressionList (children 1)
+                SelectQuery (children 2)
+                 ExpressionList (children 1)
+                  Function theilsUState (alias st) (children 1)
+                   ExpressionList (children 2)
+                    Function toUInt8 (children 1)
+                     ExpressionList (children 1)
+                      Function modulo (children 1)
+                       ExpressionList (children 2)
+                        Identifier number
+                        Literal UInt64_10
+                    Function toUInt8 (children 1)
+                     ExpressionList (children 1)
+                      Function modulo (children 1)
+                       ExpressionList (children 2)
+                        Identifier number
+                        Literal UInt64_6
+                 TablesInSelectQuery (children 1)
+                  TablesInSelectQueryElement (children 1)
+                   TableExpression (children 1)
+                    Function numbers (children 1)
+                     ExpressionList (children 1)
+                      Literal UInt64_10000

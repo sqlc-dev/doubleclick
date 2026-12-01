@@ -1,0 +1,80 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 3)
+    Function arrayJoin (alias n) (children 1)
+     ExpressionList (children 1)
+      Function range (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_12
+    Literal \'key-key-key-key+\' (alias key16)
+    Function encrypt (alias good) (children 1)
+     ExpressionList (children 3)
+      Literal \'aes-128-cbc\'
+      Function repeat (children 1)
+       ExpressionList (children 2)
+        Literal \'[HIDDEN]\'
+        Function multiply (children 1)
+         ExpressionList (children 2)
+          Identifier n
+          Literal \'[HIDDEN]\'
+      Identifier key16
+   ExpressionList (children 7)
+    Identifier n
+    Function isNull (alias good_is_null) (children 1)
+     ExpressionList (children 1)
+      Function tryDecrypt (children 1)
+       ExpressionList (children 3)
+        Literal \'aes-128-cbc\'
+        Identifier good
+        Identifier key16
+    Function isNull (alias truncated_is_null) (children 1)
+     ExpressionList (children 1)
+      Function tryDecrypt (children 1)
+       ExpressionList (children 3)
+        Literal \'aes-128-cbc\'
+        Function substring (children 1)
+         ExpressionList (children 3)
+          Identifier good
+          Literal \'[HIDDEN]\'
+          Function minus (children 1)
+           ExpressionList (children 2)
+            Function length (children 1)
+             ExpressionList (children 1)
+              Identifier good
+            Literal \'[HIDDEN]\'
+        Identifier key16
+    Function isNull (alias extended_is_null) (children 1)
+     ExpressionList (children 1)
+      Function tryDecrypt (children 1)
+       ExpressionList (children 3)
+        Literal \'aes-128-cbc\'
+        Function concat (children 1)
+         ExpressionList (children 2)
+          Identifier good
+          Literal \'[HIDDEN]\'
+        Identifier key16
+    Function isNull (alias wrongkey_is_null) (children 1)
+     ExpressionList (children 1)
+      Function tryDecrypt (children 1)
+       ExpressionList (children 3)
+        Literal \'aes-128-cbc\'
+        Identifier good
+        Literal \'[HIDDEN]\'
+    Function isNull (alias zeros_is_null) (children 1)
+     ExpressionList (children 1)
+      Function tryDecrypt (children 1)
+       ExpressionList (children 3)
+        Literal \'aes-128-ecb\'
+        Function unhex (children 1)
+         ExpressionList (children 1)
+          Literal \'[HIDDEN]\'
+        Identifier key16
+    Function tryDecrypt (alias empty_result) (children 1)
+     ExpressionList (children 3)
+      Literal \'aes-128-cbc\'
+      Literal \'[HIDDEN]\'
+      Identifier key16
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier n

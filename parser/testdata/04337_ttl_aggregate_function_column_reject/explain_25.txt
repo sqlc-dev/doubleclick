@@ -1,0 +1,28 @@
+CreateQuery test_ttl_agg_group_by_set (children 3)
+ Identifier test_ttl_agg_group_by_set
+ Columns definition (children 1)
+  ExpressionList (children 4)
+   ColumnDeclaration key (children 1)
+    DataType UInt64
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+   ColumnDeclaration ts (children 1)
+    DataType AggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier max
+      DataType DateTime64 (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_3
+   ColumnDeclaration out (children 1)
+    DataType DateTime
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier key
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1

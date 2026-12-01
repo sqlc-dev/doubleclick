@@ -1,0 +1,49 @@
+CreateQuery mv_correlated (children 3)
+ Identifier mv_correlated
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 2)
+    ExpressionList (children 4)
+     Literal \'correlated\' (alias name)
+     Identifier s.k (alias k)
+     Subquery (alias c_self) (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 3)
+         ExpressionList (children 1)
+          Function count (children 1)
+           ExpressionList
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier src (alias t)
+         Function equals (children 1)
+          ExpressionList (children 2)
+           Identifier t.k
+           Identifier s.k
+     Function ifNull (alias c_prev) (children 1)
+      ExpressionList (children 2)
+       Subquery (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 3)
+           ExpressionList (children 1)
+            Function count (children 1)
+             ExpressionList
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier src (alias t)
+           Function equals (children 1)
+            ExpressionList (children 2)
+             Identifier t.k
+             Function minus (children 1)
+              ExpressionList (children 2)
+               Identifier s.k
+               Literal UInt64_1
+       Literal UInt64_0
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier src (alias s)
+ ViewTargets

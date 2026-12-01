@@ -1,55 +1,121 @@
 SelectWithUnionQuery (children 2)
  ExpressionList (children 1)
-  SelectQuery (children 3)
-   ExpressionList (children 1)
-    Function divide (alias avg_yearly) (children 1)
-     ExpressionList (children 2)
-      Function sum (children 1)
-       ExpressionList (children 1)
-        Identifier l_extendedprice
-      Literal Float64_7
-   TablesInSelectQuery (children 2)
+  SelectQuery (children 4)
+   ExpressionList (children 8)
+    Identifier s_acctbal
+    Identifier s_name
+    Identifier n_name
+    Identifier p_partkey
+    Identifier p_mfgr
+    Identifier s_address
+    Identifier s_phone
+    Identifier s_comment
+   TablesInSelectQuery (children 5)
     TablesInSelectQueryElement (children 1)
      TableExpression (children 1)
-      TableIdentifier lineitem
+      TableIdentifier part
     TablesInSelectQueryElement (children 2)
      TableExpression (children 1)
-      TableIdentifier part
+      TableIdentifier supplier
+     TableJoin
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier partsupp
+     TableJoin
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier nation
+     TableJoin
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier region
      TableJoin
    Function and (children 1)
-    ExpressionList (children 4)
+    ExpressionList (children 8)
      Function equals (children 1)
       ExpressionList (children 2)
        Identifier p_partkey
-       Identifier l_partkey
+       Identifier ps_partkey
      Function equals (children 1)
       ExpressionList (children 2)
-       Identifier p_brand
-       Literal \'Brand#23\'
+       Identifier s_suppkey
+       Identifier ps_suppkey
      Function equals (children 1)
       ExpressionList (children 2)
-       Identifier p_container
-       Literal \'MED BOX\'
-     Function less (children 1)
+       Identifier p_size
+       Literal UInt64_15
+     Function like (children 1)
       ExpressionList (children 2)
-       Identifier l_quantity
+       Identifier p_type
+       Literal \'%BRASS\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier s_nationkey
+       Identifier n_nationkey
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier n_regionkey
+       Identifier r_regionkey
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier r_name
+       Literal \'EUROPE\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier ps_supplycost
        Subquery (children 1)
         SelectWithUnionQuery (children 1)
          ExpressionList (children 1)
           SelectQuery (children 3)
            ExpressionList (children 1)
-            Function multiply (children 1)
-             ExpressionList (children 2)
-              Literal Float64_0.2
-              Function avg (children 1)
-               ExpressionList (children 1)
-                Identifier l_quantity
-           TablesInSelectQuery (children 1)
+            Function min (children 1)
+             ExpressionList (children 1)
+              Identifier ps_supplycost
+           TablesInSelectQuery (children 4)
             TablesInSelectQueryElement (children 1)
              TableExpression (children 1)
-              TableIdentifier lineitem
-           Function equals (children 1)
-            ExpressionList (children 2)
-             Identifier l_partkey
-             Identifier p_partkey
+              TableIdentifier partsupp
+            TablesInSelectQueryElement (children 2)
+             TableExpression (children 1)
+              TableIdentifier supplier
+             TableJoin
+            TablesInSelectQueryElement (children 2)
+             TableExpression (children 1)
+              TableIdentifier nation
+             TableJoin
+            TablesInSelectQueryElement (children 2)
+             TableExpression (children 1)
+              TableIdentifier region
+             TableJoin
+           Function and (children 1)
+            ExpressionList (children 5)
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier p_partkey
+               Identifier ps_partkey
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier s_suppkey
+               Identifier ps_suppkey
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier s_nationkey
+               Identifier n_nationkey
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier n_regionkey
+               Identifier r_regionkey
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier r_name
+               Literal \'EUROPE\'
+   ExpressionList (children 4)
+    OrderByElement (children 1)
+     Identifier s_acctbal
+    OrderByElement (children 1)
+     Identifier n_name
+    OrderByElement (children 1)
+     Identifier s_name
+    OrderByElement (children 1)
+     Identifier p_partkey
  Identifier Null

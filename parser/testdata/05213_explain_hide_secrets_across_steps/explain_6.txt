@@ -1,0 +1,48 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 1)
+    Function countIf (alias join_logical_leaks) (children 1)
+     ExpressionList (children 1)
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%SEKRIT_JOINKEY%\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Function viewExplain (children 1)
+       ExpressionList (children 3)
+        Literal \'EXPLAIN PLAN\'
+        Literal \'actions = 1, pretty = 1, keep_logical_steps = 1\'
+        Subquery (children 1)
+         SelectWithUnionQuery (children 1)
+          ExpressionList (children 1)
+           SelectQuery (children 2)
+            ExpressionList (children 1)
+             Identifier n.number
+            TablesInSelectQuery (children 2)
+             TablesInSelectQueryElement (children 1)
+              TableExpression (children 1)
+               Function numbers (alias n) (children 1)
+                ExpressionList (children 1)
+                 Literal UInt64_1
+             TablesInSelectQueryElement (children 2)
+              TableExpression (children 1)
+               Subquery (alias s) (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 1)
+                   ExpressionList (children 1)
+                    Literal \'SEKRIT_JOINKEY\' (alias k)
+              TableJoin (children 1)
+               Function equals (children 1)
+                ExpressionList (children 2)
+                 Function HMAC (children 1)
+                  ExpressionList (children 3)
+                   Literal \'sha256\'
+                   Function toString (children 1)
+                    ExpressionList (children 1)
+                     Identifier n.number
+                   Identifier s.k
+                 Literal \'\'

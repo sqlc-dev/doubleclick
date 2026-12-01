@@ -1,0 +1,49 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 3)
+    Identifier s
+    Function toUnixTimestamp (alias t) (children 1)
+     ExpressionList (children 1)
+      Function parseDateTime (children 1)
+       ExpressionList (children 3)
+        Identifier s
+        Literal \'%Y-%m-%d %H:%i:%s\'
+        Literal \'Europe/Berlin\'
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier t
+      Function toUnixTimestamp (children 1)
+       ExpressionList (children 1)
+        Function toDateTime (children 1)
+         ExpressionList (children 2)
+          Identifier s
+          Literal \'Europe/Berlin\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Function formatDateTime (alias s) (children 1)
+            ExpressionList (children 3)
+             Function plus (children 1)
+              ExpressionList (children 2)
+               Function toDateTime (children 1)
+                ExpressionList (children 2)
+                 Literal \'2026-10-25 00:00:00\'
+                 Literal \'UTC\'
+               Function multiply (children 1)
+                ExpressionList (children 2)
+                 Identifier number
+                 Literal UInt64_1800
+             Literal \'%Y-%m-%d %H:%i:%s\'
+             Literal \'UTC\'
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function numbers (children 1)
+              ExpressionList (children 1)
+               Literal UInt64_10

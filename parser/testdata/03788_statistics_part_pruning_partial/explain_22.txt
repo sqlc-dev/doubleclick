@@ -1,0 +1,114 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 1)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 3)
+         ExpressionList (children 1)
+          Function greater (alias is_pr) (children 1)
+           ExpressionList (children 2)
+            Function count (children 1)
+             ExpressionList
+            Literal UInt64_0
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            Subquery (children 1)
+             SelectWithUnionQuery (children 1)
+              ExpressionList (children 1)
+               SelectQuery (children 2)
+                ExpressionList (children 1)
+                 Asterisk
+                TablesInSelectQuery (children 1)
+                 TablesInSelectQueryElement (children 1)
+                  TableExpression (children 1)
+                   Function viewExplain (children 1)
+                    ExpressionList (children 3)
+                     Literal \'EXPLAIN\'
+                     Literal \'indexes = 1\'
+                     Subquery (children 1)
+                      SelectWithUnionQuery (children 1)
+                       ExpressionList (children 1)
+                        SelectQuery (children 3)
+                         ExpressionList (children 1)
+                          Function count (children 1)
+                           ExpressionList
+                         TablesInSelectQuery (children 1)
+                          TablesInSelectQueryElement (children 1)
+                           TableExpression (children 1)
+                            TableIdentifier test_stats_pruning_partial
+                         Function greater (children 1)
+                          ExpressionList (children 2)
+                           Identifier value
+                           Literal UInt64_3000
+         Function like (children 1)
+          ExpressionList (children 2)
+           Identifier explain
+           Literal \'%ReadFromRemoteParallelReplicas%\'
+   ExpressionList (children 1)
+    Function if (children 1)
+     ExpressionList (children 3)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Identifier is_pr
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier has_pr
+      Function replaceRegexpOne (children 1)
+       ExpressionList (children 3)
+        Identifier explain
+        Literal \'^    \'
+        Literal \'\'
+      Identifier explain
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN\'
+               Literal \'indexes = 1\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 3)
+                   ExpressionList (children 1)
+                    Function count (children 1)
+                     ExpressionList
+                   TablesInSelectQuery (children 1)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      TableIdentifier test_stats_pruning_partial
+                   Function greater (children 1)
+                    ExpressionList (children 2)
+                     Identifier value
+                     Literal UInt64_3000
+   Function and (children 1)
+    ExpressionList (children 3)
+     Function notLike (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'%MergingAggregated%\'
+     Function notLike (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'%Union%\'
+     Function notLike (children 1)
+      ExpressionList (children 2)
+       Identifier explain
+       Literal \'%ReadFromRemoteParallelReplicas%\'

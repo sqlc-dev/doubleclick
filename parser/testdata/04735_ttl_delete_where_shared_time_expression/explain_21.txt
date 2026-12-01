@@ -1,0 +1,37 @@
+CreateQuery t_two_live (children 3)
+ Identifier t_two_live
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration tier (children 1)
+    DataType String
+   ColumnDeclaration ts (children 1)
+    DataType DateTime (children 1)
+     ExpressionList (children 1)
+      Literal \'UTC\'
+ Storage definition (children 4)
+  Function MergeTree
+  Identifier tier
+  ExpressionList (children 2)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier ts
+      Function toIntervalMonth (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier tier
+      Literal \'a\'
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier ts
+      Function toIntervalMonth (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier tier
+      Literal \'b\'
+  Set

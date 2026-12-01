@@ -1,0 +1,109 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 2)
+    Function countIf (alias pk_condition_lines) (children 1)
+     ExpressionList (children 1)
+      Function like (children 1)
+       ExpressionList (children 2)
+        Identifier explain
+        Literal \'%Condition: (c in 1-element set)%\'
+    Function countIf (alias strictly_pruned_lines) (children 1)
+     ExpressionList (children 1)
+      Function and (children 1)
+       ExpressionList (children 2)
+        Function match (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \'Granules: [0-9]+/[0-9]+\'
+        Function less (children 1)
+         ExpressionList (children 2)
+          Function toUInt32 (children 1)
+           ExpressionList (children 1)
+            Function extract (children 1)
+             ExpressionList (children 2)
+              Identifier explain
+              Literal \'Granules: ([0-9]+)/\'
+          Function toUInt32 (children 1)
+           ExpressionList (children 1)
+            Function extract (children 1)
+             ExpressionList (children 2)
+              Identifier explain
+              Literal \'Granules: [0-9]+/([0-9]+)\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Asterisk
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Function viewExplain (children 1)
+              ExpressionList (children 3)
+               Literal \'EXPLAIN\'
+               Literal \'indexes = 1\'
+               Subquery (children 1)
+                SelectWithUnionQuery (children 1)
+                 ExpressionList (children 1)
+                  SelectQuery (children 4)
+                   ExpressionList (children 2)
+                    WithElement (children 1)
+                     Subquery (children 1)
+                      SelectWithUnionQuery (children 1)
+                       ExpressionList (children 1)
+                        SelectQuery (children 1)
+                         ExpressionList (children 1)
+                          Literal UInt64_1 (alias c)
+                    WithElement (children 1)
+                     Subquery (children 1)
+                      SelectWithUnionQuery (children 1)
+                       ExpressionList (children 1)
+                        SelectQuery (children 3)
+                         ExpressionList (children 1)
+                          Asterisk
+                         TablesInSelectQuery (children 1)
+                          TablesInSelectQueryElement (children 1)
+                           TableExpression (children 1)
+                            TableIdentifier dist_idx
+                         Function in (children 1)
+                          ExpressionList (children 2)
+                           Identifier c
+                           Subquery (children 1)
+                            SelectWithUnionQuery (children 1)
+                             ExpressionList (children 1)
+                              SelectQuery (children 3)
+                               ExpressionList (children 1)
+                                Identifier c
+                               TablesInSelectQuery (children 1)
+                                TablesInSelectQueryElement (children 1)
+                                 TableExpression (children 1)
+                                  TableIdentifier mid_pop
+                               Function in (children 1)
+                                ExpressionList (children 2)
+                                 Identifier c
+                                 Subquery (children 1)
+                                  SelectWithUnionQuery (children 1)
+                                   ExpressionList (children 1)
+                                    SelectQuery (children 2)
+                                     ExpressionList (children 1)
+                                      Identifier c
+                                     TablesInSelectQuery (children 1)
+                                      TablesInSelectQueryElement (children 1)
+                                       TableExpression (children 1)
+                                        TableIdentifier ct
+                   ExpressionList (children 1)
+                    Function count (children 1)
+                     ExpressionList
+                   TablesInSelectQuery (children 2)
+                    TablesInSelectQueryElement (children 1)
+                     TableExpression (children 1)
+                      TableIdentifier rs (alias a)
+                    TablesInSelectQueryElement (children 2)
+                     TableExpression (children 1)
+                      TableIdentifier rs (alias b)
+                     TableJoin
+                   Set

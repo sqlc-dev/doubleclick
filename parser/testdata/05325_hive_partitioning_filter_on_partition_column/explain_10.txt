@@ -1,0 +1,50 @@
+CreateQuery iceberg_path (children 2)
+ Identifier iceberg_path
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 4)
+    ExpressionList (children 1)
+     Function if (alias user_files_path) (children 1)
+      ExpressionList (children 3)
+       Identifier changed
+       Function trimBoth (children 1)
+        ExpressionList (children 1)
+         Identifier value
+       Literal \'user_files/\'
+    ExpressionList (children 1)
+     Function concat (alias path) (children 1)
+      ExpressionList (children 5)
+       Function if (children 1)
+        ExpressionList (children 3)
+         Function startsWith (children 1)
+          ExpressionList (children 2)
+           Identifier user_files_path
+           Literal \'/\'
+         Literal \'\'
+         Subquery (children 1)
+          SelectWithUnionQuery (children 1)
+           ExpressionList (children 1)
+            SelectQuery (children 3)
+             ExpressionList (children 1)
+              Identifier path
+             TablesInSelectQuery (children 1)
+              TablesInSelectQueryElement (children 1)
+               TableExpression (children 1)
+                TableIdentifier system.disks
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier name
+               Literal \'default\'
+       Identifier user_files_path
+       Literal \'/\'
+       Function currentDatabase (children 1)
+        ExpressionList
+       Literal \'/05325/iceberg/\'
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       TableIdentifier system.server_settings
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier name
+      Literal \'user_files_path\'

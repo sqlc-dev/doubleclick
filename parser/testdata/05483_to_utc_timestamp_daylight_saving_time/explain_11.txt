@@ -1,0 +1,65 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 4)
+    Identifier s
+    Function toUTCTimestamp (alias t) (children 1)
+     ExpressionList (children 2)
+      Function toDateTime (children 1)
+       ExpressionList (children 1)
+        Identifier s
+      Literal \'America/New_York\'
+    Function fromUTCTimestamp (children 1)
+     ExpressionList (children 2)
+      Identifier t
+      Literal \'America/New_York\'
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Function toUnixTimestamp (children 1)
+       ExpressionList (children 1)
+        Identifier t
+      Function toUnixTimestamp (children 1)
+       ExpressionList (children 1)
+        Function toDateTime (children 1)
+         ExpressionList (children 2)
+          Identifier s
+          Literal \'America/New_York\'
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 2)
+          ExpressionList (children 1)
+           Function formatDateTime (alias s) (children 1)
+            ExpressionList (children 2)
+             Function plus (children 1)
+              ExpressionList (children 2)
+               Function toDateTime (children 1)
+                ExpressionList (children 1)
+                 Identifier d
+               Function multiply (children 1)
+                ExpressionList (children 2)
+                 Identifier n
+                 Literal UInt64_1800
+             Literal \'%Y-%m-%d %H:%i:%s\'
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             Subquery (children 1)
+              SelectWithUnionQuery (children 1)
+               ExpressionList (children 1)
+                SelectQuery (children 1)
+                 ExpressionList (children 2)
+                  Function arrayJoin (alias d) (children 1)
+                   ExpressionList (children 1)
+                    Literal Array_[\'2026-03-08\', \'2026-11-01\']
+                  Function arrayJoin (alias n) (children 1)
+                   ExpressionList (children 1)
+                    Function range (children 1)
+                     ExpressionList (children 1)
+                      Literal UInt64_16
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier s

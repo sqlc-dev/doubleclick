@@ -1,0 +1,84 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 2)
+    Function if (children 1)
+     ExpressionList (children 3)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Identifier read_rows
+        Literal UInt64_2000000
+      Literal \'OK\'
+      Function format (children 1)
+       ExpressionList (children 3)
+        Literal \'Fail: {} rows read, query_id="{}"\'
+        Identifier read_rows
+        Identifier query_id
+    Function if (children 1)
+     ExpressionList (children 3)
+      Function and (children 1)
+       ExpressionList (children 2)
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'JoinBuildTableRowCount\'
+          Literal UInt64_1100000
+        Function lessOrEquals (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier ProfileEvents
+            Literal \'JoinBuildTableRowCount\'
+          Literal UInt64_2100000
+      Literal \'OK\'
+      Function format (children 1)
+       ExpressionList (children 3)
+        Literal \'Fail: JoinBuildTableRowCount={}, query_id="{}"\'
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'JoinBuildTableRowCount\'
+        Identifier query_id
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 7)
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function now (children 1)
+          ExpressionList
+         Literal UInt64_600
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier current_database
+       Function currentDatabase (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function yesterday (children 1)
+        ExpressionList
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier query_kind
+       Literal \'Select\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Literal \'03712_nested_loop_join_merge_tree_full_scan\'

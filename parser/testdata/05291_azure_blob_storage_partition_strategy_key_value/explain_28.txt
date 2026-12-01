@@ -1,0 +1,28 @@
+CreateQuery t_kv_hive_write_pcdf (children 3)
+ Identifier t_kv_hive_write_pcdf
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration id (children 1)
+    DataType UInt64
+   ColumnDeclaration v (children 1)
+    DataType String
+ Storage definition (children 2)
+  Function AzureBlobStorage (children 1)
+   ExpressionList (children 6)
+    Literal \'DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=[HIDDEN];BlobEndpoint=http://localhost:10000/devstoreaccount1;\'
+    Literal \'cont05291\'
+    Function concat (children 1)
+     ExpressionList (children 2)
+      Function currentDatabase (children 1)
+       ExpressionList
+      Literal \'_kv_hive_pcdf\'
+    Literal \'Parquet\'
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier partition_strategy
+      Literal \'hive\'
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier partition_columns_in_data_file
+      Literal UInt64_1
+  Identifier id

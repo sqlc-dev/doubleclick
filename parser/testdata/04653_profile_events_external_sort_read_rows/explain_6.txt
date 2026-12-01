@@ -1,0 +1,219 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 2)
+    Identifier q.cell (alias cell)
+    Function if (alias result) (children 1)
+     ExpressionList (children 3)
+      Function and (children 1)
+       ExpressionList (children 7)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier q.read_rows
+          Literal UInt64_100000
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier q.selected_rows
+          Literal UInt64_100000
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier q.read_bytes
+          Literal UInt64_800000
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier q.selected_bytes
+          Literal UInt64_800000
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier q.write_parts
+          Function if (children 1)
+           ExpressionList (children 3)
+            Function in (children 1)
+             ExpressionList (children 2)
+              Identifier cell
+              Literal Tuple_(\'04653_memory\', \'04653_limit\')
+            Literal UInt64_0
+            Function if (children 1)
+             ExpressionList (children 3)
+              Function equals (children 1)
+               ExpressionList (children 2)
+                Identifier cell
+                Literal \'04653_spill_buffering\'
+              Literal UInt64_2
+              Literal UInt64_1
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function greater (children 1)
+           ExpressionList (children 2)
+            Identifier p.buffering_rows
+            Literal UInt64_0
+          Function in (children 1)
+           ExpressionList (children 2)
+            Identifier cell
+            Literal Tuple_(\'04653_spill_buffering\', \'04653_spill_mergesorter\')
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function greater (children 1)
+           ExpressionList (children 2)
+            Identifier p.mergesorter_rows
+            Literal UInt64_0
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier cell
+            Literal \'04653_spill_mergesorter\'
+      Literal \'ok\'
+      Function concat (children 1)
+       ExpressionList (children 14)
+        Literal \'fail: read_rows=\'
+        Function toString (children 1)
+         ExpressionList (children 1)
+          Identifier q.read_rows
+        Literal \' SelectedRows=\'
+        Function toString (children 1)
+         ExpressionList (children 1)
+          Identifier q.selected_rows
+        Literal \' read_bytes=\'
+        Function toString (children 1)
+         ExpressionList (children 1)
+          Identifier q.read_bytes
+        Literal \' SelectedBytes=\'
+        Function toString (children 1)
+         ExpressionList (children 1)
+          Identifier q.selected_bytes
+        Literal \' ExternalSortWritePart=\'
+        Function toString (children 1)
+         ExpressionList (children 1)
+          Identifier q.write_parts
+        Literal \' BufferingFromFileSource=\'
+        Function toString (children 1)
+         ExpressionList (children 1)
+          Identifier p.buffering_rows
+        Literal \' MergeSorterSource=\'
+        Function toString (children 1)
+         ExpressionList (children 1)
+          Identifier p.mergesorter_rows
+   TablesInSelectQuery (children 2)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (alias q) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 7)
+           Identifier log_comment (alias cell)
+           Function argMax (alias qid) (children 1)
+            ExpressionList (children 2)
+             Identifier query_id
+             Identifier event_time_microseconds
+           Function argMax (alias read_rows) (children 1)
+            ExpressionList (children 2)
+             Identifier read_rows
+             Identifier event_time_microseconds
+           Function argMax (alias read_bytes) (children 1)
+            ExpressionList (children 2)
+             Identifier read_bytes
+             Identifier event_time_microseconds
+           Function argMax (alias selected_rows) (children 1)
+            ExpressionList (children 2)
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Identifier ProfileEvents
+               Literal \'SelectedRows\'
+             Identifier event_time_microseconds
+           Function argMax (alias selected_bytes) (children 1)
+            ExpressionList (children 2)
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Identifier ProfileEvents
+               Literal \'SelectedBytes\'
+             Identifier event_time_microseconds
+           Function argMax (alias write_parts) (children 1)
+            ExpressionList (children 2)
+             Function arrayElement (children 1)
+              ExpressionList (children 2)
+               Identifier ProfileEvents
+               Literal \'ExternalSortWritePart\'
+             Identifier event_time_microseconds
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier system.query_log
+          Function and (children 1)
+           ExpressionList (children 5)
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier type
+              Literal \'QueryFinish\'
+            Function greaterOrEquals (children 1)
+             ExpressionList (children 2)
+              Identifier event_date
+              Function yesterday (children 1)
+               ExpressionList
+            Function greaterOrEquals (children 1)
+             ExpressionList (children 2)
+              Identifier event_time
+              Function minus (children 1)
+               ExpressionList (children 2)
+                Function now (children 1)
+                 ExpressionList
+                Literal UInt64_600
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier current_database
+              Function currentDatabase (children 1)
+               ExpressionList
+            Function in (children 1)
+             ExpressionList (children 2)
+              Identifier log_comment
+              Literal Tuple_(\'04653_memory\', \'04653_spill_buffering\', \'04653_spill_mergesorter\', \'04653_limit\')
+          ExpressionList (children 1)
+           Identifier cell
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      Subquery (alias p) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 3)
+           Identifier query_id (alias qid)
+           Function sumIf (alias buffering_rows) (children 1)
+            ExpressionList (children 2)
+             Identifier output_rows
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier name
+               Literal \'BufferingFromFileSource\'
+           Function sumIf (alias mergesorter_rows) (children 1)
+            ExpressionList (children 2)
+             Identifier output_rows
+             Function equals (children 1)
+              ExpressionList (children 2)
+               Identifier name
+               Literal \'MergeSorterSource\'
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier system.processors_profile_log
+          Function and (children 1)
+           ExpressionList (children 2)
+            Function greaterOrEquals (children 1)
+             ExpressionList (children 2)
+              Identifier event_date
+              Function yesterday (children 1)
+               ExpressionList
+            Function greaterOrEquals (children 1)
+             ExpressionList (children 2)
+              Identifier event_time
+              Function minus (children 1)
+               ExpressionList (children 2)
+                Function now (children 1)
+                 ExpressionList
+                Literal UInt64_600
+          ExpressionList (children 1)
+           Identifier qid
+     TableJoin (children 1)
+      ExpressionList (children 1)
+       Identifier qid
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier cell

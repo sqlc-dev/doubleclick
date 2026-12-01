@@ -1,0 +1,74 @@
+SelectWithUnionQuery (children 2)
+ ExpressionList (children 1)
+  SelectQuery (children 5)
+   ExpressionList (children 3)
+    Identifier s.site (alias site)
+    Function if (alias page_level) (children 1)
+     ExpressionList (children 3)
+      Function or (children 1)
+       ExpressionList (children 3)
+        Function isNull (children 1)
+         ExpressionList (children 1)
+          Identifier a.order
+        Function lessOrEquals (children 1)
+         ExpressionList (children 2)
+          Identifier a.order
+          Literal UInt64_0
+        Function greater (children 1)
+         ExpressionList (children 2)
+          Identifier a.order
+          Literal UInt64_30
+      Literal NULL
+      Function accurateCastOrNull (children 1)
+       ExpressionList (children 2)
+        Identifier a.order
+        Literal \'Int32\'
+    Function count (alias count) (children 1)
+     ExpressionList
+   TablesInSelectQuery (children 2)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier AddedToCart (alias a)
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier Session (alias s)
+     TableJoin (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier a.sessionId
+        Identifier s.id
+   Function and (children 1)
+    ExpressionList (children 6)
+     Function isNotNull (children 1)
+      ExpressionList (children 1)
+       Identifier a.top
+     Function isNotNull (children 1)
+      ExpressionList (children 1)
+       Identifier a.screenHeight
+     Function greater (children 1)
+      ExpressionList (children 2)
+       Identifier a.screenHeight
+       Literal UInt64_0
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier a.isPromotion
+       Function _CAST (children 1)
+        ExpressionList (children 2)
+         Literal UInt64_1
+         Literal \'UInt8\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier s.device
+       Literal \'DESKTOP\'
+     Function isNotNull (children 1)
+      ExpressionList (children 1)
+       Identifier s.site
+   ExpressionList (children 2)
+    Identifier site
+    Identifier page_level
+   ExpressionList (children 2)
+    OrderByElement (children 1)
+     Identifier site
+    OrderByElement (children 1)
+     Identifier page_level
+ Identifier JSONEachRow

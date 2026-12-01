@@ -1,0 +1,155 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 5)
+   ExpressionList (children 3)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 2)
+         ExpressionList (children 1)
+          Function toInt64 (alias ts) (children 1)
+           ExpressionList (children 1)
+            Function plus (children 1)
+             ExpressionList (children 2)
+              Literal UInt64_1577836800
+              Function multiply (children 1)
+               ExpressionList (children 2)
+                Identifier number
+                Literal UInt64_86400
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            Function numbers (children 1)
+             ExpressionList (children 1)
+              Literal UInt64_367
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 2)
+         ExpressionList (children 2)
+          Function min (alias minVal) (children 1)
+           ExpressionList (children 1)
+            Identifier ts
+          Function minus (alias spread) (children 1)
+           ExpressionList (children 2)
+            Function max (children 1)
+             ExpressionList (children 1)
+              Identifier ts
+            Function min (children 1)
+             ExpressionList (children 1)
+              Identifier ts
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier data_table
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 2)
+         ExpressionList (children 3)
+          Function toInt64 (alias bucket) (children 1)
+           ExpressionList (children 1)
+            Identifier number
+          Function toInt64 (alias low) (children 1)
+           ExpressionList (children 1)
+            Function plus (children 1)
+             ExpressionList (children 2)
+              Function intDiv (children 1)
+               ExpressionList (children 2)
+                Function multiply (children 1)
+                 ExpressionList (children 2)
+                  Identifier number
+                  Subquery (children 1)
+                   SelectWithUnionQuery (children 1)
+                    ExpressionList (children 1)
+                     SelectQuery (children 2)
+                      ExpressionList (children 1)
+                       Identifier spread
+                      TablesInSelectQuery (children 1)
+                       TablesInSelectQueryElement (children 1)
+                        TableExpression (children 1)
+                         TableIdentifier S
+                Literal UInt64_40
+              Subquery (children 1)
+               SelectWithUnionQuery (children 1)
+                ExpressionList (children 1)
+                 SelectQuery (children 2)
+                  ExpressionList (children 1)
+                   Identifier minVal
+                  TablesInSelectQuery (children 1)
+                   TablesInSelectQueryElement (children 1)
+                    TableExpression (children 1)
+                     TableIdentifier S
+          Function toInt64 (alias high) (children 1)
+           ExpressionList (children 1)
+            Function plus (children 1)
+             ExpressionList (children 2)
+              Function intDiv (children 1)
+               ExpressionList (children 2)
+                Function multiply (children 1)
+                 ExpressionList (children 2)
+                  Function plus (children 1)
+                   ExpressionList (children 2)
+                    Identifier number
+                    Literal UInt64_1
+                  Subquery (children 1)
+                   SelectWithUnionQuery (children 1)
+                    ExpressionList (children 1)
+                     SelectQuery (children 2)
+                      ExpressionList (children 1)
+                       Identifier spread
+                      TablesInSelectQuery (children 1)
+                       TablesInSelectQueryElement (children 1)
+                        TableExpression (children 1)
+                         TableIdentifier S
+                Literal UInt64_40
+              Subquery (children 1)
+               SelectWithUnionQuery (children 1)
+                ExpressionList (children 1)
+                 SelectQuery (children 2)
+                  ExpressionList (children 1)
+                   Identifier minVal
+                  TablesInSelectQuery (children 1)
+                   TablesInSelectQueryElement (children 1)
+                    TableExpression (children 1)
+                     TableIdentifier S
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            Function numbers (children 1)
+             ExpressionList (children 1)
+              Literal UInt64_40
+   ExpressionList (children 4)
+    Identifier bucket
+    Identifier low
+    Identifier high
+    Function count (alias cnt) (children 1)
+     ExpressionList
+   TablesInSelectQuery (children 2)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier buckets
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier data_table
+     TableJoin (children 1)
+      Function and (children 1)
+       ExpressionList (children 2)
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Identifier data_table.ts
+          Identifier buckets.low
+        Function less (children 1)
+         ExpressionList (children 2)
+          Identifier data_table.ts
+          Identifier buckets.high
+   ExpressionList (children 3)
+    Identifier bucket
+    Identifier low
+    Identifier high
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier bucket

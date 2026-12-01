@@ -1,0 +1,196 @@
+SelectWithUnionQuery (children 2)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Subquery (alias table_uuid) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 3)
+        ExpressionList (children 1)
+         Identifier uuid
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           TableIdentifier system.tables
+        Function and (children 1)
+         ExpressionList (children 2)
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier database
+            Function currentDatabase (children 1)
+             ExpressionList
+          Function equals (children 1)
+           ExpressionList (children 2)
+            Identifier name
+            Literal \'t_share_sets\'
+   ExpressionList (children 2)
+    Subquery (alias no_part_task_materializes_a_key_twice) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 2)
+        ExpressionList (children 1)
+         Function and (children 1)
+          ExpressionList (children 2)
+           Function greaterOrEquals (children 1)
+            ExpressionList (children 2)
+             Function count (children 1)
+              ExpressionList
+             Literal UInt64_1
+           Function equals (children 1)
+            ExpressionList (children 2)
+             Function max (children 1)
+              ExpressionList (children 1)
+               Identifier materializations_by_one_part_task
+             Literal UInt64_1
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           Subquery (children 1)
+            SelectWithUnionQuery (children 1)
+             ExpressionList (children 1)
+              SelectQuery (children 4)
+               ExpressionList (children 2)
+                Function extract (alias set_key) (children 1)
+                 ExpressionList (children 2)
+                  Identifier message
+                  Literal \'key: (__set_[0-9_]+)\'
+                Function count (alias materializations_by_one_part_task) (children 1)
+                 ExpressionList
+               TablesInSelectQuery (children 1)
+                TablesInSelectQueryElement (children 1)
+                 TableExpression (children 1)
+                  TableIdentifier system.text_log
+               Function and (children 1)
+                ExpressionList (children 3)
+                 Function like (children 1)
+                  ExpressionList (children 2)
+                   Identifier query_id
+                   Function concat (children 1)
+                    ExpressionList (children 2)
+                     Function CAST (children 1)
+                      ExpressionList (children 2)
+                       Identifier table_uuid
+                       Literal \'String\'
+                     Literal \'::all\\\\_%\'
+                 Function like (children 1)
+                  ExpressionList (children 2)
+                   Identifier message
+                   Literal \'Creating set, key: %\'
+                 Function and (children 1)
+                  ExpressionList (children 2)
+                   Function greaterOrEquals (children 1)
+                    ExpressionList (children 2)
+                     Identifier event_date
+                     Function yesterday (children 1)
+                      ExpressionList
+                   Function greaterOrEquals (children 1)
+                    ExpressionList (children 2)
+                     Identifier event_time
+                     Function minus (children 1)
+                      ExpressionList (children 2)
+                       Function now (children 1)
+                        ExpressionList
+                       Literal UInt64_600
+               ExpressionList (children 2)
+                Identifier set_key
+                Identifier query_id
+    Function and (alias cache_hit_tasks_still_prune) (children 1)
+     ExpressionList (children 2)
+      Function greaterOrEquals (children 1)
+       ExpressionList (children 2)
+        Function countIf (children 1)
+         ExpressionList (children 1)
+          Identifier reused_the_set
+        Literal UInt64_1
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Function countIf (children 1)
+         ExpressionList (children 1)
+          Function and (children 1)
+           ExpressionList (children 3)
+            Identifier reused_the_set
+            Function not (children 1)
+             ExpressionList (children 1)
+              Identifier holds_the_matching_rows
+            Identifier pruned_everything
+        Function countIf (children 1)
+         ExpressionList (children 1)
+          Function and (children 1)
+           ExpressionList (children 2)
+            Identifier reused_the_set
+            Function not (children 1)
+             ExpressionList (children 1)
+              Identifier holds_the_matching_rows
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 4)
+           Identifier query_id
+           Function equals (alias reused_the_set) (children 1)
+            ExpressionList (children 2)
+             Function maxIf (children 1)
+              ExpressionList (children 2)
+               Literal UInt64_1
+               Function like (children 1)
+                ExpressionList (children 2)
+                 Identifier message_format_string
+                 Literal \'Got set from cache%\'
+             Literal UInt64_1
+           Function equals (alias pruned_everything) (children 1)
+            ExpressionList (children 2)
+             Function maxIf (children 1)
+              ExpressionList (children 2)
+               Literal UInt64_1
+               Function like (children 1)
+                ExpressionList (children 2)
+                 Identifier message
+                 Literal \'Selected %0 marks to read from 0 ranges\'
+             Literal UInt64_1
+           Function like (alias holds_the_matching_rows) (children 1)
+            ExpressionList (children 2)
+             Identifier query_id
+             Function concat (children 1)
+              ExpressionList (children 2)
+               Function CAST (children 1)
+                ExpressionList (children 2)
+                 Identifier table_uuid
+                 Literal \'String\'
+               Literal \'::all\\\\_1\\\\_1\\\\_%\'
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier system.text_log
+          Function and (children 1)
+           ExpressionList (children 2)
+            Function like (children 1)
+             ExpressionList (children 2)
+              Identifier query_id
+              Function concat (children 1)
+               ExpressionList (children 2)
+                Function CAST (children 1)
+                 ExpressionList (children 2)
+                  Identifier table_uuid
+                  Literal \'String\'
+                Literal \'::all\\\\_%\'
+            Function and (children 1)
+             ExpressionList (children 2)
+              Function greaterOrEquals (children 1)
+               ExpressionList (children 2)
+                Identifier event_date
+                Function yesterday (children 1)
+                 ExpressionList
+              Function greaterOrEquals (children 1)
+               ExpressionList (children 2)
+                Identifier event_time
+                Function minus (children 1)
+                 ExpressionList (children 2)
+                  Function now (children 1)
+                   ExpressionList
+                  Literal UInt64_600
+          ExpressionList (children 1)
+           Identifier query_id
+ Identifier TSVWithNames

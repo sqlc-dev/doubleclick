@@ -1,0 +1,92 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 5)
+   ExpressionList (children 4)
+    Literal \'^(FileCache|FilesystemCache|FileSegment|CachedReadBuffer|CachedWriteBuffer|CacheWarmer)\' (alias pattern)
+    Literal Array_[\'CacheFileSegments\', \'CacheDetachedFileSegments\'] (alias exceptions)
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 3)
+         ExpressionList (children 1)
+          Function arrayJoin (alias name) (children 1)
+           ExpressionList (children 1)
+            Function extractAll (children 1)
+             ExpressionList (children 2)
+              Identifier query
+              Literal \'(?:ProfileEvent|CurrentMetric)_\\\\w+\'
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier system.dashboards
+         Function equals (children 1)
+          ExpressionList (children 2)
+           Identifier dashboard
+           Literal \'Filesystem cache\'
+    WithElement (children 1)
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 2)
+        SelectQuery (children 3)
+         ExpressionList (children 1)
+          Function concat (alias name) (children 1)
+           ExpressionList (children 2)
+            Literal \'ProfileEvent_\'
+            Identifier event
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier system.events
+         Function or (children 1)
+          ExpressionList (children 2)
+           Function match (children 1)
+            ExpressionList (children 2)
+             Identifier event
+             Identifier pattern
+           Function has (children 1)
+            ExpressionList (children 2)
+             Identifier exceptions
+             Identifier event
+        SelectQuery (children 3)
+         ExpressionList (children 1)
+          Function concat (alias name) (children 1)
+           ExpressionList (children 2)
+            Literal \'CurrentMetric_\'
+            Identifier metric
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier system.metrics
+         Function or (children 1)
+          ExpressionList (children 2)
+           Function match (children 1)
+            ExpressionList (children 2)
+             Identifier metric
+             Identifier pattern
+           Function has (children 1)
+            ExpressionList (children 2)
+             Identifier exceptions
+             Identifier metric
+   ExpressionList (children 1)
+    Identifier name
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier defined
+   Function notIn (children 1)
+    ExpressionList (children 2)
+     Identifier name
+     Subquery (children 1)
+      SelectWithUnionQuery (children 1)
+       ExpressionList (children 1)
+        SelectQuery (children 2)
+         ExpressionList (children 1)
+          Identifier name
+         TablesInSelectQuery (children 1)
+          TablesInSelectQueryElement (children 1)
+           TableExpression (children 1)
+            TableIdentifier plotted
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier name

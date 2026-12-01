@@ -1,19 +1,29 @@
-InsertQuery   (children 2)
+CreateQuery t (children 3)
  Identifier t
- SelectWithUnionQuery (children 1)
+ Columns definition (children 2)
+  ExpressionList (children 4)
+   ColumnDeclaration tenant (children 1)
+    DataType String
+   ColumnDeclaration recordTimestamp (children 1)
+    DataType Int64
+   ColumnDeclaration responseBody (children 1)
+    DataType String
+   ColumnDeclaration colAlias (children 2)
+    DataType String
+    Function concat (children 1)
+     ExpressionList (children 2)
+      Identifier responseBody
+      Literal \'something else\'
   ExpressionList (children 1)
-   SelectQuery (children 2)
-    ExpressionList (children 3)
-     Function toString (children 1)
-      ExpressionList (children 1)
-       Identifier number
-     Identifier number
-     Function toString (children 1)
-      ExpressionList (children 1)
-       Identifier number
-    TablesInSelectQuery (children 1)
-     TablesInSelectQueryElement (children 1)
-      TableExpression (children 1)
-       Function numbers (children 1)
-        ExpressionList (children 1)
-         Literal UInt64_65536
+   Index (children 2)
+    Identifier colAlias
+    Function ngrambf_v1 (children 1)
+     ExpressionList (children 4)
+      Literal UInt64_3
+      Literal UInt64_2097152
+      Literal UInt64_3
+      Literal UInt64_0
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier recordTimestamp
+  Set

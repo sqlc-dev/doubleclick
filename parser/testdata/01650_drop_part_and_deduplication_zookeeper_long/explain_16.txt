@@ -2,24 +2,25 @@ SelectWithUnionQuery (children 1)
  ExpressionList (children 1)
   SelectQuery (children 4)
    ExpressionList (children 2)
-    Identifier partition_id
-    Identifier name
+    Function substring (children 1)
+     ExpressionList (children 3)
+      Identifier name
+      Literal UInt64_1
+      Literal UInt64_2
+    Identifier value
    TablesInSelectQuery (children 1)
     TablesInSelectQueryElement (children 1)
      TableExpression (children 1)
-      TableIdentifier system.parts
-   Function and (children 1)
-    ExpressionList (children 3)
-     Function equals (children 1)
-      ExpressionList (children 2)
-       Identifier table
-       Literal \'partitioned_table\'
-     Function equals (children 1)
-      ExpressionList (children 2)
-       Identifier database
+      TableIdentifier system.zookeeper
+   Function equals (children 1)
+    ExpressionList (children 2)
+     Identifier path
+     Function concat (children 1)
+      ExpressionList (children 3)
+       Literal \'/clickhouse/\'
        Function currentDatabase (children 1)
         ExpressionList
-     Identifier active
+       Literal \'/01650_drop_part_and_deduplication_partitioned_table/deduplication_hashes/\'
    ExpressionList (children 1)
     OrderByElement (children 1)
-     Identifier name
+     Identifier value

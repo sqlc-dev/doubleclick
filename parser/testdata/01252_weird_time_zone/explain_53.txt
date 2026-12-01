@@ -1,0 +1,90 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 4)
+   ExpressionList (children 4)
+    Function arrayJoin (alias ts) (children 1)
+     ExpressionList (children 1)
+      Function array (children 1)
+       ExpressionList (children 3)
+        Function toDateTime64 (children 1)
+         ExpressionList (children 3)
+          Literal UInt64_1262347200
+          Literal UInt64_0
+          Literal \'UTC\'
+        Function toDateTime64 (children 1)
+         ExpressionList (children 3)
+          Literal UInt64_1750000000
+          Literal UInt64_0
+          Literal \'UTC\'
+        Function toDateTime64 (children 1)
+         ExpressionList (children 3)
+          Literal UInt64_2000000000
+          Literal UInt64_0
+          Literal \'UTC\'
+    Function formatDateTime (alias z) (children 1)
+     ExpressionList (children 3)
+      Identifier ts
+      Literal \'%z\'
+      Identifier time_zone
+    Function multiply (alias reported) (children 1)
+     ExpressionList (children 2)
+      Function plus (children 1)
+       ExpressionList (children 2)
+        Function multiply (children 1)
+         ExpressionList (children 2)
+          Function toInt64 (children 1)
+           ExpressionList (children 1)
+            Function substring (children 1)
+             ExpressionList (children 3)
+              Identifier z
+              Literal UInt64_2
+              Literal UInt64_2
+          Literal UInt64_3600
+        Function multiply (children 1)
+         ExpressionList (children 2)
+          Function toInt64 (children 1)
+           ExpressionList (children 1)
+            Function substring (children 1)
+             ExpressionList (children 3)
+              Identifier z
+              Literal UInt64_4
+              Literal UInt64_2
+          Literal UInt64_60
+      Function multiIf (children 1)
+       ExpressionList (children 3)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function substring (children 1)
+           ExpressionList (children 3)
+            Identifier z
+            Literal UInt64_1
+            Literal UInt64_1
+          Literal \'-\'
+        Literal Int64_-1
+        Literal UInt64_1
+    Function minus (alias expected) (children 1)
+     ExpressionList (children 2)
+      Function toInt64 (children 1)
+       ExpressionList (children 1)
+        Function toDateTime (children 1)
+         ExpressionList (children 2)
+          Function formatDateTime (children 1)
+           ExpressionList (children 3)
+            Identifier ts
+            Literal \'%Y-%m-%d %H:%i:%S\'
+            Identifier time_zone
+          Literal \'UTC\'
+      Function toInt64 (children 1)
+       ExpressionList (children 1)
+        Identifier ts
+   ExpressionList (children 1)
+    Function count (children 1)
+     ExpressionList
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.time_zones
+   Function notEquals (children 1)
+    ExpressionList (children 2)
+     Identifier reported
+     Identifier expected

@@ -1,5 +1,5 @@
-CreateQuery mv_resampled_timeseries (children 4)
- Identifier mv_resampled_timeseries
+CreateQuery t_resampled_timeseries_15_sec (children 3)
+ Identifier t_resampled_timeseries_15_sec
  Columns definition (children 1)
   ExpressionList (children 3)
    ColumnDeclaration metric_id (children 1)
@@ -21,40 +21,9 @@ CreateQuery mv_resampled_timeseries (children 4)
         Literal UInt64_3
         Literal \'UTC\'
       DataType Float64
- SelectWithUnionQuery (children 1)
-  ExpressionList (children 1)
-   SelectQuery (children 3)
-    ExpressionList (children 3)
-     Identifier metric_id
-     Function multiply (alias grid_timestamp) (children 1)
-      ExpressionList (children 2)
-       Function ceil (children 1)
-        ExpressionList (children 2)
-         Function divide (children 1)
-          ExpressionList (children 2)
-           Function toUnixTimestamp (children 1)
-            ExpressionList (children 1)
-             Function plus (children 1)
-              ExpressionList (children 2)
-               Identifier timestamp
-               Function toIntervalMillisecond (children 1)
-                ExpressionList (children 1)
-                 Literal UInt64_999
-           Literal UInt64_15
-         Literal UInt64_0
-       Literal UInt64_15
-     Function initializeAggregation (alias samples) (children 1)
-      ExpressionList (children 3)
-       Literal \'timeSeriesLastTwoSamplesState\'
-       Identifier timestamp
-       Identifier value
-    TablesInSelectQuery (children 1)
-     TablesInSelectQueryElement (children 1)
-      TableExpression (children 1)
-       TableIdentifier t_raw_timeseries
-    ExpressionList (children 2)
-     OrderByElement (children 1)
-      Identifier metric_id
-     OrderByElement (children 1)
-      Identifier grid_timestamp
- ViewTargets
+ Storage definition (children 2)
+  Function AggregatingMergeTree
+  Function tuple (children 1)
+   ExpressionList (children 2)
+    Identifier metric_id
+    Identifier grid_timestamp

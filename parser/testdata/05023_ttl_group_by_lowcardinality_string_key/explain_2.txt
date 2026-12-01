@@ -1,0 +1,24 @@
+CreateQuery t_ttl_group_by_lc_string (children 3)
+ Identifier t_ttl_group_by_lc_string
+ Columns definition (children 1)
+  ExpressionList (children 3)
+   ColumnDeclaration k (children 1)
+    DataType LowCardinality (children 1)
+     ExpressionList (children 1)
+      DataType String
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+   ColumnDeclaration v (children 1)
+    DataType UInt64
+ Storage definition (children 4)
+  Function MergeTree
+  Identifier k
+  ExpressionList (children 1)
+   TTLElement (children 1)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalSecond (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+  Set

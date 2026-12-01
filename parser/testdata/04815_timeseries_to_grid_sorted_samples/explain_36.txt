@@ -1,0 +1,69 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 2)
+    Identifier a.id
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Function tuple (children 1)
+       ExpressionList (children 3)
+        Identifier a.rate
+        Identifier a.changes
+        Identifier a.deriv
+      Function tuple (children 1)
+       ExpressionList (children 3)
+        Identifier b.rate
+        Identifier b.changes
+        Identifier b.deriv
+   TablesInSelectQuery (children 2)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (alias a) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 4)
+           Identifier id
+           Function timeSeriesRateToGrid (alias rate) (children 2)
+            ExpressionList (children 2)
+             Identifier timestamp
+             Identifier value
+            ExpressionList (children 4)
+             Literal UInt64_100
+             Literal UInt64_700
+             Literal UInt64_60
+             Literal UInt64_120
+           Function timeSeriesChangesToGrid (alias changes) (children 2)
+            ExpressionList (children 2)
+             Identifier timestamp
+             Identifier value
+            ExpressionList (children 4)
+             Literal UInt64_100
+             Literal UInt64_700
+             Literal UInt64_60
+             Literal UInt64_120
+           Function timeSeriesDerivToGrid (alias deriv) (children 2)
+            ExpressionList (children 2)
+             Identifier timestamp
+             Identifier value
+            ExpressionList (children 4)
+             Literal UInt64_100
+             Literal UInt64_700
+             Literal UInt64_60
+             Literal UInt64_120
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier ts_two_parts
+          ExpressionList (children 1)
+           Identifier id
+          Set
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      TableIdentifier ts_ref (alias b)
+     TableJoin (children 1)
+      ExpressionList (children 1)
+       Identifier id
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier a.id

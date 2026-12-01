@@ -1,0 +1,115 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 2)
+   ExpressionList (children 2)
+    Subquery (alias bare) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 4)
+        ExpressionList (children 1)
+         Function trimBoth (children 1)
+          ExpressionList (children 1)
+           Identifier explain
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           Subquery (children 1)
+            SelectWithUnionQuery (children 1)
+             ExpressionList (children 1)
+              SelectQuery (children 2)
+               ExpressionList (children 1)
+                Asterisk
+               TablesInSelectQuery (children 1)
+                TablesInSelectQueryElement (children 1)
+                 TableExpression (children 1)
+                  Function viewExplain (children 1)
+                   ExpressionList (children 3)
+                    Literal \'EXPLAIN\'
+                    Literal \'indexes = 1\'
+                    Subquery (children 1)
+                     SelectWithUnionQuery (children 1)
+                      ExpressionList (children 1)
+                       SelectQuery (children 3)
+                        ExpressionList (children 1)
+                         Function count (children 1)
+                          ExpressionList
+                        TablesInSelectQuery (children 1)
+                         TablesInSelectQueryElement (children 1)
+                          TableExpression (children 1)
+                           TableIdentifier t_tonullable_mono
+                        Function equals (children 1)
+                         ExpressionList (children 2)
+                          Identifier k
+                          Literal UInt64_42
+        Function ilike (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \'%Granules: %/%\'
+        Literal UInt64_1
+    Subquery (alias wrapped) (children 1)
+     SelectWithUnionQuery (children 1)
+      ExpressionList (children 1)
+       SelectQuery (children 4)
+        ExpressionList (children 1)
+         Function trimBoth (children 1)
+          ExpressionList (children 1)
+           Identifier explain
+        TablesInSelectQuery (children 1)
+         TablesInSelectQueryElement (children 1)
+          TableExpression (children 1)
+           Subquery (children 1)
+            SelectWithUnionQuery (children 1)
+             ExpressionList (children 1)
+              SelectQuery (children 2)
+               ExpressionList (children 1)
+                Asterisk
+               TablesInSelectQuery (children 1)
+                TablesInSelectQueryElement (children 1)
+                 TableExpression (children 1)
+                  Function viewExplain (children 1)
+                   ExpressionList (children 3)
+                    Literal \'EXPLAIN\'
+                    Literal \'indexes = 1\'
+                    Subquery (children 1)
+                     SelectWithUnionQuery (children 1)
+                      ExpressionList (children 1)
+                       SelectQuery (children 3)
+                        ExpressionList (children 1)
+                         Function count (children 1)
+                          ExpressionList
+                        TablesInSelectQuery (children 1)
+                         TablesInSelectQueryElement (children 1)
+                          TableExpression (children 1)
+                           TableIdentifier t_tonullable_mono
+                        Function equals (children 1)
+                         ExpressionList (children 2)
+                          Function toNullable (children 1)
+                           ExpressionList (children 1)
+                            Identifier k
+                          Literal UInt64_42
+        Function ilike (children 1)
+         ExpressionList (children 2)
+          Identifier explain
+          Literal \'%Granules: %/%\'
+        Literal UInt64_1
+   ExpressionList (children 4)
+    Literal \'eq: wrapped prunes like bare\'
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier bare
+      Identifier wrapped
+    Literal \'eq: pruning happened\'
+    Function less (children 1)
+     ExpressionList (children 2)
+      Function toInt64 (children 1)
+       ExpressionList (children 1)
+        Function extract (children 1)
+         ExpressionList (children 2)
+          Identifier wrapped
+          Literal \'Granules: (\\\\d+)/\'
+      Function toInt64 (children 1)
+       ExpressionList (children 1)
+        Function extract (children 1)
+         ExpressionList (children 2)
+          Identifier wrapped
+          Literal \'/(\\\\d+)\'

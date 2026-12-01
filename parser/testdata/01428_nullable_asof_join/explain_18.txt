@@ -1,6 +1,6 @@
 SelectWithUnionQuery (children 1)
  ExpressionList (children 1)
-  SelectQuery (children 4)
+  SelectQuery (children 3)
    ExpressionList (children 8)
     Identifier a.pk
     Identifier b.pk
@@ -53,14 +53,18 @@ SelectWithUnionQuery (children 1)
          SelectQuery (children 1)
           ExpressionList (children 2)
            Literal UInt64_1 (alias pk)
-           Function toNullable (alias dt) (children 1)
-            ExpressionList (children 1)
-             Literal UInt64_0
+           Literal UInt64_2 (alias dt)
      TableJoin (children 1)
-      ExpressionList (children 2)
-       Identifier pk
-       Identifier dt
+      Function and (children 1)
+       ExpressionList (children 2)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Identifier a.pk
+          Identifier b.pk
+        Function greaterOrEquals (children 1)
+         ExpressionList (children 2)
+          Identifier a.dt
+          Identifier b.dt
    ExpressionList (children 1)
     OrderByElement (children 1)
      Identifier a.dt
-   Set

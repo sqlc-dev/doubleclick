@@ -1,0 +1,94 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 2)
+    Identifier c.case_name
+    Function less (children 1)
+     ExpressionList (children 2)
+      Identifier q.bytes
+      Function multiply (children 1)
+       ExpressionList (children 2)
+        Literal UInt64_2
+        Identifier base.bytes
+   TablesInSelectQuery (children 3)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Function VALUES (alias c) (children 1)
+       ExpressionList (children 8)
+        Literal \'idx UInt8, case_name String, base_name String\'
+        Literal Tuple_(UInt64_1, \'json_whole\', \'json_cheap\')
+        Literal Tuple_(UInt64_2, \'json_whole_prewhere\', \'json_cheap\')
+        Literal Tuple_(UInt64_3, \'json_other_path\', \'json_cheap\')
+        Literal Tuple_(UInt64_4, \'tuple_whole\', \'tuple_cheap\')
+        Literal Tuple_(UInt64_5, \'map_size_and_key\', \'map_cheap\')
+        Literal Tuple_(UInt64_6, \'maps_other_map\', \'maps_cheap\')
+        Literal Tuple_(UInt64_7, \'map_key_and_whole\', \'map_key_cheap\')
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      Subquery (alias q) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 2)
+           Identifier log_comment
+           Function max (alias bytes) (children 1)
+            ExpressionList (children 1)
+             Identifier read_bytes
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier system.query_log
+          Function and (children 1)
+           ExpressionList (children 2)
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier current_database
+              Function currentDatabase (children 1)
+               ExpressionList
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier type
+              Literal \'QueryFinish\'
+          ExpressionList (children 1)
+           Identifier log_comment
+     TableJoin (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier q.log_comment
+        Identifier c.case_name
+    TablesInSelectQueryElement (children 2)
+     TableExpression (children 1)
+      Subquery (alias base) (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 2)
+           Identifier log_comment
+           Function max (alias bytes) (children 1)
+            ExpressionList (children 1)
+             Identifier read_bytes
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier system.query_log
+          Function and (children 1)
+           ExpressionList (children 2)
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier current_database
+              Function currentDatabase (children 1)
+               ExpressionList
+            Function equals (children 1)
+             ExpressionList (children 2)
+              Identifier type
+              Literal \'QueryFinish\'
+          ExpressionList (children 1)
+           Identifier log_comment
+     TableJoin (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Identifier base.log_comment
+        Identifier c.base_name
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier c.idx

@@ -1,0 +1,86 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 3)
+    Literal \'remote_version\'
+    Function greater (children 1)
+     ExpressionList (children 2)
+      Function count (children 1)
+       ExpressionList
+      Literal UInt64_0
+    Function min (children 1)
+     ExpressionList (children 1)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 3)
+          Identifier client_version_major
+          Identifier client_version_minor
+          Identifier client_version_patch
+        Function tuple (children 1)
+         ExpressionList (children 3)
+          Function toUInt64 (children 1)
+           ExpressionList (children 1)
+            Function arrayElement (children 1)
+             ExpressionList (children 2)
+              Function splitByChar (children 1)
+               ExpressionList (children 2)
+                Literal \'.\'
+                Function version (children 1)
+                 ExpressionList
+              Literal UInt64_1
+          Function toUInt64 (children 1)
+           ExpressionList (children 1)
+            Function arrayElement (children 1)
+             ExpressionList (children 2)
+              Function splitByChar (children 1)
+               ExpressionList (children 2)
+                Literal \'.\'
+                Function version (children 1)
+                 ExpressionList
+              Literal UInt64_2
+          Function toUInt64 (children 1)
+           ExpressionList (children 1)
+            Function arrayElement (children 1)
+             ExpressionList (children 2)
+              Function splitByChar (children 1)
+               ExpressionList (children 2)
+                Literal \'.\'
+                Function version (children 1)
+                 ExpressionList
+              Literal UInt64_3
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 4)
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier is_initial_query
+       Literal UInt64_0
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function or (children 1)
+      ExpressionList (children 2)
+       Function like (children 1)
+        ExpressionList (children 2)
+         Identifier query
+         Function concat (children 1)
+          ExpressionList (children 3)
+           Literal \'%`\'
+           Function currentDatabase (children 1)
+            ExpressionList
+           Literal \'`.`agg_src`%\'
+       Function has (children 1)
+        ExpressionList (children 2)
+         Identifier databases
+         Function currentDatabase (children 1)
+          ExpressionList

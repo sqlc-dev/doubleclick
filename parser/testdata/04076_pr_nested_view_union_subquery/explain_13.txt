@@ -1,0 +1,48 @@
+CreateQuery d_ssp (children 2)
+ Identifier d_ssp
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 2)
+    ExpressionList (children 4)
+     Asterisk
+     Identifier network_id (alias publisher_id)
+     Identifier internal_deal_id (alias deal_id)
+     Identifier internal_child_deal_id (alias child_deal_id)
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       Subquery (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 2)
+          SelectQuery (children 3)
+           ExpressionList (children 6)
+            Identifier hour
+            Identifier publisher_id (alias network_id)
+            Identifier deal_id (alias internal_deal_id)
+            Identifier child_deal_id (alias internal_child_deal_id)
+            Identifier impressions
+            Identifier clicks
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier t_ssp_archive
+           Function lessOrEquals (children 1)
+            ExpressionList (children 2)
+             Identifier hour
+             Literal \'2025-06-01 00:00:00\'
+          SelectQuery (children 3)
+           ExpressionList (children 6)
+            Identifier hour
+            Identifier network_id
+            Identifier internal_deal_id
+            Identifier internal_child_deal_id
+            Identifier impressions
+            Identifier clicks
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier t_ssp_current
+           Function greater (children 1)
+            ExpressionList (children 2)
+             Identifier hour
+             Literal \'2025-06-01 00:00:00\'

@@ -1,0 +1,60 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 1)
+    Function toDateTime64 (alias epoch) (children 1)
+     ExpressionList (children 2)
+      Literal \'1970-01-01 00:00:00\'
+      Literal UInt64_3
+   ExpressionList (children 4)
+    Literal \'merge\'
+    Function countIf (children 1)
+     ExpressionList (children 1)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Identifier mn
+        Identifier mx
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Function min (children 1)
+       ExpressionList (children 1)
+        Identifier mn
+      Function minus (children 1)
+       ExpressionList (children 2)
+        Identifier epoch
+        Function toIntervalSecond (children 1)
+         ExpressionList (children 1)
+          Literal UInt64_5000
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Function max (children 1)
+       ExpressionList (children 1)
+        Identifier mx
+      Function plus (children 1)
+       ExpressionList (children 2)
+        Identifier epoch
+        Function toIntervalSecond (children 1)
+         ExpressionList (children 1)
+          Literal UInt64_4999
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 4)
+          ExpressionList (children 3)
+           Identifier k
+           Function min (alias mn) (children 1)
+            ExpressionList (children 1)
+             Identifier dt
+           Function max (alias mx) (children 1)
+            ExpressionList (children 1)
+             Identifier dt
+          TablesInSelectQuery (children 1)
+           TablesInSelectQueryElement (children 1)
+            TableExpression (children 1)
+             TableIdentifier t_jit_dt64_merge
+          ExpressionList (children 1)
+           Identifier k
+          Set

@@ -1,0 +1,55 @@
+CreateQuery t_04502_nested (children 3)
+ Identifier t_04502_nested
+ Columns definition (children 1)
+  ExpressionList (children 4)
+   ColumnDeclaration id (children 1)
+    DataType UInt64
+   ColumnDeclaration url (children 1)
+    DataType String
+   ColumnDeclaration digest (children 2)
+    DataType String
+    Function lower (children 1)
+     ExpressionList (children 1)
+      Function hex (children 1)
+       ExpressionList (children 1)
+        Function cityHash64 (children 1)
+         ExpressionList (children 1)
+          Identifier url
+   ColumnDeclaration s3_url (children 2)
+    DataType String
+    Function concat (children 1)
+     ExpressionList (children 4)
+      Literal \'prefix/\'
+      Function substring (children 1)
+       ExpressionList (children 3)
+        Function arrayStringConcat (alias h) (children 1)
+         ExpressionList (children 1)
+          Function arrayMap (children 1)
+           ExpressionList (children 2)
+            Function lambda (children 1)
+             ExpressionList (children 2)
+              Function tuple (children 1)
+               ExpressionList (children 1)
+                Identifier i
+              Function substring (children 1)
+               ExpressionList (children 3)
+                Function lower (alias hx) (children 1)
+                 ExpressionList (children 1)
+                  Function hex (children 1)
+                   ExpressionList (children 1)
+                    Function cityHash64 (children 1)
+                     ExpressionList (children 1)
+                      Identifier url
+                Identifier i
+                Literal UInt64_1
+            Function range (children 1)
+             ExpressionList (children 2)
+              Literal UInt64_1
+              Literal UInt64_4
+        Literal UInt64_1
+        Literal UInt64_2
+      Literal \'/\'
+      Identifier h
+ Storage definition (children 2)
+  Function MergeTree
+  Identifier id

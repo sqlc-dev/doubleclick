@@ -1,0 +1,31 @@
+CreateQuery t_aggregating_ttl_required (children 3)
+ Identifier t_aggregating_ttl_required
+ Columns definition (children 1)
+  ExpressionList (children 4)
+   ColumnDeclaration d (children 1)
+    DataType Date
+   ColumnDeclaration k (children 1)
+    DataType UInt32
+   ColumnDeclaration expired (children 2)
+    DataType SimpleAggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier sum
+      DataType UInt64
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+   ColumnDeclaration keep (children 1)
+    DataType SimpleAggregateFunction (children 1)
+     ExpressionList (children 2)
+      Identifier sum
+      DataType UInt64
+ Storage definition (children 4)
+  Function AggregatingMergeTree
+  Function toYYYYMM (children 1)
+   ExpressionList (children 1)
+    Identifier d
+  Identifier k
+  Set

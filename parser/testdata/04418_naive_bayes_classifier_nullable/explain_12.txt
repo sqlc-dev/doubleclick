@@ -1,0 +1,56 @@
+SelectWithUnionQuery (children 1)
+ ExpressionList (children 1)
+  SelectQuery (children 3)
+   ExpressionList (children 4)
+    Identifier t
+    Function naiveBayesClassifier (alias class) (children 1)
+     ExpressionList (children 2)
+      Literal \'nb_nullable_dict\'
+      Identifier t
+    Function isNull (alias prob_is_null) (children 1)
+     ExpressionList (children 1)
+      Function naiveBayesClassifierWithProb (children 1)
+       ExpressionList (children 2)
+        Literal \'nb_nullable_dict\'
+        Identifier t
+    Function arrayMap (alias all_probs) (children 1)
+     ExpressionList (children 2)
+      Function lambda (children 1)
+       ExpressionList (children 2)
+        Function tuple (children 1)
+         ExpressionList (children 1)
+          Identifier p
+        Function tuple (children 1)
+         ExpressionList (children 2)
+          Function tupleElement (children 1)
+           ExpressionList (children 2)
+            Identifier p
+            Literal UInt64_1
+          Function round (children 1)
+           ExpressionList (children 2)
+            Function tupleElement (children 1)
+             ExpressionList (children 2)
+              Identifier p
+              Literal UInt64_2
+            Literal UInt64_3
+      Function naiveBayesClassifierWithAllProbs (children 1)
+       ExpressionList (children 2)
+        Literal \'nb_nullable_dict\'
+        Identifier t
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      Subquery (children 1)
+       SelectWithUnionQuery (children 1)
+        ExpressionList (children 1)
+         SelectQuery (children 1)
+          ExpressionList (children 1)
+           Function arrayJoin (alias t) (children 1)
+            ExpressionList (children 1)
+             Function CAST (children 1)
+              ExpressionList (children 2)
+               Literal Array_[\'good great\', NULL, \'bad awful\']
+               Literal \'Array(Nullable(String))\'
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Identifier t

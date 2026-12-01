@@ -1,0 +1,148 @@
+SelectWithUnionQuery (children 2)
+ ExpressionList (children 1)
+  SelectQuery (children 5)
+   ExpressionList (children 4)
+    Function anyIf (alias q) (children 1)
+     ExpressionList (children 2)
+      Function normalizeQuery (children 1)
+       ExpressionList (children 1)
+        Identifier query
+      Identifier is_initial_query
+    Function if (alias queries_with_subqueries) (children 1)
+     ExpressionList (children 3)
+      Function equals (children 1)
+       ExpressionList (children 2)
+        Function anyIf (children 1)
+         ExpressionList (children 2)
+          Function arrayElement (children 1)
+           ExpressionList (children 2)
+            Identifier Settings
+            Literal \'allow_experimental_parallel_reading_from_replicas\'
+          Identifier is_initial_query
+        Literal \'1\'
+      Function if (children 1)
+       ExpressionList (children 3)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function anyIf (children 1)
+           ExpressionList (children 2)
+            Function arrayElement (children 1)
+             ExpressionList (children 2)
+              Identifier Settings
+              Literal \'cluster_for_parallel_replicas\'
+            Identifier is_initial_query
+          Literal \'parallel_replicas\'
+        Function CAST (children 1)
+         ExpressionList (children 2)
+          Function max2 (children 1)
+           ExpressionList (children 2)
+            Function count (children 1)
+             ExpressionList
+            Literal UInt64_19
+          Literal \'UInt64\'
+        Function CAST (children 1)
+         ExpressionList (children 2)
+          Function max2 (children 1)
+           ExpressionList (children 2)
+            Function count (children 1)
+             ExpressionList
+            Literal UInt64_3
+          Literal \'UInt64\'
+      Function if (children 1)
+       ExpressionList (children 3)
+        Function equals (children 1)
+         ExpressionList (children 2)
+          Function anyIf (children 1)
+           ExpressionList (children 2)
+            Function arrayElement (children 1)
+             ExpressionList (children 2)
+              Identifier Settings
+              Literal \'cluster_for_parallel_replicas\'
+            Identifier is_initial_query
+          Literal \'parallel_replicas\'
+        Function CAST (children 1)
+         ExpressionList (children 2)
+          Function max2 (children 1)
+           ExpressionList (children 2)
+            Function count (children 1)
+             ExpressionList
+            Literal UInt64_10
+          Literal \'UInt64\'
+        Function CAST (children 1)
+         ExpressionList (children 2)
+          Function max2 (children 1)
+           ExpressionList (children 2)
+            Function count (children 1)
+             ExpressionList
+            Literal UInt64_2
+          Literal \'UInt64\'
+    Function anyIf (alias distributed_index_analysis_replicas) (children 1)
+     ExpressionList (children 2)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'DistributedIndexAnalysisScheduledReplicas\'
+        Literal UInt64_0
+      Identifier is_initial_query
+    Function anyIf (alias read_with_parallel_replicas) (children 1)
+     ExpressionList (children 2)
+      Function greater (children 1)
+       ExpressionList (children 2)
+        Function arrayElement (children 1)
+         ExpressionList (children 2)
+          Identifier ProfileEvents
+          Literal \'ParallelReplicasUsedCount\'
+        Literal UInt64_0
+      Identifier is_initial_query
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier system.query_log
+   Function and (children 1)
+    ExpressionList (children 6)
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_date
+       Function yesterday (children 1)
+        ExpressionList
+     Function greaterOrEquals (children 1)
+      ExpressionList (children 2)
+       Identifier event_time
+       Function minus (children 1)
+        ExpressionList (children 2)
+         Function now (children 1)
+          ExpressionList
+         Literal UInt64_600
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier type
+       Literal \'QueryFinish\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Identifier query_kind
+       Literal \'Select\'
+     Function equals (children 1)
+      ExpressionList (children 2)
+       Function arrayElement (children 1)
+        ExpressionList (children 2)
+         Identifier Settings
+         Literal \'distributed_index_analysis\'
+       Literal \'1\'
+     Function endsWith (children 1)
+      ExpressionList (children 2)
+       Identifier log_comment
+       Function concat (children 1)
+        ExpressionList (children 2)
+         Literal \'-\'
+         Function currentDatabase (children 1)
+          ExpressionList
+   ExpressionList (children 1)
+    Identifier initial_query_id
+   ExpressionList (children 1)
+    OrderByElement (children 1)
+     Function min (children 1)
+      ExpressionList (children 1)
+       Identifier event_time_microseconds
+ Identifier Vertical

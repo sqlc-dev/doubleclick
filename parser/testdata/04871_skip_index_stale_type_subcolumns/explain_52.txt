@@ -1,0 +1,28 @@
+CreateQuery t_keep_quant_src (children 3)
+ Identifier t_keep_quant_src
+ Columns definition (children 2)
+  ExpressionList (children 2)
+   ColumnDeclaration k (children 1)
+    DataType UInt64
+   ColumnDeclaration vec (children 2)
+    DataType Array (children 1)
+     ExpressionList (children 1)
+      DataType Float32
+    Function CODEC (children 1)
+     ExpressionList (children 1)
+      Function Quantized (children 1)
+       ExpressionList (children 2)
+        Literal \'int8\'
+        Literal UInt64_8
+  ExpressionList (children 1)
+   Index (children 2)
+    Identifier vec.quantized
+    Function minmax
+ Storage definition (children 4)
+  Function MergeTree
+  Function intDiv (children 1)
+   ExpressionList (children 2)
+    Identifier k
+    Literal UInt64_1000
+  Identifier k
+  Set

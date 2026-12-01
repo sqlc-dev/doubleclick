@@ -1,0 +1,27 @@
+CreateQuery test_ttl_agg_two_dynamic_suspicious (children 3)
+ Identifier test_ttl_agg_two_dynamic_suspicious
+ Columns definition (children 1)
+  ExpressionList (children 4)
+   ColumnDeclaration key (children 1)
+    DataType UInt64
+   ColumnDeclaration d1 (children 1)
+    DataType Dynamic
+   ColumnDeclaration d2 (children 1)
+    DataType Dynamic
+   ColumnDeclaration d (children 1)
+    DataType DateTime
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier key
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier d
+      Function toIntervalDay (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function equals (children 1)
+     ExpressionList (children 2)
+      Identifier d1
+      Identifier d2

@@ -1,0 +1,91 @@
+CreateQuery session_renames (children 2)
+ Identifier session_renames
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 3)
+    ExpressionList (children 2)
+     Identifier previous_name
+     Identifier current_name
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       Subquery (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 3)
+           ExpressionList (children 3)
+            Identifier p.previous_name (alias previous_name)
+            Function if (alias current_name) (children 1)
+             ExpressionList (children 3)
+              Function notEquals (children 1)
+               ExpressionList (children 2)
+                Identifier cur.alias_for
+                Literal \'\'
+              Identifier cur.alias_for
+              Identifier p.current_name
+            Function if (alias previous_setting) (children 1)
+             ExpressionList (children 3)
+              Function notEquals (children 1)
+               ExpressionList (children 2)
+                Identifier prev.alias_for
+                Literal \'\'
+              Identifier prev.alias_for
+              Identifier p.previous_name
+           TablesInSelectQuery (children 3)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              Subquery (alias p) (children 1)
+               SelectWithUnionQuery (children 1)
+                ExpressionList (children 2)
+                 SelectQuery (children 2)
+                  ExpressionList (children 2)
+                   Function extract (alias previous_name) (children 1)
+                    ExpressionList (children 2)
+                     Identifier reason
+                     Literal \'(?i)(?:rename of(?: setting)?|renamed from|new name of|previous name is)[^0-9A-Za-z_]*([0-9A-Za-z_]+)\'
+                   Identifier setting (alias current_name)
+                  TablesInSelectQuery (children 1)
+                   TablesInSelectQueryElement (children 1)
+                    TableExpression (children 1)
+                     TableIdentifier session_records
+                 SelectQuery (children 2)
+                  ExpressionList (children 2)
+                   Identifier recorded_name (alias previous_name)
+                   Function extract (alias current_name) (children 1)
+                    ExpressionList (children 2)
+                     Identifier reason
+                     Literal \'(?i)renamed to[^0-9A-Za-z_]*([0-9A-Za-z_]+)\'
+                  TablesInSelectQuery (children 1)
+                   TablesInSelectQueryElement (children 1)
+                    TableExpression (children 1)
+                     TableIdentifier session_records
+            TablesInSelectQueryElement (children 2)
+             TableExpression (children 1)
+              TableIdentifier system.settings (alias cur)
+             TableJoin (children 1)
+              Function equals (children 1)
+               ExpressionList (children 2)
+                Identifier cur.name
+                Identifier p.current_name
+            TablesInSelectQueryElement (children 2)
+             TableExpression (children 1)
+              TableIdentifier system.settings (alias prev)
+             TableJoin (children 1)
+              Function equals (children 1)
+               ExpressionList (children 2)
+                Identifier prev.name
+                Identifier p.previous_name
+           Function and (children 1)
+            ExpressionList (children 2)
+             Function notEquals (children 1)
+              ExpressionList (children 2)
+               Identifier p.previous_name
+               Literal \'\'
+             Function notEquals (children 1)
+              ExpressionList (children 2)
+               Identifier p.current_name
+               Literal \'\'
+    Function notEquals (children 1)
+     ExpressionList (children 2)
+      Identifier previous_setting
+      Identifier current_name

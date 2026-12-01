@@ -1,105 +1,59 @@
 SelectWithUnionQuery (children 2)
  ExpressionList (children 1)
-  SelectQuery (children 4)
+  SelectQuery (children 5)
    ExpressionList (children 2)
-    Identifier s_name
-    Identifier s_address
-   TablesInSelectQuery (children 2)
+    Identifier o_orderpriority
+    Function count (alias order_count) (children 1)
+     ExpressionList (children 1)
+      Asterisk
+   TablesInSelectQuery (children 1)
     TablesInSelectQueryElement (children 1)
      TableExpression (children 1)
-      TableIdentifier supplier
-    TablesInSelectQueryElement (children 2)
-     TableExpression (children 1)
-      TableIdentifier nation
-     TableJoin
+      TableIdentifier orders
    Function and (children 1)
     ExpressionList (children 3)
-     Function in (children 1)
+     Function greaterOrEquals (children 1)
       ExpressionList (children 2)
-       Identifier s_suppkey
+       Identifier o_orderdate
+       Function toDate (children 1)
+        ExpressionList (children 1)
+         Literal \'1993-07-01\'
+     Function less (children 1)
+      ExpressionList (children 2)
+       Identifier o_orderdate
+       Function plus (children 1)
+        ExpressionList (children 2)
+         Function toDate (children 1)
+          ExpressionList (children 1)
+           Literal \'1993-07-01\'
+         Function toIntervalMonth (children 1)
+          ExpressionList (children 1)
+           Literal \'3\'
+     Function exists (children 1)
+      ExpressionList (children 1)
        Subquery (children 1)
         SelectWithUnionQuery (children 1)
          ExpressionList (children 1)
           SelectQuery (children 3)
            ExpressionList (children 1)
-            Identifier ps_suppkey
+            Asterisk
            TablesInSelectQuery (children 1)
             TablesInSelectQueryElement (children 1)
              TableExpression (children 1)
-              TableIdentifier partsupp
+              TableIdentifier lineitem
            Function and (children 1)
             ExpressionList (children 2)
-             Function in (children 1)
+             Function equals (children 1)
               ExpressionList (children 2)
-               Identifier ps_partkey
-               Subquery (children 1)
-                SelectWithUnionQuery (children 1)
-                 ExpressionList (children 1)
-                  SelectQuery (children 3)
-                   ExpressionList (children 1)
-                    Identifier p_partkey
-                   TablesInSelectQuery (children 1)
-                    TablesInSelectQueryElement (children 1)
-                     TableExpression (children 1)
-                      TableIdentifier part
-                   Function like (children 1)
-                    ExpressionList (children 2)
-                     Identifier p_name
-                     Literal \'forest%\'
-             Function greater (children 1)
+               Identifier l_orderkey
+               Identifier o_orderkey
+             Function less (children 1)
               ExpressionList (children 2)
-               Identifier ps_availqty
-               Subquery (children 1)
-                SelectWithUnionQuery (children 1)
-                 ExpressionList (children 1)
-                  SelectQuery (children 3)
-                   ExpressionList (children 1)
-                    Function multiply (children 1)
-                     ExpressionList (children 2)
-                      Literal Float64_0.5
-                      Function sum (children 1)
-                       ExpressionList (children 1)
-                        Identifier l_quantity
-                   TablesInSelectQuery (children 1)
-                    TablesInSelectQueryElement (children 1)
-                     TableExpression (children 1)
-                      TableIdentifier lineitem
-                   Function and (children 1)
-                    ExpressionList (children 4)
-                     Function equals (children 1)
-                      ExpressionList (children 2)
-                       Identifier l_partkey
-                       Identifier ps_partkey
-                     Function equals (children 1)
-                      ExpressionList (children 2)
-                       Identifier l_suppkey
-                       Identifier ps_suppkey
-                     Function greaterOrEquals (children 1)
-                      ExpressionList (children 2)
-                       Identifier l_shipdate
-                       Function toDate (children 1)
-                        ExpressionList (children 1)
-                         Literal \'1994-01-01\'
-                     Function less (children 1)
-                      ExpressionList (children 2)
-                       Identifier l_shipdate
-                       Function plus (children 1)
-                        ExpressionList (children 2)
-                         Function toDate (children 1)
-                          ExpressionList (children 1)
-                           Literal \'1994-01-01\'
-                         Function toIntervalYear (children 1)
-                          ExpressionList (children 1)
-                           Literal \'1\'
-     Function equals (children 1)
-      ExpressionList (children 2)
-       Identifier s_nationkey
-       Identifier n_nationkey
-     Function equals (children 1)
-      ExpressionList (children 2)
-       Identifier n_name
-       Literal \'CANADA\'
+               Identifier l_commitdate
+               Identifier l_receiptdate
+   ExpressionList (children 1)
+    Identifier o_orderpriority
    ExpressionList (children 1)
     OrderByElement (children 1)
-     Identifier s_name
+     Identifier o_orderpriority
  Identifier Null
