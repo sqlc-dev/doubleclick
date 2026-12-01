@@ -14,7 +14,7 @@ import (
 // Lexer tokenizes ClickHouse SQL input.
 type Lexer struct {
 	reader *bufio.Reader
-	ch     rune   // current character
+	ch     rune // current character
 	pos    token.Position
 	eof    bool
 }
@@ -1200,13 +1200,13 @@ func (l *Lexer) readIdentifier() Item {
 
 	// Check for hex string literal: x'...' or X'...'
 	if (l.ch == 'x' || l.ch == 'X') && l.peekChar() == '\'' {
-		l.readChar() // skip x
+		l.readChar()             // skip x
 		return l.readHexString() // read as hex-decoded string
 	}
 
 	// Check for binary string literal: b'...' or B'...'
 	if (l.ch == 'b' || l.ch == 'B') && l.peekChar() == '\'' {
-		l.readChar() // skip b
+		l.readChar()                // skip b
 		return l.readBinaryString() // read as binary-decoded string
 	}
 

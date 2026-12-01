@@ -57,38 +57,38 @@ func (s *SelectIntersectExceptQuery) statementNode()      {}
 
 // SelectQuery represents a SELECT statement.
 type SelectQuery struct {
-	Position    token.Position        `json:"-"`
-	With        []Expression          `json:"with,omitempty"`
-	Distinct    bool                  `json:"distinct,omitempty"`
-	DistinctOn  []Expression          `json:"distinct_on,omitempty"` // DISTINCT ON (col1, col2, ...) syntax
-	Top         Expression            `json:"top,omitempty"`
-	Columns     []Expression          `json:"columns"`
-	From        *TablesInSelectQuery  `json:"from,omitempty"`
-	ArrayJoin   *ArrayJoinClause      `json:"array_join,omitempty"`
-	PreWhere    Expression            `json:"prewhere,omitempty"`
-	Where       Expression            `json:"where,omitempty"`
-	GroupBy     []Expression          `json:"group_by,omitempty"`
-	GroupByAll  bool                  `json:"group_by_all,omitempty"` // true if GROUP BY ALL was used
-	GroupingSets bool                 `json:"grouping_sets,omitempty"` // true if GROUP BY uses GROUPING SETS
-	WithRollup  bool                  `json:"with_rollup,omitempty"`
-	WithCube    bool                  `json:"with_cube,omitempty"`
-	WithTotals  bool                  `json:"with_totals,omitempty"`
-	Having      Expression            `json:"having,omitempty"`
-	Qualify     Expression            `json:"qualify,omitempty"`
-	Window      []*WindowDefinition   `json:"window,omitempty"`
-	OrderBy      []*OrderByElement      `json:"order_by,omitempty"`
-	Interpolate  []*InterpolateElement  `json:"interpolate,omitempty"`
-	Limit            Expression            `json:"limit,omitempty"`
-	LimitBy          []Expression          `json:"limit_by,omitempty"`
-	LimitByLimit     Expression            `json:"limit_by_limit,omitempty"`     // LIMIT value before BY (e.g., LIMIT 1 BY x LIMIT 3)
-	LimitByOffset    Expression            `json:"limit_by_offset,omitempty"`    // Offset for LIMIT BY (e.g., LIMIT 2, 3 BY x -> offset=2)
-	LimitByHasLimit  bool                  `json:"limit_by_has_limit,omitempty"` // true if LIMIT BY was followed by another LIMIT
-	Offset           Expression            `json:"offset,omitempty"`
-	Settings            []*SettingExpr `json:"settings,omitempty"`
-	SettingsAfterFormat bool           `json:"settings_after_format,omitempty"`  // true if SETTINGS came after FORMAT (at union level)
-	SettingsBeforeFormat bool          `json:"settings_before_format,omitempty"` // true if SETTINGS came before FORMAT (at union level)
-	IntoOutfile *IntoOutfileClause    `json:"into_outfile,omitempty"`
-	Format      *Identifier           `json:"format,omitempty"`
+	Position             token.Position        `json:"-"`
+	With                 []Expression          `json:"with,omitempty"`
+	Distinct             bool                  `json:"distinct,omitempty"`
+	DistinctOn           []Expression          `json:"distinct_on,omitempty"` // DISTINCT ON (col1, col2, ...) syntax
+	Top                  Expression            `json:"top,omitempty"`
+	Columns              []Expression          `json:"columns"`
+	From                 *TablesInSelectQuery  `json:"from,omitempty"`
+	ArrayJoin            *ArrayJoinClause      `json:"array_join,omitempty"`
+	PreWhere             Expression            `json:"prewhere,omitempty"`
+	Where                Expression            `json:"where,omitempty"`
+	GroupBy              []Expression          `json:"group_by,omitempty"`
+	GroupByAll           bool                  `json:"group_by_all,omitempty"`  // true if GROUP BY ALL was used
+	GroupingSets         bool                  `json:"grouping_sets,omitempty"` // true if GROUP BY uses GROUPING SETS
+	WithRollup           bool                  `json:"with_rollup,omitempty"`
+	WithCube             bool                  `json:"with_cube,omitempty"`
+	WithTotals           bool                  `json:"with_totals,omitempty"`
+	Having               Expression            `json:"having,omitempty"`
+	Qualify              Expression            `json:"qualify,omitempty"`
+	Window               []*WindowDefinition   `json:"window,omitempty"`
+	OrderBy              []*OrderByElement     `json:"order_by,omitempty"`
+	Interpolate          []*InterpolateElement `json:"interpolate,omitempty"`
+	Limit                Expression            `json:"limit,omitempty"`
+	LimitBy              []Expression          `json:"limit_by,omitempty"`
+	LimitByLimit         Expression            `json:"limit_by_limit,omitempty"`     // LIMIT value before BY (e.g., LIMIT 1 BY x LIMIT 3)
+	LimitByOffset        Expression            `json:"limit_by_offset,omitempty"`    // Offset for LIMIT BY (e.g., LIMIT 2, 3 BY x -> offset=2)
+	LimitByHasLimit      bool                  `json:"limit_by_has_limit,omitempty"` // true if LIMIT BY was followed by another LIMIT
+	Offset               Expression            `json:"offset,omitempty"`
+	Settings             []*SettingExpr        `json:"settings,omitempty"`
+	SettingsAfterFormat  bool                  `json:"settings_after_format,omitempty"`  // true if SETTINGS came after FORMAT (at union level)
+	SettingsBeforeFormat bool                  `json:"settings_before_format,omitempty"` // true if SETTINGS came before FORMAT (at union level)
+	IntoOutfile          *IntoOutfileClause    `json:"into_outfile,omitempty"`
+	Format               *Identifier           `json:"format,omitempty"`
 	// ColumnAliases holds the alias list of a FROM-first query: FROM t (a, b) SELECT a.
 	ColumnAliases []string `json:"column_aliases,omitempty"`
 }
@@ -129,7 +129,7 @@ func (s *SelectQuery) statementNode()      {}
 
 // TablesInSelectQuery represents the tables in a SELECT query.
 type TablesInSelectQuery struct {
-	Position token.Position              `json:"-"`
+	Position token.Position                `json:"-"`
 	Tables   []*TablesInSelectQueryElement `json:"tables"`
 }
 
@@ -138,10 +138,10 @@ func (t *TablesInSelectQuery) End() token.Position { return t.Position }
 
 // TablesInSelectQueryElement represents a single table element in a SELECT.
 type TablesInSelectQueryElement struct {
-	Position  token.Position    `json:"-"`
-	Table     *TableExpression  `json:"table,omitempty"`
-	Join      *TableJoin        `json:"join,omitempty"`
-	ArrayJoin *ArrayJoinClause  `json:"array_join,omitempty"` // For ARRAY JOIN as table element
+	Position  token.Position   `json:"-"`
+	Table     *TableExpression `json:"table,omitempty"`
+	Join      *TableJoin       `json:"join,omitempty"`
+	ArrayJoin *ArrayJoinClause `json:"array_join,omitempty"` // For ARRAY JOIN as table element
 }
 
 func (t *TablesInSelectQueryElement) Pos() token.Position { return t.Position }
@@ -173,12 +173,12 @@ func (s *SampleClause) End() token.Position { return s.Position }
 
 // TableJoin represents a JOIN clause.
 type TableJoin struct {
-	Position  token.Position `json:"-"`
-	Type      JoinType       `json:"type"`
+	Position   token.Position `json:"-"`
+	Type       JoinType       `json:"type"`
 	Strictness JoinStrictness `json:"strictness,omitempty"`
-	Global    bool           `json:"global,omitempty"`
-	On        Expression     `json:"on,omitempty"`
-	Using     []Expression   `json:"using,omitempty"`
+	Global     bool           `json:"global,omitempty"`
+	On         Expression     `json:"on,omitempty"`
+	Using      []Expression   `json:"using,omitempty"`
 }
 
 func (t *TableJoin) Pos() token.Position { return t.Position }
@@ -247,22 +247,22 @@ func (s *SettingExpr) End() token.Position { return s.Position }
 
 // InsertQuery represents an INSERT statement.
 type InsertQuery struct {
-	Position          token.Position   `json:"-"`
-	Database          string           `json:"database,omitempty"`
-	Table             string           `json:"table,omitempty"`
-	Function          *FunctionCall    `json:"function,omitempty"` // For INSERT INTO FUNCTION syntax
-	Columns           []*Identifier    `json:"columns,omitempty"`
-	ColumnExpressions []Expression     `json:"column_expressions,omitempty"` // For asterisk/COLUMNS expressions with transformers
-	AllColumns        bool             `json:"all_columns,omitempty"`        // For (*) syntax meaning all columns
-	PartitionBy       Expression       `json:"partition_by,omitempty"`       // For PARTITION BY clause
-	Infile            string           `json:"infile,omitempty"`             // For FROM INFILE clause
-	Compression       string           `json:"compression,omitempty"`        // For COMPRESSION clause
-	Values            [][]Expression   `json:"-"`                            // For VALUES clause (format only, not in AST JSON)
-	Select            Statement        `json:"select,omitempty"`
-	With              []Expression     `json:"with,omitempty"` // For WITH ... INSERT ... SELECT syntax
-	Format            *Identifier      `json:"format,omitempty"`
-	HasSettings       bool             `json:"has_settings,omitempty"` // For SETTINGS clause
-	Settings          []*SettingExpr   `json:"settings,omitempty"`     // For SETTINGS clause in INSERT
+	Position          token.Position `json:"-"`
+	Database          string         `json:"database,omitempty"`
+	Table             string         `json:"table,omitempty"`
+	Function          *FunctionCall  `json:"function,omitempty"` // For INSERT INTO FUNCTION syntax
+	Columns           []*Identifier  `json:"columns,omitempty"`
+	ColumnExpressions []Expression   `json:"column_expressions,omitempty"` // For asterisk/COLUMNS expressions with transformers
+	AllColumns        bool           `json:"all_columns,omitempty"`        // For (*) syntax meaning all columns
+	PartitionBy       Expression     `json:"partition_by,omitempty"`       // For PARTITION BY clause
+	Infile            string         `json:"infile,omitempty"`             // For FROM INFILE clause
+	Compression       string         `json:"compression,omitempty"`        // For COMPRESSION clause
+	Values            [][]Expression `json:"-"`                            // For VALUES clause (format only, not in AST JSON)
+	Select            Statement      `json:"select,omitempty"`
+	With              []Expression   `json:"with,omitempty"` // For WITH ... INSERT ... SELECT syntax
+	Format            *Identifier    `json:"format,omitempty"`
+	HasSettings       bool           `json:"has_settings,omitempty"` // For SETTINGS clause
+	Settings          []*SettingExpr `json:"settings,omitempty"`     // For SETTINGS clause in INSERT
 }
 
 func (i *InsertQuery) Pos() token.Position { return i.Position }
@@ -271,61 +271,63 @@ func (i *InsertQuery) statementNode()      {}
 
 // CreateQuery represents a CREATE statement.
 type CreateQuery struct {
-	Position         token.Position       `json:"-"`
-	OrReplace        bool                 `json:"or_replace,omitempty"`
-	IfNotExists      bool                 `json:"if_not_exists,omitempty"`
-	Temporary        bool                 `json:"temporary,omitempty"`
-	Database         string               `json:"database,omitempty"`
-	Table            string               `json:"table,omitempty"`
-	View             string               `json:"view,omitempty"`
-	Materialized     bool                 `json:"materialized,omitempty"`
-	WindowView       bool                 `json:"window_view,omitempty"` // WINDOW VIEW type
-	InnerEngine      *EngineClause        `json:"inner_engine,omitempty"` // INNER ENGINE for window views
-	ToDatabase       string               `json:"to_database,omitempty"` // Target database for materialized views
-	To               string               `json:"to,omitempty"`          // Target table for materialized views
-	Populate         bool                 `json:"populate,omitempty"`    // POPULATE for materialized views
-	HasRefresh       bool                 `json:"has_refresh,omitempty"` // Has REFRESH clause
-	RefreshType      string               `json:"refresh_type,omitempty"` // AFTER or EVERY
-	RefreshInterval  Expression           `json:"refresh_interval,omitempty"` // Interval value
-	RefreshUnit      string               `json:"refresh_unit,omitempty"` // SECOND, MINUTE, etc.
-	RefreshAppend    bool                 `json:"refresh_append,omitempty"` // APPEND TO was specified
-	Empty            bool                 `json:"empty,omitempty"`       // EMPTY keyword was specified
-	Columns          []*ColumnDeclaration `json:"columns,omitempty"`
-	Indexes          []*IndexDefinition   `json:"indexes,omitempty"`
-	Projections      []*Projection        `json:"projections,omitempty"`
-	Constraints         []*Constraint        `json:"constraints,omitempty"`
-	ColumnsPrimaryKey       []Expression         `json:"columns_primary_key,omitempty"`        // PRIMARY KEY in column list
-	HasEmptyColumnsPrimaryKey bool               `json:"has_empty_columns_primary_key,omitempty"` // TRUE if PRIMARY KEY () was seen with empty parens
-	Engine               *EngineClause        `json:"engine,omitempty"`
-	OrderBy              []Expression         `json:"order_by,omitempty"`
-	OrderByHasModifiers  bool                 `json:"order_by_has_modifiers,omitempty"` // True if ORDER BY has ASC/DESC modifiers
-	PartitionBy          Expression           `json:"partition_by,omitempty"`
-	PrimaryKey          []Expression         `json:"primary_key,omitempty"`
-	UniqueKey []Expression `json:"unique_key,omitempty"` // UNIQUE KEY
-	SampleBy         Expression           `json:"sample_by,omitempty"`
-	TTL              *TTLClause           `json:"ttl,omitempty"`
-	Settings             []*SettingExpr       `json:"settings,omitempty"`
-	QuerySettings        []*SettingExpr       `json:"query_settings,omitempty"`          // Query-level SETTINGS (second SETTINGS clause)
-	SettingsBeforeComment bool                `json:"settings_before_comment,omitempty"` // True if SETTINGS comes before COMMENT
-	AsSelect         Statement            `json:"as_select,omitempty"`
-	AsTableFunction  Expression           `json:"as_table_function,omitempty"` // AS table_function(...) in CREATE TABLE
-	CloneAs          string               `json:"clone_as,omitempty"`          // CLONE AS source_table in CREATE TABLE
-	Comment          string               `json:"comment,omitempty"`
-	OnCluster        string               `json:"on_cluster,omitempty"`
-	CreateDatabase   bool                 `json:"create_database,omitempty"`
-	CreateFunction   bool                 `json:"create_function,omitempty"`
-	CreateUser       bool                 `json:"create_user,omitempty"`
-	AlterUser        bool                 `json:"alter_user,omitempty"`
-	HasAuthenticationData bool            `json:"has_authentication_data,omitempty"`
-	AuthenticationValues []string         `json:"authentication_values,omitempty"` // Password/hash values from IDENTIFIED BY
-	SSHKeyCount          int              `json:"ssh_key_count,omitempty"`         // Number of SSH keys for ssh_key auth
-	CreateDictionary   bool                              `json:"create_dictionary,omitempty"`
-	DictionaryAttrs    []*DictionaryAttributeDeclaration `json:"dictionary_attrs,omitempty"`
-	DictionaryDef      *DictionaryDefinition             `json:"dictionary_def,omitempty"`
-	FunctionName       string                            `json:"function_name,omitempty"`
-	FunctionBody     Expression           `json:"function_body,omitempty"`
-	UserName         string               `json:"user_name,omitempty"`
-	Format           string               `json:"format,omitempty"` // For FORMAT clause
+	Position                  token.Position                    `json:"-"`
+	OrReplace                 bool                              `json:"or_replace,omitempty"`
+	IfNotExists               bool                              `json:"if_not_exists,omitempty"`
+	Temporary                 bool                              `json:"temporary,omitempty"`
+	Database                  string                            `json:"database,omitempty"`
+	Table                     string                            `json:"table,omitempty"`
+	View                      string                            `json:"view,omitempty"`
+	Materialized              bool                              `json:"materialized,omitempty"`
+	WindowView                bool                              `json:"window_view,omitempty"`      // WINDOW VIEW type
+	InnerEngine               *EngineClause                     `json:"inner_engine,omitempty"`     // INNER ENGINE for window views
+	ToDatabase                string                            `json:"to_database,omitempty"`      // Target database for materialized views
+	To                        string                            `json:"to,omitempty"`               // Target table for materialized views
+	Populate                  bool                              `json:"populate,omitempty"`         // POPULATE for materialized views
+	HasRefresh                bool                              `json:"has_refresh,omitempty"`      // Has REFRESH clause
+	RefreshType               string                            `json:"refresh_type,omitempty"`     // AFTER or EVERY
+	RefreshInterval           Expression                        `json:"refresh_interval,omitempty"` // Interval value
+	RefreshUnit               string                            `json:"refresh_unit,omitempty"`     // SECOND, MINUTE, etc.
+	RefreshAppend             bool                              `json:"refresh_append,omitempty"`   // APPEND TO was specified
+	Empty                     bool                              `json:"empty,omitempty"`            // EMPTY keyword was specified
+	Columns                   []*ColumnDeclaration              `json:"columns,omitempty"`
+	Indexes                   []*IndexDefinition                `json:"indexes,omitempty"`
+	Projections               []*Projection                     `json:"projections,omitempty"`
+	Constraints               []*Constraint                     `json:"constraints,omitempty"`
+	ColumnsPrimaryKey         []Expression                      `json:"columns_primary_key,omitempty"`           // PRIMARY KEY in column list
+	HasEmptyColumnsPrimaryKey bool                              `json:"has_empty_columns_primary_key,omitempty"` // TRUE if PRIMARY KEY () was seen with empty parens
+	Engine                    *EngineClause                     `json:"engine,omitempty"`
+	OrderBy                   []Expression                      `json:"order_by,omitempty"`
+	OrderByHasModifiers       bool                              `json:"order_by_has_modifiers,omitempty"` // True if ORDER BY has ASC/DESC modifiers
+	OrderByDesc               bool                              `json:"order_by_desc,omitempty"`          // True if any ORDER BY element is DESC
+	PartitionBy               Expression                        `json:"partition_by,omitempty"`
+	PrimaryKey                []Expression                      `json:"primary_key,omitempty"`
+	UniqueKey                 []Expression                      `json:"unique_key,omitempty"` // UNIQUE KEY
+	SampleBy                  Expression                        `json:"sample_by,omitempty"`
+	TTL                       *TTLClause                        `json:"ttl,omitempty"`
+	Settings                  []*SettingExpr                    `json:"settings,omitempty"`
+	QuerySettings             []*SettingExpr                    `json:"query_settings,omitempty"`          // Query-level SETTINGS (second SETTINGS clause)
+	SettingsBeforeComment     bool                              `json:"settings_before_comment,omitempty"` // True if SETTINGS comes before COMMENT
+	AsSelect                  Statement                         `json:"as_select,omitempty"`
+	AsTableFunction           Expression                        `json:"as_table_function,omitempty"` // AS table_function(...) in CREATE TABLE
+	CloneAs                   string                            `json:"clone_as,omitempty"`          // CLONE AS source_table in CREATE TABLE
+	Comment                   string                            `json:"comment,omitempty"`
+	OnCluster                 string                            `json:"on_cluster,omitempty"`
+	CreateDatabase            bool                              `json:"create_database,omitempty"`
+	CreateFunction            bool                              `json:"create_function,omitempty"`
+	CreateUser                bool                              `json:"create_user,omitempty"`
+	AlterUser                 bool                              `json:"alter_user,omitempty"`
+	HasAuthenticationData     bool                              `json:"has_authentication_data,omitempty"`
+	AuthenticationValues      []string                          `json:"authentication_values,omitempty"` // Password/hash values from IDENTIFIED BY
+	SSHKeyCount               int                               `json:"ssh_key_count,omitempty"`         // Number of SSH keys for ssh_key auth
+	CreateDictionary          bool                              `json:"create_dictionary,omitempty"`
+	DictionaryAttrs           []*DictionaryAttributeDeclaration `json:"dictionary_attrs,omitempty"`
+	DictionaryDef             *DictionaryDefinition             `json:"dictionary_def,omitempty"`
+	FunctionName              string                            `json:"function_name,omitempty"`
+	FunctionBody              Expression                        `json:"function_body,omitempty"`
+	Wasm                      *WasmFunction                     `json:"wasm,omitempty"` // CREATE FUNCTION ... LANGUAGE WASM
+	UserName                  string                            `json:"user_name,omitempty"`
+	Format                    string                            `json:"format,omitempty"` // For FORMAT clause
 }
 
 func (c *CreateQuery) Pos() token.Position { return c.Position }
@@ -334,18 +336,18 @@ func (c *CreateQuery) statementNode()      {}
 
 // ColumnDeclaration represents a column definition.
 type ColumnDeclaration struct {
-	Position      token.Position `json:"-"`
-	Name          string         `json:"name"`
-	Type          *DataType      `json:"type"`
-	Nullable      *bool          `json:"nullable,omitempty"`
-	Default       Expression     `json:"default,omitempty"`
-	DefaultKind   string         `json:"default_kind,omitempty"` // DEFAULT, MATERIALIZED, ALIAS, EPHEMERAL
-	Codec         *CodecExpr     `json:"codec,omitempty"`
-	Statistics    []*FunctionCall `json:"statistics,omitempty"` // STATISTICS clause
-	TTL           Expression     `json:"ttl,omitempty"`
-	PrimaryKey    bool           `json:"primary_key,omitempty"` // PRIMARY KEY constraint
-	Comment       string         `json:"comment,omitempty"`
-	Settings      []*SettingExpr `json:"settings,omitempty"`    // Column-level SETTINGS
+	Position    token.Position  `json:"-"`
+	Name        string          `json:"name"`
+	Type        *DataType       `json:"type"`
+	Nullable    *bool           `json:"nullable,omitempty"`
+	Default     Expression      `json:"default,omitempty"`
+	DefaultKind string          `json:"default_kind,omitempty"` // DEFAULT, MATERIALIZED, ALIAS, EPHEMERAL
+	Codec       *CodecExpr      `json:"codec,omitempty"`
+	Statistics  []*FunctionCall `json:"statistics,omitempty"` // STATISTICS clause
+	TTL         Expression      `json:"ttl,omitempty"`
+	PrimaryKey  bool            `json:"primary_key,omitempty"` // PRIMARY KEY constraint
+	Comment     string          `json:"comment,omitempty"`
+	Settings    []*SettingExpr  `json:"settings,omitempty"` // Column-level SETTINGS
 }
 
 func (c *ColumnDeclaration) Pos() token.Position { return c.Position }
@@ -353,14 +355,14 @@ func (c *ColumnDeclaration) End() token.Position { return c.Position }
 
 // DictionaryAttributeDeclaration represents a dictionary attribute definition.
 type DictionaryAttributeDeclaration struct {
-	Position    token.Position `json:"-"`
-	Name        string         `json:"name"`
-	Type        *DataType      `json:"type"`
-	Default     Expression     `json:"default,omitempty"`
-	Expression  Expression     `json:"expression,omitempty"`   // EXPRESSION clause
-	Hierarchical bool          `json:"hierarchical,omitempty"` // HIERARCHICAL flag
-	Injective   bool           `json:"injective,omitempty"`    // INJECTIVE flag
-	IsObjectID  bool           `json:"is_object_id,omitempty"` // IS_OBJECT_ID flag
+	Position     token.Position `json:"-"`
+	Name         string         `json:"name"`
+	Type         *DataType      `json:"type"`
+	Default      Expression     `json:"default,omitempty"`
+	Expression   Expression     `json:"expression,omitempty"`   // EXPRESSION clause
+	Hierarchical bool           `json:"hierarchical,omitempty"` // HIERARCHICAL flag
+	Injective    bool           `json:"injective,omitempty"`    // INJECTIVE flag
+	IsObjectID   bool           `json:"is_object_id,omitempty"` // IS_OBJECT_ID flag
 }
 
 func (d *DictionaryAttributeDeclaration) Pos() token.Position { return d.Position }
@@ -368,13 +370,13 @@ func (d *DictionaryAttributeDeclaration) End() token.Position { return d.Positio
 
 // DictionaryDefinition represents the definition part of a dictionary (PRIMARY KEY, SOURCE, LIFETIME, LAYOUT).
 type DictionaryDefinition struct {
-	Position   token.Position        `json:"-"`
-	PrimaryKey []Expression          `json:"primary_key,omitempty"`
-	Source     *DictionarySource     `json:"source,omitempty"`
-	Lifetime   *DictionaryLifetime   `json:"lifetime,omitempty"`
-	Layout     *DictionaryLayout     `json:"layout,omitempty"`
-	Range      *DictionaryRange      `json:"range,omitempty"`
-	Settings   []*SettingExpr        `json:"settings,omitempty"`
+	Position   token.Position      `json:"-"`
+	PrimaryKey []Expression        `json:"primary_key,omitempty"`
+	Source     *DictionarySource   `json:"source,omitempty"`
+	Lifetime   *DictionaryLifetime `json:"lifetime,omitempty"`
+	Layout     *DictionaryLayout   `json:"layout,omitempty"`
+	Range      *DictionaryRange    `json:"range,omitempty"`
+	Settings   []*SettingExpr      `json:"settings,omitempty"`
 }
 
 func (d *DictionaryDefinition) Pos() token.Position { return d.Position }
@@ -382,9 +384,9 @@ func (d *DictionaryDefinition) End() token.Position { return d.Position }
 
 // DictionarySource represents the SOURCE clause of a dictionary.
 type DictionarySource struct {
-	Position token.Position   `json:"-"`
-	Type     string           `json:"type"`      // e.g., "CLICKHOUSE", "MYSQL", "FILE"
-	Args     []*KeyValuePair  `json:"args,omitempty"`
+	Position token.Position  `json:"-"`
+	Type     string          `json:"type"` // e.g., "CLICKHOUSE", "MYSQL", "FILE"
+	Args     []*KeyValuePair `json:"args,omitempty"`
 }
 
 func (d *DictionarySource) Pos() token.Position { return d.Position }
@@ -412,9 +414,9 @@ func (d *DictionaryLifetime) End() token.Position { return d.Position }
 
 // DictionaryLayout represents the LAYOUT clause of a dictionary.
 type DictionaryLayout struct {
-	Position token.Position   `json:"-"`
-	Type     string           `json:"type"` // e.g., "FLAT", "HASHED", "COMPLEX_KEY_HASHED"
-	Args     []*KeyValuePair  `json:"args,omitempty"`
+	Position token.Position  `json:"-"`
+	Type     string          `json:"type"` // e.g., "FLAT", "HASHED", "COMPLEX_KEY_HASHED"
+	Args     []*KeyValuePair `json:"args,omitempty"`
 }
 
 func (d *DictionaryLayout) Pos() token.Position { return d.Position }
@@ -501,10 +503,10 @@ func (c *Constraint) End() token.Position { return c.Position }
 
 // EngineClause represents an ENGINE clause.
 type EngineClause struct {
-	Position      token.Position `json:"-"`
-	Name          string         `json:"name"`
-	Parameters    []Expression   `json:"parameters,omitempty"`
-	HasParentheses bool          `json:"has_parentheses,omitempty"` // true if called with ()
+	Position       token.Position `json:"-"`
+	Name           string         `json:"name"`
+	Parameters     []Expression   `json:"parameters,omitempty"`
+	HasParentheses bool           `json:"has_parentheses,omitempty"` // true if called with ()
 }
 
 func (e *EngineClause) Pos() token.Position { return e.Position }
@@ -540,12 +542,12 @@ type DropQuery struct {
 	Tables          []*TableIdentifier `json:"tables,omitempty"` // For DROP TABLE t1, t2, t3
 	View            string             `json:"view,omitempty"`
 	User            string             `json:"user,omitempty"`
-	Function        string             `json:"function,omitempty"` // For DROP FUNCTION
-	Dictionary      string             `json:"-"`                  // For DROP DICTIONARY (format only, not in AST JSON)
-	Role            string             `json:"role,omitempty"`     // For DROP ROLE
-	Quota           string             `json:"quota,omitempty"`    // For DROP QUOTA
-	Policy          string             `json:"policy,omitempty"`   // For DROP POLICY
-	RowPolicy       string             `json:"row_policy,omitempty"` // For DROP ROW POLICY
+	Function        string             `json:"function,omitempty"`         // For DROP FUNCTION
+	Dictionary      string             `json:"-"`                          // For DROP DICTIONARY (format only, not in AST JSON)
+	Role            string             `json:"role,omitempty"`             // For DROP ROLE
+	Quota           string             `json:"quota,omitempty"`            // For DROP QUOTA
+	Policy          string             `json:"policy,omitempty"`           // For DROP POLICY
+	RowPolicy       string             `json:"row_policy,omitempty"`       // For DROP ROW POLICY
 	SettingsProfile string             `json:"settings_profile,omitempty"` // For DROP SETTINGS PROFILE
 	Index           string             `json:"index,omitempty"`            // For DROP INDEX
 	Temporary       bool               `json:"temporary,omitempty"`
@@ -605,49 +607,54 @@ func (a *AlterQuery) statementNode()      {}
 
 // AlterCommand represents an ALTER command.
 type AlterCommand struct {
-	Position       token.Position       `json:"-"`
-	Type           AlterCommandType     `json:"type"`
-	Column         *ColumnDeclaration   `json:"column,omitempty"`
-	ColumnName     string               `json:"column_name,omitempty"`
-	AfterColumn    string               `json:"after_column,omitempty"`
-	NewName        string               `json:"new_name,omitempty"`
-	IfNotExists    bool                 `json:"if_not_exists,omitempty"`
-	IfExists       bool                 `json:"if_exists,omitempty"`
-	Index          string               `json:"index,omitempty"`
-	IndexExpr      Expression           `json:"index_expr,omitempty"`
-	IndexType      string               `json:"index_type,omitempty"`
-	IndexDef       *IndexDefinition     `json:"index_def,omitempty"`       // For ADD INDEX with full definition
-	Granularity    int                  `json:"granularity,omitempty"`
-	AfterIndex     string               `json:"after_index,omitempty"`     // For ADD INDEX ... AFTER name
-	Constraint     *Constraint          `json:"constraint,omitempty"`
-	ConstraintName string               `json:"constraint_name,omitempty"`
-	Partition      Expression           `json:"partition,omitempty"`
-	PartitionIsID  bool                 `json:"partition_is_id,omitempty"` // True when using PARTITION ID 'value' syntax
-	IsPart         bool                 `json:"-"`                         // True for PART (not PARTITION) - output directly without Partition wrapper
-	FromTable      string               `json:"from_table,omitempty"`
-	ToDatabase     string               `json:"to_database,omitempty"` // For MOVE PARTITION TO TABLE
-	ToTable        string               `json:"to_table,omitempty"`    // For MOVE PARTITION TO TABLE
-	FromPath       string               `json:"from_path,omitempty"`   // For FETCH PARTITION FROM
-	TTL            *TTLClause           `json:"ttl,omitempty"`
-	Settings       []*SettingExpr       `json:"settings,omitempty"`
-	Where          Expression           `json:"where,omitempty"`       // For DELETE WHERE
-	Assignments    []*Assignment        `json:"assignments,omitempty"` // For UPDATE
-	Projection     *Projection          `json:"projection,omitempty"`  // For ADD PROJECTION
-	ProjectionName string               `json:"projection_name,omitempty"` // For DROP/MATERIALIZE/CLEAR PROJECTION
-	StatisticsColumns []string          `json:"statistics_columns,omitempty"` // For ADD/DROP/CLEAR/MATERIALIZE STATISTICS
-	StatisticsTypes   []*FunctionCall   `json:"statistics_types,omitempty"`   // For ADD/MODIFY STATISTICS TYPE
-	Comment           string            `json:"comment,omitempty"`            // For COMMENT COLUMN
-	OrderByExpr       []Expression      `json:"order_by_expr,omitempty"`      // For MODIFY ORDER BY
-	SampleByExpr      Expression        `json:"sample_by_expr,omitempty"`     // For MODIFY SAMPLE BY
-	ResetSettings     []string          `json:"reset_settings,omitempty"`     // For MODIFY COLUMN ... RESET SETTING
-	Query             Statement         `json:"query,omitempty"`              // For MODIFY QUERY
+	Position          token.Position     `json:"-"`
+	Type              AlterCommandType   `json:"type"`
+	Column            *ColumnDeclaration `json:"column,omitempty"`
+	ColumnName        string             `json:"column_name,omitempty"`
+	AfterColumn       string             `json:"after_column,omitempty"`
+	NewName           string             `json:"new_name,omitempty"`
+	IfNotExists       bool               `json:"if_not_exists,omitempty"`
+	IfExists          bool               `json:"if_exists,omitempty"`
+	Index             string             `json:"index,omitempty"`
+	IndexExpr         Expression         `json:"index_expr,omitempty"`
+	IndexType         string             `json:"index_type,omitempty"`
+	IndexDef          *IndexDefinition   `json:"index_def,omitempty"` // For ADD INDEX with full definition
+	Granularity       int                `json:"granularity,omitempty"`
+	AfterIndex        string             `json:"after_index,omitempty"` // For ADD INDEX ... AFTER name
+	Constraint        *Constraint        `json:"constraint,omitempty"`
+	ConstraintName    string             `json:"constraint_name,omitempty"`
+	Partition         Expression         `json:"partition,omitempty"`
+	PartitionIsID     bool               `json:"partition_is_id,omitempty"` // True when using PARTITION ID 'value' syntax
+	IsPart            bool               `json:"-"`                         // True for PART (not PARTITION) - output directly without Partition wrapper
+	FromTable         string             `json:"from_table,omitempty"`
+	ToDatabase        string             `json:"to_database,omitempty"` // For MOVE PARTITION TO TABLE
+	ToTable           string             `json:"to_table,omitempty"`    // For MOVE PARTITION TO TABLE
+	FromPath          string             `json:"from_path,omitempty"`   // For FETCH PARTITION FROM
+	TTL               *TTLClause         `json:"ttl,omitempty"`
+	Settings          []*SettingExpr     `json:"settings,omitempty"`
+	Where             Expression         `json:"where,omitempty"`              // For DELETE WHERE
+	Assignments       []*Assignment      `json:"assignments,omitempty"`        // For UPDATE
+	Projection        *Projection        `json:"projection,omitempty"`         // For ADD PROJECTION
+	ProjectionName    string             `json:"projection_name,omitempty"`    // For DROP/MATERIALIZE/CLEAR PROJECTION
+	StatisticsColumns []string           `json:"statistics_columns,omitempty"` // For ADD/DROP/CLEAR/MATERIALIZE STATISTICS
+	StatisticsTypes   []*FunctionCall    `json:"statistics_types,omitempty"`   // For ADD/MODIFY STATISTICS TYPE
+	Comment           string             `json:"comment,omitempty"`            // For COMMENT COLUMN
+	OrderByExpr       []Expression       `json:"order_by_expr,omitempty"`      // For MODIFY ORDER BY
+	SampleByExpr      Expression         `json:"sample_by_expr,omitempty"`     // For MODIFY SAMPLE BY
+	ResetSettings     []string           `json:"reset_settings,omitempty"`     // For MODIFY COLUMN ... RESET SETTING
+	Query             Statement          `json:"query,omitempty"`              // For MODIFY QUERY
 }
 
 // Projection represents a projection definition.
 type Projection struct {
-	Position token.Position            `json:"-"`
-	Name     string                    `json:"name"`
-	Select   *ProjectionSelectQuery    `json:"select"`
+	Position token.Position         `json:"-"`
+	Name     string                 `json:"name"`
+	Select   *ProjectionSelectQuery `json:"select"`
+	// IndexExpr and IndexType hold PROJECTION name INDEX expr TYPE type.
+	IndexExpr               Expression     `json:"index_expr,omitempty"`
+	IndexType               *FunctionCall  `json:"index_type,omitempty"`
+	IndexTypeHasParentheses bool           `json:"index_type_has_parentheses,omitempty"`
+	Settings                []*SettingExpr `json:"settings,omitempty"` // WITH SETTINGS (...)
 }
 
 func (p *Projection) Pos() token.Position { return p.Position }
@@ -655,11 +662,12 @@ func (p *Projection) End() token.Position { return p.Position }
 
 // ProjectionSelectQuery represents the SELECT part of a projection.
 type ProjectionSelectQuery struct {
-	Position token.Position   `json:"-"`
-	With     []Expression     `json:"with,omitempty"` // WITH clause expressions
-	Columns  []Expression     `json:"columns"`
-	GroupBy  []Expression     `json:"group_by,omitempty"`
-	OrderBy  []Expression     `json:"order_by,omitempty"` // ORDER BY columns
+	Position token.Position `json:"-"`
+	With     []Expression   `json:"with,omitempty"` // WITH clause expressions
+	Columns  []Expression   `json:"columns"`
+	Where    Expression     `json:"where,omitempty"`
+	GroupBy  []Expression   `json:"group_by,omitempty"`
+	OrderBy  []Expression   `json:"order_by,omitempty"` // ORDER BY columns
 }
 
 // Assignment represents a column assignment in UPDATE.
@@ -679,42 +687,43 @@ func (a *AlterCommand) End() token.Position { return a.Position }
 type AlterCommandType string
 
 const (
-	AlterAddColumn         AlterCommandType = "ADD_COLUMN"
-	AlterDropColumn        AlterCommandType = "DROP_COLUMN"
-	AlterModifyColumn      AlterCommandType = "MODIFY_COLUMN"
-	AlterRenameColumn      AlterCommandType = "RENAME_COLUMN"
-	AlterClearColumn       AlterCommandType = "CLEAR_COLUMN"
-	AlterMaterializeColumn AlterCommandType = "MATERIALIZE_COLUMN"
-	AlterCommentColumn     AlterCommandType = "COMMENT_COLUMN"
-	AlterAddIndex          AlterCommandType = "ADD_INDEX"
-	AlterDropIndex         AlterCommandType = "DROP_INDEX"
-	AlterClearIndex        AlterCommandType = "CLEAR_INDEX"
-	AlterMaterializeIndex  AlterCommandType = "MATERIALIZE_INDEX"
-	AlterAddConstraint     AlterCommandType = "ADD_CONSTRAINT"
-	AlterDropConstraint    AlterCommandType = "DROP_CONSTRAINT"
-	AlterModifyTTL          AlterCommandType = "MODIFY_TTL"
-	AlterMaterializeTTL     AlterCommandType = "MATERIALIZE_TTL"
-	AlterRemoveTTL          AlterCommandType = "REMOVE_TTL"
-	AlterModifySetting      AlterCommandType = "MODIFY_SETTING"
-	AlterResetSetting       AlterCommandType = "RESET_SETTING"
+	AlterAddColumn             AlterCommandType = "ADD_COLUMN"
+	AlterDropColumn            AlterCommandType = "DROP_COLUMN"
+	AlterModifyColumn          AlterCommandType = "MODIFY_COLUMN"
+	AlterRenameColumn          AlterCommandType = "RENAME_COLUMN"
+	AlterClearColumn           AlterCommandType = "CLEAR_COLUMN"
+	AlterMaterializeColumn     AlterCommandType = "MATERIALIZE_COLUMN"
+	AlterCommentColumn         AlterCommandType = "COMMENT_COLUMN"
+	AlterAddIndex              AlterCommandType = "ADD_INDEX"
+	AlterDropIndex             AlterCommandType = "DROP_INDEX"
+	AlterClearIndex            AlterCommandType = "CLEAR_INDEX"
+	AlterMaterializeIndex      AlterCommandType = "MATERIALIZE_INDEX"
+	AlterAddConstraint         AlterCommandType = "ADD_CONSTRAINT"
+	AlterDropConstraint        AlterCommandType = "DROP_CONSTRAINT"
+	AlterModifyTTL             AlterCommandType = "MODIFY_TTL"
+	AlterMaterializeTTL        AlterCommandType = "MATERIALIZE_TTL"
+	AlterRemoveTTL             AlterCommandType = "REMOVE_TTL"
+	AlterModifySetting         AlterCommandType = "MODIFY_SETTING"
+	AlterResetSetting          AlterCommandType = "RESET_SETTING"
 	AlterDropPartition         AlterCommandType = "DROP_PARTITION"
 	AlterDropDetachedPartition AlterCommandType = "DROP_DETACHED_PARTITION"
 	AlterDetachPartition       AlterCommandType = "DETACH_PARTITION"
-	AlterAttachPartition    AlterCommandType = "ATTACH_PARTITION"
-	AlterReplacePartition   AlterCommandType = "REPLACE_PARTITION"
-	AlterFetchPartition     AlterCommandType = "FETCH_PARTITION"
-	AlterMovePartition      AlterCommandType = "MOVE_PARTITION"
-	AlterFreezePartition    AlterCommandType = "FREEZE_PARTITION"
-	AlterFreeze             AlterCommandType = "FREEZE"
-	AlterApplyPatches       AlterCommandType = "APPLY_PATCHES"
-	AlterDeleteWhere        AlterCommandType = "DELETE_WHERE"
-	AlterUpdate             AlterCommandType = "UPDATE"
-	AlterAddProjection      AlterCommandType = "ADD_PROJECTION"
-	AlterDropProjection     AlterCommandType = "DROP_PROJECTION"
+	AlterAttachPartition       AlterCommandType = "ATTACH_PARTITION"
+	AlterReplacePartition      AlterCommandType = "REPLACE_PARTITION"
+	AlterFetchPartition        AlterCommandType = "FETCH_PARTITION"
+	AlterMovePartition         AlterCommandType = "MOVE_PARTITION"
+	AlterFreezePartition       AlterCommandType = "FREEZE_PARTITION"
+	AlterFreeze                AlterCommandType = "FREEZE"
+	AlterApplyPatches          AlterCommandType = "APPLY_PATCHES"
+	AlterDeleteWhere           AlterCommandType = "DELETE_WHERE"
+	AlterUpdate                AlterCommandType = "UPDATE"
+	AlterAddProjection         AlterCommandType = "ADD_PROJECTION"
+	AlterModifyProjection      AlterCommandType = "MODIFY_PROJECTION"
+	AlterDropProjection        AlterCommandType = "DROP_PROJECTION"
 	AlterMaterializeProjection AlterCommandType = "MATERIALIZE_PROJECTION"
-	AlterClearProjection    AlterCommandType = "CLEAR_PROJECTION"
-	AlterAddStatistics      AlterCommandType = "ADD_STATISTICS"
-	AlterModifyStatistics   AlterCommandType = "MODIFY_STATISTICS"
+	AlterClearProjection       AlterCommandType = "CLEAR_PROJECTION"
+	AlterAddStatistics         AlterCommandType = "ADD_STATISTICS"
+	AlterModifyStatistics      AlterCommandType = "MODIFY_STATISTICS"
 	AlterDropStatistics        AlterCommandType = "DROP_STATISTICS"
 	AlterClearStatistics       AlterCommandType = "CLEAR_STATISTICS"
 	AlterMaterializeStatistics AlterCommandType = "MATERIALIZE_STATISTICS"
@@ -782,25 +791,25 @@ func (d *DetachQuery) statementNode()      {}
 
 // AttachQuery represents an ATTACH statement.
 type AttachQuery struct {
-	Position           token.Position       `json:"-"`
-	IfNotExists        bool                 `json:"if_not_exists,omitempty"`
-	Database           string               `json:"database,omitempty"`
-	Table              string               `json:"table,omitempty"`
-	Dictionary         string               `json:"dictionary,omitempty"`
-	FromPath           string               `json:"from_path,omitempty"`     // FROM 'path' clause
-	Columns            []*ColumnDeclaration `json:"columns,omitempty"`
-	ColumnsPrimaryKey       []Expression         `json:"columns_primary_key,omitempty"`        // PRIMARY KEY in column list
-	HasEmptyColumnsPrimaryKey bool               `json:"has_empty_columns_primary_key,omitempty"` // TRUE if PRIMARY KEY () was seen with empty parens
-	Indexes            []*IndexDefinition   `json:"indexes,omitempty"`             // INDEX definitions in column list
-	Engine             *EngineClause        `json:"engine,omitempty"`
-	OrderBy            []Expression         `json:"order_by,omitempty"`
-	PrimaryKey         []Expression         `json:"primary_key,omitempty"`
-	IsMaterializedView bool                 `json:"is_materialized_view,omitempty"`
-	UUID               string               `json:"uuid,omitempty"`       // UUID clause
-	InnerUUID          string               `json:"inner_uuid,omitempty"` // TO INNER UUID clause
-	PartitionBy        Expression           `json:"partition_by,omitempty"`
-	SelectQuery        Statement            `json:"select_query,omitempty"` // AS SELECT clause
-	Settings           []*SettingExpr       `json:"settings,omitempty"`     // SETTINGS clause
+	Position                  token.Position       `json:"-"`
+	IfNotExists               bool                 `json:"if_not_exists,omitempty"`
+	Database                  string               `json:"database,omitempty"`
+	Table                     string               `json:"table,omitempty"`
+	Dictionary                string               `json:"dictionary,omitempty"`
+	FromPath                  string               `json:"from_path,omitempty"` // FROM 'path' clause
+	Columns                   []*ColumnDeclaration `json:"columns,omitempty"`
+	ColumnsPrimaryKey         []Expression         `json:"columns_primary_key,omitempty"`           // PRIMARY KEY in column list
+	HasEmptyColumnsPrimaryKey bool                 `json:"has_empty_columns_primary_key,omitempty"` // TRUE if PRIMARY KEY () was seen with empty parens
+	Indexes                   []*IndexDefinition   `json:"indexes,omitempty"`                       // INDEX definitions in column list
+	Engine                    *EngineClause        `json:"engine,omitempty"`
+	OrderBy                   []Expression         `json:"order_by,omitempty"`
+	PrimaryKey                []Expression         `json:"primary_key,omitempty"`
+	IsMaterializedView        bool                 `json:"is_materialized_view,omitempty"`
+	UUID                      string               `json:"uuid,omitempty"`       // UUID clause
+	InnerUUID                 string               `json:"inner_uuid,omitempty"` // TO INNER UUID clause
+	PartitionBy               Expression           `json:"partition_by,omitempty"`
+	SelectQuery               Statement            `json:"select_query,omitempty"` // AS SELECT clause
+	Settings                  []*SettingExpr       `json:"settings,omitempty"`     // SETTINGS clause
 }
 
 func (a *AttachQuery) Pos() token.Position { return a.Position }
@@ -867,7 +876,7 @@ type ShowQuery struct {
 	Where         Expression     `json:"where,omitempty"`
 	Limit         Expression     `json:"limit,omitempty"`
 	Format        string         `json:"format,omitempty"`
-	HasSettings   bool           `json:"has_settings,omitempty"` // Whether SETTINGS clause was specified
+	HasSettings   bool           `json:"has_settings,omitempty"`   // Whether SETTINGS clause was specified
 	MultipleUsers bool           `json:"multiple_users,omitempty"` // True when SHOW CREATE USER has multiple users
 }
 
@@ -879,35 +888,35 @@ func (s *ShowQuery) statementNode()      {}
 type ShowType string
 
 const (
-	ShowTables                  ShowType = "TABLES"
-	ShowDatabases               ShowType = "DATABASES"
-	ShowProcesses               ShowType = "PROCESSLIST"
-	ShowCreate                  ShowType = "CREATE"
-	ShowCreateDB                ShowType = "CREATE_DATABASE"
-	ShowCreateDictionary        ShowType = "CREATE_DICTIONARY"
-	ShowCreateView              ShowType = "CREATE_VIEW"
-	ShowCreateUser              ShowType = "CREATE_USER"
-	ShowCreateRole              ShowType = "CREATE_ROLE"
-	ShowCreatePolicy            ShowType = "CREATE_POLICY"
-	ShowCreateRowPolicy         ShowType = "CREATE_ROW_POLICY"
-	ShowCreateQuota             ShowType = "CREATE_QUOTA"
-	ShowCreateSettingsProfile   ShowType = "CREATE_SETTINGS_PROFILE"
-	ShowColumns                 ShowType = "COLUMNS"
-	ShowDictionaries            ShowType = "DICTIONARIES"
-	ShowFunctions               ShowType = "FUNCTIONS"
-	ShowSettings                ShowType = "SETTINGS"
-	ShowSetting                 ShowType = "SETTING"
-	ShowGrants                  ShowType = "GRANTS"
+	ShowTables                ShowType = "TABLES"
+	ShowDatabases             ShowType = "DATABASES"
+	ShowProcesses             ShowType = "PROCESSLIST"
+	ShowCreate                ShowType = "CREATE"
+	ShowCreateDB              ShowType = "CREATE_DATABASE"
+	ShowCreateDictionary      ShowType = "CREATE_DICTIONARY"
+	ShowCreateView            ShowType = "CREATE_VIEW"
+	ShowCreateUser            ShowType = "CREATE_USER"
+	ShowCreateRole            ShowType = "CREATE_ROLE"
+	ShowCreatePolicy          ShowType = "CREATE_POLICY"
+	ShowCreateRowPolicy       ShowType = "CREATE_ROW_POLICY"
+	ShowCreateQuota           ShowType = "CREATE_QUOTA"
+	ShowCreateSettingsProfile ShowType = "CREATE_SETTINGS_PROFILE"
+	ShowColumns               ShowType = "COLUMNS"
+	ShowDictionaries          ShowType = "DICTIONARIES"
+	ShowFunctions             ShowType = "FUNCTIONS"
+	ShowSettings              ShowType = "SETTINGS"
+	ShowSetting               ShowType = "SETTING"
+	ShowGrants                ShowType = "GRANTS"
 )
 
 // ExplainQuery represents an EXPLAIN statement.
 type ExplainQuery struct {
-	Position       token.Position `json:"-"`
-	ExplainType    ExplainType    `json:"explain_type"`
-	Statement      Statement      `json:"statement"`
-	HasSettings    bool           `json:"has_settings,omitempty"`
-	ExplicitType   bool           `json:"explicit_type,omitempty"` // true if type was explicitly specified
-	OptionsString  string         `json:"options_string,omitempty"` // Formatted options like "actions = 1"
+	Position      token.Position `json:"-"`
+	ExplainType   ExplainType    `json:"explain_type"`
+	Statement     Statement      `json:"statement"`
+	HasSettings   bool           `json:"has_settings,omitempty"`
+	ExplicitType  bool           `json:"explicit_type,omitempty"`  // true if type was explicitly specified
+	OptionsString string         `json:"options_string,omitempty"` // Formatted options like "actions = 1"
 }
 
 func (e *ExplainQuery) Pos() token.Position { return e.Position }
@@ -947,6 +956,9 @@ type OptimizeQuery struct {
 	Final         bool           `json:"final,omitempty"`
 	Cleanup       bool           `json:"cleanup,omitempty"`
 	Dedupe        bool           `json:"dedupe,omitempty"`
+	DryRun        bool           `json:"dry_run,omitempty"`
+	DryRunParts   []Expression   `json:"dry_run_parts,omitempty"` // DRY RUN PARTS 'p1', ...
+	Manifest      bool           `json:"manifest,omitempty"`
 	OnCluster     string         `json:"on_cluster,omitempty"`
 	Settings      []*SettingExpr `json:"settings,omitempty"`
 }
@@ -1007,9 +1019,9 @@ type RenamePair struct {
 // RenameQuery represents a RENAME TABLE statement.
 type RenameQuery struct {
 	Position       token.Position `json:"-"`
-	Pairs          []*RenamePair  `json:"pairs"`                     // Multiple rename pairs
-	From           string         `json:"from,omitempty"`            // Deprecated: for backward compat
-	To             string         `json:"to,omitempty"`              // Deprecated: for backward compat
+	Pairs          []*RenamePair  `json:"pairs"`          // Multiple rename pairs
+	From           string         `json:"from,omitempty"` // Deprecated: for backward compat
+	To             string         `json:"to,omitempty"`   // Deprecated: for backward compat
 	OnCluster      string         `json:"on_cluster,omitempty"`
 	Settings       []*SettingExpr `json:"settings,omitempty"`
 	IfExists       bool           `json:"if_exists,omitempty"`       // IF EXISTS modifier
@@ -1081,11 +1093,11 @@ func (s *ShowGrantsQuery) statementNode()      {}
 // KillQuery represents a KILL QUERY/MUTATION statement.
 type KillQuery struct {
 	Position token.Position `json:"-"`
-	Type     string         `json:"type"`              // "QUERY" or "MUTATION"
-	Where    Expression     `json:"where,omitempty"`   // WHERE condition
-	Sync     bool           `json:"sync,omitempty"`    // SYNC mode (default false = ASYNC)
-	Test     bool           `json:"test,omitempty"`    // TEST mode
-	Format   string         `json:"format,omitempty"`  // FORMAT clause
+	Type     string         `json:"type"`             // "QUERY" or "MUTATION"
+	Where    Expression     `json:"where,omitempty"`  // WHERE condition
+	Sync     bool           `json:"sync,omitempty"`   // SYNC mode (default false = ASYNC)
+	Test     bool           `json:"test,omitempty"`   // TEST mode
+	Format   string         `json:"format,omitempty"` // FORMAT clause
 	Settings []*SettingExpr `json:"settings,omitempty"`
 }
 
@@ -1200,7 +1212,7 @@ func (s *ShowCreateSettingsProfileQuery) statementNode()      {}
 type CreateRowPolicyQuery struct {
 	Position token.Position `json:"-"`
 	IsAlter  bool           `json:"is_alter,omitempty"`
-	Masking bool `json:"masking,omitempty"` // MASKING POLICY
+	Masking  bool           `json:"masking,omitempty"` // MASKING POLICY
 }
 
 func (c *CreateRowPolicyQuery) Pos() token.Position { return c.Position }
@@ -1211,7 +1223,7 @@ func (c *CreateRowPolicyQuery) statementNode()      {}
 type DropRowPolicyQuery struct {
 	Position token.Position `json:"-"`
 	IfExists bool           `json:"if_exists,omitempty"`
-	Masking bool `json:"masking,omitempty"` // MASKING POLICY
+	Masking  bool           `json:"masking,omitempty"` // MASKING POLICY
 }
 
 func (d *DropRowPolicyQuery) Pos() token.Position { return d.Position }
@@ -1222,7 +1234,7 @@ func (d *DropRowPolicyQuery) statementNode()      {}
 type ShowCreateRowPolicyQuery struct {
 	Position token.Position `json:"-"`
 	Format   string         `json:"format,omitempty"`
-	Masking bool `json:"masking,omitempty"` // MASKING POLICY
+	Masking  bool           `json:"masking,omitempty"` // MASKING POLICY
 }
 
 func (s *ShowCreateRowPolicyQuery) Pos() token.Position { return s.Position }
@@ -1497,7 +1509,7 @@ type FunctionCall struct {
 	Arguments   []Expression   `json:"arguments,omitempty"`
 	Settings    []*SettingExpr `json:"settings,omitempty"` // For table functions with SETTINGS
 	Distinct    bool           `json:"distinct,omitempty"`
-	Filter      Expression     `json:"filter,omitempty"`       // FILTER(WHERE condition) clause
+	Filter      Expression     `json:"filter,omitempty"` // FILTER(WHERE condition) clause
 	Over        *WindowSpec    `json:"over,omitempty"`
 	Alias       string         `json:"alias,omitempty"`
 	SQLStandard bool           `json:"sql_standard,omitempty"` // True for SQL standard syntax like TRIM(... FROM ...)
@@ -1509,11 +1521,11 @@ func (f *FunctionCall) expressionNode()     {}
 
 // WindowSpec represents a window specification.
 type WindowSpec struct {
-	Position    token.Position     `json:"-"`
-	Name        string             `json:"name,omitempty"`
-	PartitionBy []Expression       `json:"partition_by,omitempty"`
-	OrderBy     []*OrderByElement  `json:"order_by,omitempty"`
-	Frame       *WindowFrame       `json:"frame,omitempty"`
+	Position    token.Position    `json:"-"`
+	Name        string            `json:"name,omitempty"`
+	PartitionBy []Expression      `json:"partition_by,omitempty"`
+	OrderBy     []*OrderByElement `json:"order_by,omitempty"`
+	Frame       *WindowFrame      `json:"frame,omitempty"`
 	// HasParentheses is false for a bare named reference like OVER w.
 	HasParentheses bool `json:"has_parentheses,omitempty"`
 }
@@ -1543,9 +1555,9 @@ const (
 
 // FrameBound represents a window frame bound.
 type FrameBound struct {
-	Position     token.Position  `json:"-"`
-	Type         FrameBoundType  `json:"type"`
-	Offset       Expression      `json:"offset,omitempty"`
+	Position token.Position `json:"-"`
+	Type     FrameBoundType `json:"type"`
+	Offset   Expression     `json:"offset,omitempty"`
 }
 
 func (f *FrameBound) Pos() token.Position { return f.Position }
@@ -1627,12 +1639,12 @@ func (w *WithElement) expressionNode()     {}
 
 // CaseExpr represents a CASE expression.
 type CaseExpr struct {
-	Position    token.Position  `json:"-"`
-	Operand     Expression      `json:"operand,omitempty"` // for CASE x WHEN ...
-	Whens       []*WhenClause   `json:"whens"`
-	Else        Expression      `json:"else,omitempty"`
-	Alias       string          `json:"alias,omitempty"`
-	QuotedAlias bool            `json:"quoted_alias,omitempty"` // true if alias was double-quoted
+	Position    token.Position `json:"-"`
+	Operand     Expression     `json:"operand,omitempty"` // for CASE x WHEN ...
+	Whens       []*WhenClause  `json:"whens"`
+	Else        Expression     `json:"else,omitempty"`
+	Alias       string         `json:"alias,omitempty"`
+	QuotedAlias bool           `json:"quoted_alias,omitempty"` // true if alias was double-quoted
 }
 
 func (c *CaseExpr) Pos() token.Position { return c.Position }
@@ -1838,3 +1850,14 @@ type ShowAccessEntitiesQuery struct {
 func (s *ShowAccessEntitiesQuery) Pos() token.Position { return s.Position }
 func (s *ShowAccessEntitiesQuery) End() token.Position { return s.Position }
 func (s *ShowAccessEntitiesQuery) statementNode()      {}
+
+// WasmFunction holds the clauses of CREATE FUNCTION ... LANGUAGE WASM.
+type WasmFunction struct {
+	HasArguments   bool         `json:"has_arguments,omitempty"`
+	Arguments      []Expression `json:"arguments,omitempty"` // DataType or NameTypePair
+	Returns        *DataType    `json:"returns,omitempty"`
+	Module         *Literal     `json:"module,omitempty"`
+	SourceFunction *Literal     `json:"source_function,omitempty"`
+	Hash           *Literal     `json:"hash,omitempty"`
+	Abi            string       `json:"abi,omitempty"`
+}

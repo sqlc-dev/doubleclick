@@ -117,6 +117,10 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		return
 	}
 	// Handle special CREATE types
+	if n.CreateFunction && n.Wasm != nil {
+		explainCreateWasmFunction(sb, n, indent, depth)
+		return
+	}
 	if n.CreateFunction {
 		children := 2 // identifier + lambda
 		fmt.Fprintf(sb, "%sCreateFunctionQuery %s (children %d)\n", indent, n.FunctionName, children)
@@ -461,32 +465,28 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		// ORDER BY comes after PRIMARY KEY in EXPLAIN output
 		if len(n.OrderBy) > 0 {
 			if len(n.OrderBy) == 1 {
-				if ident, ok := n.OrderBy[0].(*ast.Identifier); ok {
-					// When ORDER BY has modifiers (ASC/DESC), wrap in StorageOrderByElement
-					if n.OrderByHasModifiers {
-						fmt.Fprintf(sb, "%s StorageOrderByElement (children %d)\n", storageIndent, 1)
-						fmt.Fprintf(sb, "%s  Identifier %s\n", storageIndent, sanitizeUTF8(ident.Name()))
-					} else {
-						fmt.Fprintf(sb, "%s Identifier %s\n", storageIndent, sanitizeUTF8(ident.Name()))
-					}
-				} else if lit, ok := n.OrderBy[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
-					// Handle tuple literal - for ORDER BY with modifiers (DESC/ASC),
-					// ClickHouse outputs just "Function tuple" without children
-					// For empty tuples or regular tuples without modifiers, output children
-					if n.OrderByHasModifiers {
-						fmt.Fprintf(sb, "%s Function tuple\n", storageIndent)
-					} else {
-						exprs, _ := lit.Value.([]ast.Expression)
-						fmt.Fprintf(sb, "%s Function tuple (children %d)\n", storageIndent, 1)
-						if len(exprs) > 0 {
-							fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(exprs))
-							for _, e := range exprs {
+				if lit, ok := n.OrderBy[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
+					// A DESC element wraps every element in StorageOrderByElement
+					exprs, _ := lit.Value.([]ast.Expression)
+					fmt.Fprintf(sb, "%s Function tuple (children %d)\n", storageIndent, 1)
+					if len(exprs) > 0 {
+						fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(exprs))
+						for _, e := range exprs {
+							if n.OrderByDesc {
+								fmt.Fprintf(sb, "%s   StorageOrderByElement (children %d)\n", storageIndent, 1)
+								Node(sb, e, storageChildDepth+3)
+							} else {
 								Node(sb, e, storageChildDepth+2)
 							}
-						} else {
-							fmt.Fprintf(sb, "%s  ExpressionList\n", storageIndent)
 						}
+					} else {
+						fmt.Fprintf(sb, "%s  ExpressionList\n", storageIndent)
 					}
+				} else if n.OrderByDesc {
+					fmt.Fprintf(sb, "%s StorageOrderByElement (children %d)\n", storageIndent, 1)
+					Node(sb, n.OrderBy[0], storageChildDepth+1)
+				} else if ident, ok := n.OrderBy[0].(*ast.Identifier); ok {
+					fmt.Fprintf(sb, "%s Identifier %s\n", storageIndent, sanitizeUTF8(ident.Name()))
 				} else {
 					Node(sb, n.OrderBy[0], storageChildDepth)
 				}
@@ -1396,6 +1396,12 @@ func explainObjectTypeArgument(sb *strings.Builder, n *ast.ObjectTypeArgument, i
 			}
 		}
 	}
+	// Typed paths are printed as ObjectTypedPath since 26.x
+	if ntp, ok := n.Expr.(*ast.NameTypePair); ok {
+		fmt.Fprintf(sb, "%s ObjectTypedPath %s (children %d)\n", indent, ntp.Name, 1)
+		Node(sb, ntp.Type, depth+2)
+		return
+	}
 	Node(sb, n.Expr, depth+1)
 }
 
@@ -1940,7 +1946,7 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 				Node(sb, assign.Value, depth+3)
 			}
 		}
-	case ast.AlterAddProjection:
+	case ast.AlterAddProjection, ast.AlterModifyProjection:
 		if cmd.Projection != nil {
 			explainProjection(sb, cmd.Projection, indent+" ", depth+1)
 		}
@@ -1996,9 +2002,40 @@ func explainProjection(sb *strings.Builder, p *ast.Projection, indent string, de
 	if p.Select != nil {
 		children++
 	}
+	if p.IndexExpr != nil {
+		children++
+	}
+	if p.IndexType != nil {
+		children++
+	}
+	if len(p.Settings) > 0 {
+		children++
+	}
 	fmt.Fprintf(sb, "%sProjection (children %d)\n", indent, children)
 	if p.Select != nil {
 		explainProjectionSelectQuery(sb, p.Select, indent+" ", depth+1)
+	}
+	if p.IndexExpr != nil {
+		fmt.Fprintf(sb, "%s ExpressionList (children 1)\n", indent)
+		Node(sb, p.IndexExpr, depth+2)
+	}
+	if t := p.IndexType; t != nil {
+		switch {
+		case len(t.Arguments) > 0:
+			fmt.Fprintf(sb, "%s Function %s (children 1)\n", indent, t.Name)
+			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(t.Arguments))
+			for _, a := range t.Arguments {
+				Node(sb, a, depth+3)
+			}
+		case p.IndexTypeHasParentheses:
+			fmt.Fprintf(sb, "%s Function %s (children 1)\n", indent, t.Name)
+			fmt.Fprintf(sb, "%s  ExpressionList\n", indent)
+		default:
+			fmt.Fprintf(sb, "%s Function %s\n", indent, t.Name)
+		}
+	}
+	if len(p.Settings) > 0 {
+		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
 }
 
@@ -2008,6 +2045,9 @@ func explainProjectionSelectQuery(sb *strings.Builder, q *ast.ProjectionSelectQu
 		children++
 	}
 	if len(q.Columns) > 0 {
+		children++
+	}
+	if q.Where != nil {
 		children++
 	}
 	if len(q.OrderBy) > 0 {
@@ -2029,6 +2069,9 @@ func explainProjectionSelectQuery(sb *strings.Builder, q *ast.ProjectionSelectQu
 		for _, col := range q.Columns {
 			Node(sb, col, depth+2)
 		}
+	}
+	if q.Where != nil {
+		Node(sb, q.Where, depth+1)
 	}
 	// GROUP BY comes before ORDER BY in projection output
 	if len(q.GroupBy) > 0 {
@@ -2210,7 +2253,7 @@ func countAlterCommandChildren(cmd *ast.AlterCommand) int {
 		if cmd.Where != nil {
 			children++
 		}
-	case ast.AlterAddProjection:
+	case ast.AlterAddProjection, ast.AlterModifyProjection:
 		if cmd.Projection != nil {
 			children++
 		}
@@ -2266,11 +2309,17 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 	if n.Final {
 		name += "_final"
 	}
+	if n.Dedupe {
+		name += "_deduplicate"
+	}
 	if n.Cleanup {
 		name += "_cleanup"
 	}
-	if n.Dedupe {
-		name += "_deduplicate"
+	if n.DryRun {
+		name += "_dry_run"
+	}
+	if n.Manifest {
+		name += "_manifest"
 	}
 
 	hasSettings := len(n.Settings) > 0
@@ -2279,6 +2328,9 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 		children++ // extra identifier for database
 	}
 	if n.Partition != nil {
+		children++
+	}
+	if len(n.DryRunParts) > 0 {
 		children++
 	}
 	if hasSettings {
@@ -2307,6 +2359,12 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 		} else {
 			fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
 			Node(sb, n.Partition, depth+2)
+		}
+	}
+	if len(n.DryRunParts) > 0 {
+		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.DryRunParts))
+		for _, part := range n.DryRunParts {
+			Node(sb, part, depth+2)
 		}
 	}
 	if n.Database != "" {
@@ -2771,4 +2829,49 @@ func moveInlinePrimaryKeyToStorage(n *ast.CreateQuery) *ast.CreateQuery {
 		c.Columns[i] = &cc
 	}
 	return &c
+}
+
+// explainCreateWasmFunction prints CREATE FUNCTION ... LANGUAGE WASM. The
+// children are the name, arguments, return type, module, source function,
+// module hash and ABI.
+func explainCreateWasmFunction(sb *strings.Builder, n *ast.CreateQuery, indent string, depth int) {
+	w := n.Wasm
+	children := 1
+	if w.HasArguments {
+		children++
+	}
+	if w.Returns != nil {
+		children++
+	}
+	for _, lit := range []*ast.Literal{w.Module, w.SourceFunction, w.Hash} {
+		if lit != nil {
+			children++
+		}
+	}
+	if w.Abi != "" {
+		children++
+	}
+	fmt.Fprintf(sb, "%sCreateWasmFunctionQuery %s (children %d)\n", indent, n.FunctionName, children)
+	fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.FunctionName)
+	if w.HasArguments {
+		if len(w.Arguments) > 0 {
+			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(w.Arguments))
+			for _, arg := range w.Arguments {
+				Node(sb, arg, depth+2)
+			}
+		} else {
+			fmt.Fprintf(sb, "%s ExpressionList\n", indent)
+		}
+	}
+	if w.Returns != nil {
+		Node(sb, w.Returns, depth+1)
+	}
+	for _, lit := range []*ast.Literal{w.Module, w.SourceFunction, w.Hash} {
+		if lit != nil {
+			Node(sb, lit, depth+1)
+		}
+	}
+	if w.Abi != "" {
+		fmt.Fprintf(sb, "%s Identifier %s\n", indent, w.Abi)
+	}
 }

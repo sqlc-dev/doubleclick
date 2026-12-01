@@ -501,6 +501,8 @@ func OperatorToFunction(op string) string {
 		return "greaterOrEquals"
 	case "<=>":
 		return "isNotDistinctFrom"
+	case "IS DISTINCT FROM":
+		return "isDistinctFrom"
 	case "AND":
 		return "and"
 	case "OR":

@@ -12,25 +12,25 @@ const (
 	LINE_COMMENT // SQL comments like -- and /* */
 
 	// Literals
-	IDENT   // identifiers
-	NUMBER  // integer or float literals
-	STRING  // string literals
-	PARAM   // parameter placeholders like {name:Type}
+	IDENT  // identifiers
+	NUMBER // integer or float literals
+	STRING // string literals
+	PARAM  // parameter placeholders like {name:Type}
 
 	// Operators
-	PLUS       // +
-	MINUS      // -
-	ASTERISK   // *
-	SLASH      // /
-	PERCENT    // %
-	EQ         // =
-	NEQ        // != or <>
-	LT         // <
-	GT         // >
-	LTE        // <=
-	GTE        // >=
-	CONCAT     // ||
-	PIPE       // |>
+	PLUS         // +
+	MINUS        // -
+	ASTERISK     // *
+	SLASH        // /
+	PERCENT      // %
+	EQ           // =
+	NEQ          // != or <>
+	LT           // <
+	GT           // >
+	LTE          // <=
+	GTE          // >=
+	CONCAT       // ||
+	PIPE         // |>
 	ARROW        // ->
 	COLONCOLON   // ::
 	NULL_SAFE_EQ // <=>
@@ -213,9 +213,9 @@ const (
 )
 
 var tokens = [...]string{
-	ILLEGAL:    "ILLEGAL",
-	EOF:        "EOF",
-	WHITESPACE: "WHITESPACE",
+	ILLEGAL:      "ILLEGAL",
+	EOF:          "EOF",
+	WHITESPACE:   "WHITESPACE",
 	LINE_COMMENT: "LINE_COMMENT",
 
 	IDENT:  "IDENT",
@@ -223,19 +223,19 @@ var tokens = [...]string{
 	STRING: "STRING",
 	PARAM:  "PARAM",
 
-	PLUS:       "+",
-	MINUS:      "-",
-	ASTERISK:   "*",
-	SLASH:      "/",
-	PERCENT:    "%",
-	EQ:         "=",
-	NEQ:        "!=",
-	LT:         "<",
-	GT:         ">",
-	LTE:        "<=",
-	GTE:        ">=",
-	CONCAT:     "||",
-	PIPE:       "|>",
+	PLUS:         "+",
+	MINUS:        "-",
+	ASTERISK:     "*",
+	SLASH:        "/",
+	PERCENT:      "%",
+	EQ:           "=",
+	NEQ:          "!=",
+	LT:           "<",
+	GT:           ">",
+	LTE:          "<=",
+	GTE:          ">=",
+	CONCAT:       "||",
+	PIPE:         "|>",
 	ARROW:        "->",
 	COLONCOLON:   "::",
 	NULL_SAFE_EQ: "<=>",

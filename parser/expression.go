@@ -164,12 +164,13 @@ func (p *Parser) parseExpressionFrom(left ast.Expression, precedence int) ast.Ex
 // Returns the expressions and a boolean indicating if any ASC/DESC modifier was found.
 // This is different from regular expression list parsing because ORDER BY in CREATE TABLE
 // can have ASC/DESC modifiers that affect the EXPLAIN output (should be Function tuple if any modifier).
-func (p *Parser) parseCreateOrderByExpressions() ([]ast.Expression, bool) {
+func (p *Parser) parseCreateOrderByExpressions() ([]ast.Expression, bool, bool) {
 	var exprs []ast.Expression
 	hasModifier := false
+	hasDesc := false
 
 	if p.currentIs(token.RPAREN) || p.currentIs(token.EOF) {
-		return exprs, hasModifier
+		return exprs, hasModifier, hasDesc
 	}
 
 	expr := p.parseExpression(LOWEST)
@@ -197,11 +198,12 @@ func (p *Parser) parseCreateOrderByExpressions() ([]ast.Expression, bool) {
 			p.nextToken()
 		} else if p.currentIs(token.DESC) {
 			hasModifier = true
+			hasDesc = true
 			p.nextToken()
 		}
 	}
 
-	return exprs, hasModifier
+	return exprs, hasModifier, hasDesc
 }
 
 // isClauseKeyword returns true if the current token is a SQL clause keyword
@@ -229,8 +231,8 @@ func (p *Parser) isClauseKeyword() bool {
 		return !p.peekIs(token.LPAREN) && !p.peekIs(token.LBRACKET) && !p.peekIs(token.COMMA) && !p.peekIs(token.RPAREN)
 	case token.INTO, token.SETTINGS, token.FORMAT:
 		return !p.peekIs(token.LPAREN) && !p.peekIs(token.LBRACKET) && !p.peekIs(token.EQ) && !p.peekIs(token.COMMA) && !p.peekIs(token.RPAREN)
-	// UNION, EXCEPT, INTERSECT, OFFSET are often used as identifiers
-	// Don't treat them as clause terminators to avoid breaking valid code
+		// UNION, EXCEPT, INTERSECT, OFFSET are often used as identifiers
+		// Don't treat them as clause terminators to avoid breaking valid code
 	}
 	return false
 }
@@ -2293,22 +2295,33 @@ func (p *Parser) parseIsExpression(left ast.Expression) ast.Expression {
 		}
 	}
 
-	// IS TRUE, IS FALSE
+	// IS [NOT] TRUE / FALSE -> isNotDistinctFrom / isDistinctFrom with a Bool literal
 	if p.currentIs(token.TRUE) || p.currentIs(token.FALSE) {
 		value := p.currentIs(token.TRUE)
-		if not {
-			value = !value
-		}
 		p.nextToken()
+		op := "<=>"
+		if not {
+			op = "IS DISTINCT FROM"
+		}
 		return &ast.BinaryExpr{
 			Position: pos,
 			Left:     left,
-			Op:       "=",
+			Op:       op,
 			Right: &ast.Literal{
 				Position: pos,
 				Type:     ast.LiteralBoolean,
 				Value:    value,
 			},
+		}
+	}
+
+	// IS [NOT] UNKNOWN is the same as IS [NOT] NULL
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "UNKNOWN") {
+		p.nextToken()
+		return &ast.IsNullExpr{
+			Position: pos,
+			Expr:     left,
+			Not:      not,
 		}
 	}
 
@@ -2319,26 +2332,15 @@ func (p *Parser) parseIsExpression(left ast.Expression) ast.Expression {
 			p.nextToken() // skip FROM
 			// Parse with lower precedence than COMPARE to include operators like IN
 			right := p.parseExpression(NOT_PREC)
-			// IS NOT DISTINCT FROM maps to <=> (isNotDistinctFrom)
-			// IS DISTINCT FROM maps to NOT <=>
+			op := "IS DISTINCT FROM"
 			if not {
-				return &ast.BinaryExpr{
-					Position: pos,
-					Left:     left,
-					Op:       "<=>",
-					Right:    right,
-				}
+				op = "<=>"
 			}
-			// IS DISTINCT FROM is NOT(IS NOT DISTINCT FROM)
-			return &ast.UnaryExpr{
+			return &ast.BinaryExpr{
 				Position: pos,
-				Op:       "NOT",
-				Operand: &ast.BinaryExpr{
-					Position: pos,
-					Left:     left,
-					Op:       "<=>",
-					Right:    right,
-				},
+				Left:     left,
+				Op:       op,
+				Right:    right,
 			}
 		}
 	}

@@ -27,6 +27,7 @@ func explainSelectIntersectExceptQuery(sb *strings.Builder, n *ast.SelectInterse
 
 	childIndent := strings.Repeat(" ", depth+1)
 	for i, sel := range n.Selects {
+		sel = unwrapSingleSelect(sel)
 		if hasExcept && i == 0 {
 			// Wrap first operand in SelectWithUnionQuery -> ExpressionList format
 			// But if it's already a SelectWithUnionQuery, don't double-wrap
@@ -44,6 +45,18 @@ func explainSelectIntersectExceptQuery(sb *strings.Builder, n *ast.SelectInterse
 			Node(sb, sel, depth+1)
 		}
 	}
+}
+
+// unwrapSingleSelect returns the inner SELECT of a parenthesized operand
+// such as (SELECT 1); ClickHouse 26.x drops the SelectWithUnionQuery wrapper.
+func unwrapSingleSelect(sel ast.Statement) ast.Statement {
+	if u, ok := sel.(*ast.SelectWithUnionQuery); ok && len(u.Selects) == 1 && len(u.Settings) == 0 {
+		if _, isSelect := u.Selects[0].(*ast.SelectQuery); !isSelect {
+			return sel
+		}
+		return u.Selects[0]
+	}
+	return sel
 }
 
 // extractWithClause extracts the WITH clause from a statement (if it's a SelectQuery)
@@ -283,6 +296,7 @@ func explainSelectIntersectExceptQueryWithInheritedWith(sb *strings.Builder, n *
 	}
 
 	for i, sel := range n.Selects {
+		sel = unwrapSingleSelect(sel)
 		if hasExcept && i == 0 {
 			// Wrap first operand in SelectWithUnionQuery format
 			if _, isUnion := sel.(*ast.SelectWithUnionQuery); isUnion {

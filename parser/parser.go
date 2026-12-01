@@ -2,10 +2,10 @@
 package parser
 
 import (
-	"reflect"
 	"context"
 	"fmt"
 	"io"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -799,7 +799,8 @@ func (p *Parser) parseSelectWithUnionNoPipe() *ast.SelectWithUnionQuery {
 // parseIntersectExceptWithFirstOperand handles the case where UNION is followed by INTERSECT/EXCEPT
 // Precedence: INTERSECT > UNION > EXCEPT
 // So: "A UNION ALL B INTERSECT C" = "A UNION ALL (B INTERSECT C)" - pop last SELECT for INTERSECT
-//     "A UNION ALL B EXCEPT C" = "(A UNION ALL B) EXCEPT C" - use entire UNION for EXCEPT
+//
+//	"A UNION ALL B EXCEPT C" = "(A UNION ALL B) EXCEPT C" - use entire UNION for EXCEPT
 func (p *Parser) parseIntersectExceptWithFirstOperand(unionQuery *ast.SelectWithUnionQuery) *ast.SelectWithUnionQuery {
 	// Check if we're starting with INTERSECT or EXCEPT to determine precedence behavior
 	startsWithIntersect := p.currentIs(token.INTERSECT)
@@ -2564,7 +2565,7 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 				}
 			} else if p.currentIs(token.CONSTRAINT) {
 				// Parse CONSTRAINT name CHECK/ASSUME (expression)
-				p.nextToken() // skip CONSTRAINT
+				p.nextToken()                             // skip CONSTRAINT
 				constraintName := p.parseIdentifierName() // constraint name
 				if p.currentIs(token.CHECK) {
 					p.nextToken() // skip CHECK
@@ -2711,10 +2712,11 @@ func (p *Parser) parseTableOptions(create *ast.CreateQuery) {
 				if p.currentIs(token.LPAREN) {
 					pos := p.current.Pos
 					p.nextToken()
-					exprs, hasModifier := p.parseCreateOrderByExpressions()
+					exprs, hasModifier, hasDesc := p.parseCreateOrderByExpressions()
 					p.expect(token.RPAREN)
 					// Track if any ASC/DESC modifiers were present
 					create.OrderByHasModifiers = hasModifier
+					create.OrderByDesc = hasDesc
 					// Store tuple literal for ORDER BY with multiple exprs, empty tuple, or any with ASC/DESC modifiers
 					if len(exprs) == 0 || len(exprs) > 1 || hasModifier {
 						create.OrderBy = []ast.Expression{&ast.Literal{
@@ -2743,6 +2745,7 @@ func (p *Parser) parseTableOptions(create *ast.CreateQuery) {
 					// Handle ASC/DESC modifier after single non-parenthesized ORDER BY expression
 					if p.currentIs(token.ASC) || p.currentIs(token.DESC) {
 						create.OrderByHasModifiers = true
+						create.OrderByDesc = p.currentIs(token.DESC)
 						p.nextToken()
 					}
 				}
@@ -3178,6 +3181,73 @@ func (p *Parser) parseCreateFunction(create *ast.CreateQuery) {
 	if p.currentIs(token.AS) {
 		p.nextToken()
 		create.FunctionBody = p.parseExpression(LOWEST)
+	}
+
+	// LANGUAGE WASM ...
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "LANGUAGE") &&
+		p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "WASM") {
+		p.nextToken()
+		p.nextToken()
+		create.Wasm = p.parseWasmFunction()
+	}
+}
+
+// parseWasmFunction parses the clauses of CREATE FUNCTION ... LANGUAGE WASM,
+// which may appear in any order.
+func (p *Parser) parseWasmFunction() *ast.WasmFunction {
+	w := &ast.WasmFunction{}
+	for {
+		upper := strings.ToUpper(p.current.Value)
+		switch {
+		case p.currentIs(token.FROM):
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				w.Module = &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value}
+				p.nextToken()
+			}
+			if p.currentIs(token.COLONCOLON) && p.peekIs(token.STRING) {
+				p.nextToken()
+				w.SourceFunction = &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value}
+				p.nextToken()
+			}
+		case upper == "ARGUMENTS" && p.peekIs(token.LPAREN):
+			p.nextToken()
+			p.nextToken()
+			w.HasArguments = true
+			for !p.currentIs(token.RPAREN) && !p.currentIs(token.EOF) {
+				if p.currentIs(token.IDENT) && (p.peekIs(token.IDENT) || p.peek.Token.IsKeyword()) {
+					pos := p.current.Pos
+					name := p.current.Value
+					p.nextToken()
+					w.Arguments = append(w.Arguments, &ast.NameTypePair{Position: pos, Name: name, Type: p.parseDataType()})
+				} else {
+					w.Arguments = append(w.Arguments, p.parseDataType())
+				}
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			p.expect(token.RPAREN)
+		case upper == "RETURNS":
+			p.nextToken()
+			w.Returns = p.parseDataType()
+		case upper == "SHA256_HASH" && p.peekIs(token.STRING):
+			p.nextToken()
+			w.Hash = &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value}
+			p.nextToken()
+		case upper == "ABI":
+			p.nextToken()
+			w.Abi = p.current.Value
+			p.nextToken()
+		case upper == "DETERMINISTIC" || upper == "NONDETERMINISTIC":
+			p.nextToken()
+		case p.currentIs(token.SETTINGS):
+			p.nextToken()
+			p.parseSettingsList()
+		default:
+			return w
+		}
 	}
 }
 
@@ -4864,7 +4934,6 @@ func (p *Parser) parseDataType() *ast.DataType {
 				}
 			}
 
-
 			if isNamedParam {
 				// Parse as name + type pair
 				// For JSON/OBJECT types, the name can be a dotted path like a.b.c
@@ -6014,6 +6083,15 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 				p.nextToken() // skip AFTER
 				cmd.AfterColumn = p.parseIdentifierName()
 			}
+		} else if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "PROJECTION") {
+			cmd.Type = ast.AlterModifyProjection
+			p.nextToken()
+			if p.currentIs(token.IF) && p.peekIs(token.EXISTS) {
+				p.nextToken()
+				p.nextToken()
+				cmd.IfExists = true
+			}
+			cmd.Projection = p.parseProjection()
 		} else if p.currentIs(token.TTL) {
 			cmd.Type = ast.AlterModifyTTL
 			p.nextToken()
@@ -7068,9 +7146,33 @@ func (p *Parser) parseOptimize() *ast.OptimizeQuery {
 		opt.Partition = p.parseExpression(LOWEST)
 	}
 
+	// DRY RUN PARTS 'part', ...
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "DRY") &&
+		p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "RUN") {
+		p.nextToken()
+		p.nextToken()
+		opt.DryRun = true
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "PARTS") {
+			p.nextToken()
+			for {
+				opt.DryRunParts = append(opt.DryRunParts, p.parseExpression(LOWEST))
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+		}
+	}
+
 	// Handle FINAL or FORCE (both are equivalent for forcing merge)
 	if p.currentIs(token.FINAL) || (p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "FORCE") {
 		opt.Final = true
+		p.nextToken()
+	}
+
+	// Handle DEDUPLICATE
+	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "DEDUPLICATE" {
+		opt.Dedupe = true
 		p.nextToken()
 	}
 
@@ -7080,10 +7182,27 @@ func (p *Parser) parseOptimize() *ast.OptimizeQuery {
 		p.nextToken()
 	}
 
-	// Handle DEDUPLICATE
-	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "DEDUPLICATE" {
-		opt.Dedupe = true
+	// Handle MANIFEST
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "MANIFEST") {
+		opt.Manifest = true
 		p.nextToken()
+	}
+
+	// DEDUPLICATE BY columns: not part of EXPLAIN AST output
+	if opt.Dedupe && p.currentIs(token.BY) {
+		p.nextToken()
+		depth := 0
+		for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) {
+			if depth == 0 && (p.currentIs(token.SETTINGS) || p.currentIs(token.FORMAT) || p.currentIs(token.PARALLEL)) {
+				break
+			}
+			if p.currentIs(token.LPAREN) {
+				depth++
+			} else if p.currentIs(token.RPAREN) {
+				depth--
+			}
+			p.nextToken()
+		}
 	}
 
 	// Handle SETTINGS
@@ -8247,6 +8366,27 @@ func (p *Parser) parseProjection() *ast.Projection {
 		p.nextToken()
 	}
 
+	// PROJECTION name INDEX expr TYPE type
+	if p.currentIs(token.INDEX) {
+		p.nextToken()
+		proj.IndexExpr = p.parseExpression(ALIAS_PREC)
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "TYPE") {
+			p.nextToken()
+			proj.IndexType = &ast.FunctionCall{Position: p.current.Pos, Name: p.current.Value}
+			p.nextToken()
+			if p.currentIs(token.LPAREN) {
+				p.nextToken()
+				proj.IndexTypeHasParentheses = true
+				if !p.currentIs(token.RPAREN) {
+					proj.IndexType.Arguments = p.parseExpressionList()
+				}
+				p.expect(token.RPAREN)
+			}
+		}
+		p.parseProjectionSettings(proj)
+		return proj
+	}
+
 	// Parse (SELECT ...)
 	if !p.currentIs(token.LPAREN) {
 		return proj
@@ -8270,8 +8410,8 @@ func (p *Parser) parseProjection() *ast.Projection {
 
 	// Parse column list
 	for !p.currentIs(token.EOF) && !p.currentIs(token.RPAREN) {
-		// Check for GROUP BY or ORDER BY
-		if p.currentIs(token.GROUP) || p.currentIs(token.ORDER) {
+		// Check for WHERE, GROUP BY or ORDER BY
+		if p.currentIs(token.GROUP) || p.currentIs(token.ORDER) || p.currentIs(token.WHERE) {
 			break
 		}
 
@@ -8287,6 +8427,12 @@ func (p *Parser) parseProjection() *ast.Projection {
 		} else {
 			break
 		}
+	}
+
+	// Parse WHERE
+	if p.currentIs(token.WHERE) {
+		p.nextToken()
+		proj.Select.Where = p.parseExpression(LOWEST)
 	}
 
 	// Parse GROUP BY
@@ -8335,7 +8481,20 @@ func (p *Parser) parseProjection() *ast.Projection {
 		p.nextToken()
 	}
 
+	p.parseProjectionSettings(proj)
 	return proj
+}
+
+// parseProjectionSettings parses a projection's WITH SETTINGS (name = value, ...).
+func (p *Parser) parseProjectionSettings(proj *ast.Projection) {
+	if p.currentIs(token.WITH) && p.peekIs(token.SETTINGS) {
+		p.nextToken()
+		p.nextToken()
+		if p.expect(token.LPAREN) {
+			proj.Settings = p.parseSettingsList()
+			p.expect(token.RPAREN)
+		}
+	}
 }
 
 // parseGrant handles GRANT statements
