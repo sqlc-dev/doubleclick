@@ -1303,10 +1303,14 @@ func (d *DropWorkloadQuery) statementNode()      {}
 type CreateIndexQuery struct {
 	Position             token.Position `json:"-"`
 	IndexName            string         `json:"index_name"`
+	IfNotExists          bool           `json:"if_not_exists,omitempty"`
+	Database             string         `json:"database,omitempty"`
 	Table                string         `json:"table"`
 	Columns              []Expression   `json:"columns,omitempty"`
 	ColumnsParenthesized bool           `json:"columns_parenthesized,omitempty"` // True if columns in (...)
 	Type                 string         `json:"type,omitempty"`                  // Index type (minmax, bloom_filter, etc.)
+	TypeArguments        []Expression   `json:"type_arguments,omitempty"`        // Index type arguments, e.g. 0.01 in bloom_filter(0.01)
+	TypeHasParentheses   bool           `json:"type_has_parentheses,omitempty"`  // True if the type was written with (...)
 	Granularity          int            `json:"granularity,omitempty"`           // GRANULARITY value
 }
 

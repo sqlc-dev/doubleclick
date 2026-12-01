@@ -2327,16 +2327,7 @@ func (p *Parser) parseCreateIndex(pos token.Position) *ast.CreateIndexQuery {
 		Position: pos,
 	}
 
-	// Skip IF NOT EXISTS if present (comes before index name)
-	if p.currentIs(token.IF) {
-		p.nextToken() // IF
-		if p.currentIs(token.NOT) {
-			p.nextToken() // NOT
-		}
-		if p.currentIs(token.EXISTS) {
-			p.nextToken() // EXISTS
-		}
-	}
+	query.IfNotExists = p.parseIfNotExists()
 
 	// Parse index name
 	query.IndexName = p.parseIdentifierName()
@@ -2350,6 +2341,7 @@ func (p *Parser) parseCreateIndex(pos token.Position) *ast.CreateIndexQuery {
 	query.Table = p.parseIdentifierName()
 	if p.currentIs(token.DOT) {
 		p.nextToken()
+		query.Database = query.Table
 		query.Table = p.parseIdentifierName()
 	}
 
@@ -2389,6 +2381,14 @@ func (p *Parser) parseCreateIndex(pos token.Position) *ast.CreateIndexQuery {
 	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "TYPE" {
 		p.nextToken() // skip TYPE
 		query.Type = p.parseIdentifierName()
+		if p.currentIs(token.LPAREN) {
+			query.TypeHasParentheses = true
+			p.nextToken()
+			if !p.currentIs(token.RPAREN) {
+				query.TypeArguments = p.parseExpressionList()
+			}
+			p.expect(token.RPAREN)
+		}
 	}
 
 	// Parse GRANULARITY clause
