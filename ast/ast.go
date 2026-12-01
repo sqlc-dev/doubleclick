@@ -82,6 +82,7 @@ type SelectQuery struct {
 	Window               []*WindowDefinition   `json:"window,omitempty"`
 	OrderBy              []*OrderByElement     `json:"order_by,omitempty"`
 	Interpolate          []*InterpolateElement `json:"interpolate,omitempty"`
+	HasInterpolate       bool                  `json:"has_interpolate,omitempty"` // INTERPOLATE clause present, possibly empty
 	Limit                Expression            `json:"limit,omitempty"`
 	LimitBy              []Expression          `json:"limit_by,omitempty"`
 	LimitByLimit         Expression            `json:"limit_by_limit,omitempty"`     // LIMIT value before BY (e.g., LIMIT 1 BY x LIMIT 3)

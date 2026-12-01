@@ -149,7 +149,8 @@ func (p *Parser) parseExpressionList() []ast.Expression {
 	for p.currentIs(token.COMMA) {
 		p.nextToken()
 		// Handle trailing commas by checking if next token is a clause keyword
-		if p.isClauseKeyword() {
+		// (a column named from is followed by the FROM clause)
+		if p.isClauseKeyword() && !(p.currentIs(token.FROM) && p.peekIs(token.FROM)) {
 			break
 		}
 		expr := p.parseExpression(LOWEST)
@@ -351,12 +352,12 @@ func mergeMultiParamLambdas(exprs []ast.Expression) []ast.Expression {
 	}
 
 	// Only check at position 0 - the pattern must start at the beginning
-	if ident, ok := exprs[0].(*ast.Identifier); ok && len(ident.Parts) == 1 {
+	if ident, ok := exprs[0].(*ast.Identifier); ok && ident.Alias == "" {
 		// Count consecutive simple identifiers at the start
 		j := 0
 		var params []string
 		for j < len(exprs) {
-			if id, ok := exprs[j].(*ast.Identifier); ok && len(id.Parts) == 1 {
+			if id, ok := exprs[j].(*ast.Identifier); ok && id.Alias == "" {
 				params = append(params, id.Name())
 				j++
 			} else {
@@ -2062,7 +2063,7 @@ func (p *Parser) parseSubstring() ast.Expression {
 	return &ast.FunctionCall{
 		Position:  pos,
 		Name:      name,
-		Arguments: args,
+		Arguments: mergeMultiParamLambdas(args),
 	}
 }
 

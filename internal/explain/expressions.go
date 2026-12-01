@@ -553,121 +553,7 @@ func explainAliasedExpr(sb *strings.Builder, n *ast.AliasedExpr, depth int) {
 
 	switch e := n.Expr.(type) {
 	case *ast.Literal:
-		// Check if this is a tuple with complex expressions that should be rendered as Function tuple
-		if e.Type == ast.LiteralTuple {
-			if exprs, ok := e.Value.([]ast.Expression); ok {
-				needsFunctionFormat := false
-				// Empty tuples always use Function tuple format
-				if len(exprs) == 0 {
-					needsFunctionFormat = true
-				}
-				for _, expr := range exprs {
-					if _, isLit := expr.(*ast.Literal); !isLit {
-						needsFunctionFormat = true
-						break
-					}
-					// Check if tuple contains array literals - these need Function tuple format
-					if lit, ok := expr.(*ast.Literal); ok {
-						if lit.Type == ast.LiteralArray {
-							needsFunctionFormat = true
-							break
-						}
-						// Also check if nested arrays/tuples contain non-literal elements
-						if containsNonLiteralInNested(lit) {
-							needsFunctionFormat = true
-							break
-						}
-					}
-				}
-				if needsFunctionFormat {
-					// Render as Function tuple with alias
-					fmt.Fprintf(sb, "%sFunction tuple (alias %s) (children %d)\n", indent, escapeAlias(n.Alias), 1)
-					// For empty ExpressionList, don't include children count
-					if len(exprs) > 0 {
-						fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(exprs))
-					} else {
-						fmt.Fprintf(sb, "%s ExpressionList\n", indent)
-					}
-					for _, expr := range exprs {
-						Node(sb, expr, depth+2)
-					}
-					return
-				}
-			}
-		}
-		// Check if this is an array containing specific expressions that need Function array format
-		if e.Type == ast.LiteralArray {
-			if exprs, ok := e.Value.([]ast.Expression); ok {
-				needsFunctionFormat := false
-				hasNestedArrays := false
-				for _, expr := range exprs {
-					// Check for tuples - use Function array
-					if lit, ok := expr.(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
-						needsFunctionFormat = true
-						break
-					}
-					// Check for nested arrays
-					if lit, ok := expr.(*ast.Literal); ok && lit.Type == ast.LiteralArray {
-						hasNestedArrays = true
-					}
-					// Check for identifiers - use Function array
-					if _, ok := expr.(*ast.Identifier); ok {
-						needsFunctionFormat = true
-						break
-					}
-					// Check for function calls - use Function array
-					if _, ok := expr.(*ast.FunctionCall); ok {
-						needsFunctionFormat = true
-						break
-					}
-					// Check for CAST expressions - use Function array
-					if _, ok := expr.(*ast.CastExpr); ok {
-						needsFunctionFormat = true
-						break
-					}
-					// Check for binary expressions - use Function array
-					if _, ok := expr.(*ast.BinaryExpr); ok {
-						needsFunctionFormat = true
-						break
-					}
-					// Check for other non-literal expressions (skip arrays/tuples which are handled separately)
-					if lit, ok := expr.(*ast.Literal); !ok {
-						// Not a literal - check if it's a unary negation of a number (which is OK)
-						if unary, ok := expr.(*ast.UnaryExpr); ok && unary.Op == "-" {
-							if innerLit, ok := unary.Operand.(*ast.Literal); ok {
-								if innerLit.Type == ast.LiteralInteger || innerLit.Type == ast.LiteralFloat {
-									continue // Negated number is OK
-								}
-							}
-						}
-						needsFunctionFormat = true
-						break
-					} else if lit.Type != ast.LiteralArray && lit.Type != ast.LiteralTuple {
-						// Simple literal (not array/tuple) - OK
-						continue
-					}
-					// Arrays and tuples are handled by the earlier checks for nested arrays
-				}
-				// Also check for tuples at any depth within nested arrays
-				if hasNestedArrays && containsTuplesRecursive(exprs) {
-					needsFunctionFormat = true
-				}
-				if needsFunctionFormat {
-					// Render as Function array with alias
-					fmt.Fprintf(sb, "%sFunction array (alias %s) (children %d)\n", indent, escapeAlias(n.Alias), 1)
-					if len(exprs) > 0 {
-						fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(exprs))
-					} else {
-						fmt.Fprintf(sb, "%s ExpressionList\n", indent)
-					}
-					for _, expr := range exprs {
-						Node(sb, expr, depth+2)
-					}
-					return
-				}
-			}
-		}
-		fmt.Fprintf(sb, "%sLiteral %s (alias %s)\n", indent, FormatLiteral(e), escapeAlias(n.Alias))
+		explainLiteralWithAlias(sb, e, n.Alias, indent, depth)
 	case *ast.BinaryExpr:
 		// Binary expressions become functions with alias
 		fnName := OperatorToFunction(e.Op)
@@ -1010,75 +896,7 @@ func explainWithElement(sb *strings.Builder, n *ast.WithElement, indent string, 
 	// When name is empty, don't show the alias part
 	switch e := n.Query.(type) {
 	case *ast.Literal:
-		// Tuples containing complex expressions (subqueries, function calls, etc) should be rendered as Function tuple
-		// But tuples of simple literals (including nested tuples of literals) stay as Literal
-		if e.Type == ast.LiteralTuple {
-			if exprs, ok := e.Value.([]ast.Expression); ok {
-				needsFunctionFormat := false
-				// Empty tuples always use Function tuple format
-				if len(exprs) == 0 {
-					needsFunctionFormat = true
-				} else {
-					for _, expr := range exprs {
-						// Check if any element is a truly complex expression (not just a literal)
-						if !isSimpleLiteralOrNestedLiteral(expr) {
-							needsFunctionFormat = true
-							break
-						}
-					}
-				}
-				if needsFunctionFormat {
-					if n.Name != "" {
-						fmt.Fprintf(sb, "%sFunction tuple (alias %s) (children %d)\n", indent, n.Name, 1)
-					} else {
-						fmt.Fprintf(sb, "%sFunction tuple (children %d)\n", indent, 1)
-					}
-					if len(exprs) > 0 {
-						fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(exprs))
-					} else {
-						fmt.Fprintf(sb, "%s ExpressionList\n", indent)
-					}
-					for _, expr := range exprs {
-						Node(sb, expr, depth+2)
-					}
-					return
-				}
-			}
-		}
-		// Arrays containing non-literal expressions should be rendered as Function array
-		if e.Type == ast.LiteralArray {
-			if exprs, ok := e.Value.([]ast.Expression); ok {
-				needsFunctionFormat := false
-				for _, elem := range exprs {
-					if !isSimpleLiteralOrNegation(elem) {
-						needsFunctionFormat = true
-						break
-					}
-				}
-				if needsFunctionFormat {
-					// Render as Function array with alias
-					if n.Name != "" {
-						fmt.Fprintf(sb, "%sFunction array (alias %s) (children %d)\n", indent, n.Name, 1)
-					} else {
-						fmt.Fprintf(sb, "%sFunction array (children %d)\n", indent, 1)
-					}
-					if len(exprs) > 0 {
-						fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(exprs))
-					} else {
-						fmt.Fprintf(sb, "%s ExpressionList\n", indent)
-					}
-					for _, elem := range exprs {
-						Node(sb, elem, depth+2)
-					}
-					return
-				}
-			}
-		}
-		if n.Name != "" {
-			fmt.Fprintf(sb, "%sLiteral %s (alias %s)\n", indent, FormatLiteral(e), n.Name)
-		} else {
-			fmt.Fprintf(sb, "%sLiteral %s\n", indent, FormatLiteral(e))
-		}
+		explainLiteralWithAlias(sb, e, n.Name, indent, depth)
 	case *ast.Identifier:
 		if n.Name != "" {
 			fmt.Fprintf(sb, "%sIdentifier %s (alias %s)\n", indent, e.Name(), n.Name)
@@ -1201,4 +1019,29 @@ func explainWithElement(sb *strings.Builder, n *ast.WithElement, indent string, 
 		// For other types, just output the expression (alias may be lost)
 		Node(sb, n.Query, depth)
 	}
+}
+
+// explainLiteralWithAlias prints a literal the way explainLiteral does, with
+// the alias added to its first line.
+func explainLiteralWithAlias(sb *strings.Builder, lit *ast.Literal, alias string, indent string, depth int) {
+	if alias == "" {
+		explainLiteral(sb, lit, indent, depth)
+		return
+	}
+	var tmp strings.Builder
+	explainLiteral(&tmp, lit, indent, depth)
+	out := tmp.String()
+	nl := strings.IndexByte(out, '\n')
+	if nl < 0 {
+		nl = len(out)
+	}
+	first := out[:nl]
+	suffix := " (alias " + escapeAlias(alias) + ")"
+	if i := strings.Index(first, " (children "); i >= 0 {
+		first = first[:i] + suffix + first[i:]
+	} else {
+		first += suffix
+	}
+	sb.WriteString(first)
+	sb.WriteString(out[nl:])
 }

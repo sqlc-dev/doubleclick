@@ -165,17 +165,6 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 			Node(sb, o, depth+2)
 		}
 	}
-	// SETTINGS (when INTERPOLATE is present, SETTINGS comes before INTERPOLATE)
-	if len(sq.Settings) > 0 && len(sq.Interpolate) > 0 && !sq.SettingsAfterFormat {
-		fmt.Fprintf(sb, "%s Set\n", indent)
-	}
-	// INTERPOLATE
-	if len(sq.Interpolate) > 0 {
-		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(sq.Interpolate))
-		for _, i := range sq.Interpolate {
-			Node(sb, i, depth+2)
-		}
-	}
 	// LIMIT BY handling - order: LimitByOffset, LimitByLimit, LimitBy expressions, Offset, Limit
 	if sq.LimitByLimit != nil {
 		// Output LIMIT BY offset first (if present)
@@ -223,9 +212,15 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 			Node(sb, sq.Limit, depth+1)
 		}
 	}
-	// SETTINGS (when no INTERPOLATE - the case with INTERPOLATE is handled above)
-	if len(sq.Settings) > 0 && len(sq.Interpolate) == 0 && !sq.SettingsAfterFormat {
+	if len(sq.Settings) > 0 && !sq.SettingsAfterFormat {
 		fmt.Fprintf(sb, "%s Set\n", indent)
+	}
+	// INTERPOLATE comes after LIMIT and SETTINGS
+	if sq.HasInterpolate || len(sq.Interpolate) > 0 {
+		explainInListHeader(sb, indent+" ", len(sq.Interpolate))
+		for _, i := range sq.Interpolate {
+			Node(sb, i, depth+2)
+		}
 	}
 	// TOP clause
 	if sq.Top != nil {
@@ -504,17 +499,6 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 			Node(sb, o, depth+2)
 		}
 	}
-	// SETTINGS (when INTERPOLATE is present, SETTINGS comes before INTERPOLATE)
-	if len(n.Settings) > 0 && len(n.Interpolate) > 0 && !n.SettingsAfterFormat {
-		fmt.Fprintf(sb, "%s Set\n", indent)
-	}
-	// INTERPOLATE
-	if len(n.Interpolate) > 0 {
-		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Interpolate))
-		for _, i := range n.Interpolate {
-			Node(sb, i, depth+2)
-		}
-	}
 	// LIMIT BY handling - order: LimitByOffset, LimitByLimit, LimitBy expressions, Offset, Limit
 	if n.LimitByLimit != nil {
 		// Output LIMIT BY offset first (if present)
@@ -572,8 +556,15 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 	// SETTINGS is output at SelectQuery level only when NOT after FORMAT
 	// When SettingsAfterFormat is true, it's output at SelectWithUnionQuery level instead
 	// When INTERPOLATE is present, SETTINGS was already output above
-	if len(n.Settings) > 0 && len(n.Interpolate) == 0 && !n.SettingsAfterFormat {
+	if len(n.Settings) > 0 && !n.SettingsAfterFormat {
 		fmt.Fprintf(sb, "%s Set\n", indent)
+	}
+	// INTERPOLATE comes after LIMIT and SETTINGS
+	if n.HasInterpolate || len(n.Interpolate) > 0 {
+		explainInListHeader(sb, indent+" ", len(n.Interpolate))
+		for _, i := range n.Interpolate {
+			Node(sb, i, depth+2)
+		}
 	}
 	// TOP clause is output at the end
 	if n.Top != nil {
@@ -890,7 +881,7 @@ func countSelectQueryChildren(n *ast.SelectQuery) int {
 	if len(n.OrderBy) > 0 {
 		count++
 	}
-	if len(n.Interpolate) > 0 {
+	if n.HasInterpolate || len(n.Interpolate) > 0 {
 		count++
 	}
 	if n.LimitByOffset != nil {

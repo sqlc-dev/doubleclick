@@ -1274,6 +1274,7 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 	// Parse INTERPOLATE clause (comes after ORDER BY ... WITH FILL)
 	if p.currentIs(token.INTERPOLATE) {
 		p.nextToken()
+		sel.HasInterpolate = true
 		sel.Interpolate = p.parseInterpolateList()
 	}
 
