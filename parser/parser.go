@@ -245,7 +245,7 @@ func (p *Parser) parseStatement() ast.Statement {
 			return p.parseDropSettingsProfile()
 		}
 		// Check for DROP ROW POLICY or DROP POLICY
-		if p.peek.Token == token.IDENT && (strings.ToUpper(p.peek.Value) == "ROW" || strings.ToUpper(p.peek.Value) == "POLICY") {
+		if p.peek.Token == token.IDENT && (strings.ToUpper(p.peek.Value) == "ROW" || strings.ToUpper(p.peek.Value) == "POLICY" || strings.ToUpper(p.peek.Value) == "MASKING") {
 			return p.parseDropRowPolicy()
 		}
 		// Check for DROP ROLE
@@ -279,7 +279,7 @@ func (p *Parser) parseStatement() ast.Statement {
 			return p.parseAlterSettingsProfile()
 		}
 		// Check for ALTER ROW POLICY or ALTER POLICY
-		if p.peek.Token == token.IDENT && (strings.ToUpper(p.peek.Value) == "ROW" || strings.ToUpper(p.peek.Value) == "POLICY") {
+		if p.peek.Token == token.IDENT && (strings.ToUpper(p.peek.Value) == "ROW" || strings.ToUpper(p.peek.Value) == "POLICY" || strings.ToUpper(p.peek.Value) == "MASKING") {
 			return p.parseAlterRowPolicy()
 		}
 		// Check for ALTER ROLE
@@ -2301,8 +2301,8 @@ func (p *Parser) parseCreate() ast.Statement {
 		case "ROW":
 			// CREATE ROW POLICY
 			return p.parseCreateRowPolicy(pos)
-		case "POLICY":
-			// CREATE POLICY (without ROW keyword)
+		case "POLICY", "MASKING":
+			// CREATE POLICY (without ROW keyword), CREATE MASKING POLICY
 			return p.parseCreateRowPolicy(pos)
 		case "ROLE":
 			// CREATE ROLE
@@ -3517,6 +3517,10 @@ func (p *Parser) parseCreateRowPolicy(pos token.Position) *ast.CreateRowPolicyQu
 	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ROW" {
 		p.nextToken()
 	}
+	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "MASKING" {
+		query.Masking = true
+		p.nextToken()
+	}
 
 	// Skip POLICY
 	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "POLICY" {
@@ -3540,6 +3544,10 @@ func (p *Parser) parseDropRowPolicy() *ast.DropRowPolicyQuery {
 
 	// Skip ROW if present (DROP ROW POLICY vs DROP POLICY)
 	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ROW" {
+		p.nextToken()
+	}
+	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "MASKING" {
+		query.Masking = true
 		p.nextToken()
 	}
 
@@ -3577,6 +3585,10 @@ func (p *Parser) parseAlterRowPolicy() *ast.CreateRowPolicyQuery {
 	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ROW" {
 		p.nextToken()
 	}
+	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "MASKING" {
+		query.Masking = true
+		p.nextToken()
+	}
 
 	// Skip POLICY
 	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "POLICY" {
@@ -3598,6 +3610,10 @@ func (p *Parser) parseShowCreateRowPolicy(pos token.Position) *ast.ShowCreateRow
 
 	// Skip ROW if present (SHOW CREATE ROW POLICY vs SHOW CREATE POLICY)
 	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ROW" {
+		p.nextToken()
+	}
+	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "MASKING" {
+		query.Masking = true
 		p.nextToken()
 	}
 
@@ -6594,6 +6610,22 @@ func (p *Parser) parseShow() ast.Statement {
 		return query
 	}
 
+	if kw := p.showAccessEntitiesKeyword(); kw != "" {
+		query := &ast.ShowAccessEntitiesQuery{Position: pos, Keyword: kw}
+		// Skip ON table filters until FORMAT or end of statement
+		for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) && !p.currentIs(token.FORMAT) {
+			p.nextToken()
+		}
+		if p.currentIs(token.FORMAT) {
+			p.nextToken()
+			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
+				query.Format = p.current.Value
+				p.nextToken()
+			}
+		}
+		return query
+	}
+
 	show := &ast.ShowQuery{
 		Position: pos,
 	}
@@ -6651,8 +6683,8 @@ func (p *Parser) parseShow() ast.Statement {
 		} else if p.currentIs(token.SETTINGS) || (p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "PROFILE") {
 			// SHOW CREATE SETTINGS PROFILE or SHOW CREATE PROFILE
 			return p.parseShowCreateSettingsProfile(pos)
-		} else if p.currentIs(token.IDENT) && (strings.ToUpper(p.current.Value) == "ROW" || strings.ToUpper(p.current.Value) == "POLICY") {
-			// SHOW CREATE ROW POLICY or SHOW CREATE POLICY
+		} else if p.currentIs(token.IDENT) && (strings.ToUpper(p.current.Value) == "ROW" || strings.ToUpper(p.current.Value) == "POLICY" || strings.ToUpper(p.current.Value) == "MASKING") {
+			// SHOW CREATE ROW POLICY, SHOW CREATE POLICY or SHOW CREATE MASKING POLICY
 			return p.parseShowCreateRowPolicy(pos)
 		} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ROLE" {
 			// SHOW CREATE ROLE
@@ -8715,4 +8747,50 @@ func (p *Parser) parseExecuteAs() *ast.ExecuteAsQuery {
 		q.Statement = p.parseStatement()
 	}
 	return q
+}
+
+// showAccessEntitiesKeyword consumes the entity type of SHOW USERS, SHOW ROLES,
+// SHOW [ROW] POLICIES and similar queries and returns ClickHouse's keyword for
+// it, or returns "" without consuming anything.
+func (p *Parser) showAccessEntitiesKeyword() string {
+	if !p.currentIs(token.IDENT) && !p.currentIs(token.SETTINGS) {
+		return ""
+	}
+	upper := strings.ToUpper(p.current.Value)
+	next := ""
+	if p.peekIs(token.IDENT) {
+		next = strings.ToUpper(p.peek.Value)
+	}
+	two := func(kw string) string {
+		p.nextToken()
+		p.nextToken()
+		return kw
+	}
+	switch {
+	case upper == "USERS" || upper == "ROLES" || upper == "QUOTAS":
+		p.nextToken()
+		return upper
+	case upper == "POLICIES":
+		p.nextToken()
+		return "ROW POLICIES"
+	case upper == "PROFILES":
+		p.nextToken()
+		return "SETTINGS PROFILES"
+	case upper == "QUOTA":
+		p.nextToken()
+		return "CURRENT QUOTA"
+	case upper == "ROW" && next == "POLICIES":
+		return two("ROW POLICIES")
+	case upper == "MASKING" && next == "POLICIES":
+		return two("MASKING POLICIES")
+	case upper == "SETTINGS" && next == "PROFILES":
+		return two("SETTINGS PROFILES")
+	case upper == "CURRENT" && next == "ROLES":
+		return two("CURRENT ROLES")
+	case upper == "CURRENT" && next == "QUOTA":
+		return two("CURRENT QUOTA")
+	case upper == "ENABLED" && next == "ROLES":
+		return two("ENABLED ROLES")
+	}
+	return ""
 }
