@@ -717,11 +717,12 @@ func (p *Parser) parseIdentifierOrFunction() ast.Expression {
 	parts := []string{name}
 	for p.currentIs(token.DOT) {
 		p.nextToken()
-		if p.currentIs(token.CARET) {
+		if p.isJSONPathPrefix() {
 			// JSON path notation: x.^c0 (traverse into JSON field)
-			p.nextToken() // skip ^
+			prefix := p.current.Value
+			p.nextToken() // skip ^ or @
 			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
-				parts = append(parts, "^"+p.current.Value)
+				parts = append(parts, jsonPathPart(prefix, p.current.Value))
 				p.nextToken()
 			} else {
 				break
@@ -2332,11 +2333,12 @@ func (p *Parser) parseArrayAccess(left ast.Expression) ast.Expression {
 			for p.currentIs(token.DOT) {
 				p.nextToken() // skip .
 
-				if p.currentIs(token.CARET) {
+				if p.isJSONPathPrefix() {
 					// Handle JSON path parent access: x.^c0
-					p.nextToken() // skip ^
+					prefix := p.current.Value
+					p.nextToken() // skip ^ or @
 					if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
-						ident.Parts = append(ident.Parts, "^"+p.current.Value)
+						ident.Parts = append(ident.Parts, jsonPathPart(prefix, p.current.Value))
 						p.nextToken()
 					} else {
 						break
@@ -2420,10 +2422,11 @@ func (p *Parser) parseDotAccess(left ast.Expression) ast.Expression {
 	p.nextToken() // skip .
 
 	// Check for JSON path parent access with ^ (e.g., x.^c0)
-	if p.currentIs(token.CARET) {
-		p.nextToken() // skip ^
+	if p.isJSONPathPrefix() {
+		prefix := p.current.Value
+		p.nextToken() // skip ^ or @
 		if p.currentIs(token.IDENT) {
-			pathPart := "^" + p.current.Value
+			pathPart := jsonPathPart(prefix, p.current.Value)
 			p.nextToken()
 			if ident, ok := left.(*ast.Identifier); ok {
 				ident.Parts = append(ident.Parts, pathPart)
@@ -2459,12 +2462,13 @@ func (p *Parser) parseDotAccess(left ast.Expression) ast.Expression {
 	}
 
 	// Handle JSON caret notation: x.^c0 (traverse into JSON field)
-	if p.currentIs(token.CARET) {
-		p.nextToken() // skip ^
+	if p.isJSONPathPrefix() {
+		prefix := p.current.Value
+		p.nextToken() // skip ^ or @
 		if ident, ok := left.(*ast.Identifier); ok {
 			// Add ^fieldname as a single part with caret prefix
 			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
-				ident.Parts = append(ident.Parts, "^"+p.current.Value)
+				ident.Parts = append(ident.Parts, jsonPathPart(prefix, p.current.Value))
 				p.nextToken()
 				return ident
 			}
@@ -3284,4 +3288,20 @@ func (p *Parser) parseColumnsReplace(matcher *ast.ColumnsMatcher) ast.Expression
 	}
 
 	return matcher
+}
+
+// isJSONPathPrefix reports whether the current token starts a JSON path
+// component after a dot: ^ (x.^a) or @ (x.@a).
+func (p *Parser) isJSONPathPrefix() bool {
+	return p.currentIs(token.CARET) || (p.currentIs(token.IDENT) && p.current.Value == "@")
+}
+
+// jsonPathPart builds an identifier part for a JSON path component. ^ parts
+// keep the prefix and are quoted when explained; @ parts are stored quoted,
+// as ClickHouse names the subcolumn json.@`a`.
+func jsonPathPart(prefix, name string) string {
+	if prefix == "@" {
+		return "@`" + name + "`"
+	}
+	return prefix + name
 }
