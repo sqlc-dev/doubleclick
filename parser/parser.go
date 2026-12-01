@@ -5730,6 +5730,12 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 				}
 				cmd.StatisticsColumns = p.parseStatisticsColumnList()
 			}
+		} else if upper == "REWRITE" && p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "PARTS") {
+			// REWRITE PARTS [IN PARTITION expr]
+			p.nextToken() // skip REWRITE
+			p.nextToken() // skip PARTS
+			cmd.Type = ast.AlterRewriteParts
+			p.parseAlterInPartition(cmd)
 		} else if upper == "MATERIALIZE" {
 			p.nextToken()
 			if p.currentIs(token.INDEX) {
@@ -6149,30 +6155,13 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 		if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "PATCHES" {
 			p.nextToken() // skip PATCHES
 			cmd.Type = ast.AlterApplyPatches
-			if p.currentIs(token.IN) {
-				p.nextToken() // skip IN
-				if p.currentIs(token.PARTITION) {
-					p.nextToken() // skip PARTITION
-					cmd.Partition = p.parseExpression(LOWEST)
-				}
-			}
+			p.parseAlterInPartition(cmd)
 		} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "DELETED" {
 			p.nextToken() // skip DELETED
 			if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "MASK" {
 				p.nextToken() // skip MASK
 				cmd.Type = ast.AlterApplyDeletedMask
-				if p.currentIs(token.IN) {
-					p.nextToken() // skip IN
-					if p.currentIs(token.PARTITION) {
-						p.nextToken() // skip PARTITION
-						// Check for PARTITION ID 'value' syntax
-						if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ID" {
-							p.nextToken()
-							cmd.PartitionIsID = true
-						}
-						cmd.Partition = p.parseExpression(LOWEST)
-					}
-				}
+				p.parseAlterInPartition(cmd)
 			}
 		}
 	case token.DELETE:
@@ -8656,4 +8645,19 @@ func (p *Parser) skipTTLModifiers() {
 		}
 		break
 	}
+}
+
+// parseAlterInPartition parses an optional IN PARTITION [ID] expr clause of an
+// ALTER command.
+func (p *Parser) parseAlterInPartition(cmd *ast.AlterCommand) {
+	if !p.currentIs(token.IN) || !p.peekIs(token.PARTITION) {
+		return
+	}
+	p.nextToken() // skip IN
+	p.nextToken() // skip PARTITION
+	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "ID" {
+		p.nextToken()
+		cmd.PartitionIsID = true
+	}
+	cmd.Partition = p.parseExpression(LOWEST)
 }

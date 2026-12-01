@@ -719,6 +719,7 @@ const (
 	AlterModifyQuery           AlterCommandType = "MODIFY_QUERY"
 	AlterRemoveSampleBy        AlterCommandType = "REMOVE_SAMPLE_BY"
 	AlterApplyDeletedMask      AlterCommandType = "APPLY_DELETED_MASK"
+	AlterRewriteParts          AlterCommandType = "REWRITE_PARTS"
 )
 
 // TruncateQuery represents a TRUNCATE statement.
