@@ -71,6 +71,18 @@ func (p *Parser) currentIs(t token.Token) bool {
 	return p.current.Token == t
 }
 
+// parseIfNotExists consumes an optional IF NOT EXISTS clause and reports
+// whether it was present. IF is only consumed when followed by NOT EXISTS.
+func (p *Parser) parseIfNotExists() bool {
+	if p.currentIs(token.IF) && p.peekIs(token.NOT) && p.peekPeekIs(token.EXISTS) {
+		p.nextToken()
+		p.nextToken()
+		p.nextToken()
+		return true
+	}
+	return false
+}
+
 func (p *Parser) peekIs(t token.Token) bool {
 	return p.peek.Token == t
 }
@@ -5452,6 +5464,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 		} else if p.currentIs(token.INDEX) {
 			cmd.Type = ast.AlterAddIndex
 			p.nextToken()
+			cmd.IfNotExists = p.parseIfNotExists()
 			// Parse index name
 			idxName := ""
 			if p.currentIs(token.IDENT) {
@@ -5519,6 +5532,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 		} else if p.currentIs(token.CONSTRAINT) {
 			cmd.Type = ast.AlterAddConstraint
 			p.nextToken()
+			cmd.IfNotExists = p.parseIfNotExists()
 			// Parse constraint name
 			if p.currentIs(token.IDENT) {
 				cmd.ConstraintName = p.current.Value
@@ -5536,6 +5550,7 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 		} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "PROJECTION" {
 			cmd.Type = ast.AlterAddProjection
 			p.nextToken()
+			cmd.IfNotExists = p.parseIfNotExists()
 			cmd.Projection = p.parseProjection()
 		} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "STATISTICS" {
 			cmd.Type = ast.AlterAddStatistics
