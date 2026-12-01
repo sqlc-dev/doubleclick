@@ -7144,9 +7144,33 @@ func (p *Parser) parseOptimize() *ast.OptimizeQuery {
 		opt.Partition = p.parseExpression(LOWEST)
 	}
 
+	// DRY RUN PARTS 'part', ...
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "DRY") &&
+		p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "RUN") {
+		p.nextToken()
+		p.nextToken()
+		opt.DryRun = true
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "PARTS") {
+			p.nextToken()
+			for {
+				opt.DryRunParts = append(opt.DryRunParts, p.parseExpression(LOWEST))
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+		}
+	}
+
 	// Handle FINAL or FORCE (both are equivalent for forcing merge)
 	if p.currentIs(token.FINAL) || (p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "FORCE") {
 		opt.Final = true
+		p.nextToken()
+	}
+
+	// Handle DEDUPLICATE
+	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "DEDUPLICATE" {
+		opt.Dedupe = true
 		p.nextToken()
 	}
 
@@ -7156,10 +7180,27 @@ func (p *Parser) parseOptimize() *ast.OptimizeQuery {
 		p.nextToken()
 	}
 
-	// Handle DEDUPLICATE
-	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "DEDUPLICATE" {
-		opt.Dedupe = true
+	// Handle MANIFEST
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "MANIFEST") {
+		opt.Manifest = true
 		p.nextToken()
+	}
+
+	// DEDUPLICATE BY columns: not part of EXPLAIN AST output
+	if opt.Dedupe && p.currentIs(token.BY) {
+		p.nextToken()
+		depth := 0
+		for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) {
+			if depth == 0 && (p.currentIs(token.SETTINGS) || p.currentIs(token.FORMAT) || p.currentIs(token.PARALLEL)) {
+				break
+			}
+			if p.currentIs(token.LPAREN) {
+				depth++
+			} else if p.currentIs(token.RPAREN) {
+				depth--
+			}
+			p.nextToken()
+		}
 	}
 
 	// Handle SETTINGS

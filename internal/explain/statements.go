@@ -2307,11 +2307,17 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 	if n.Final {
 		name += "_final"
 	}
+	if n.Dedupe {
+		name += "_deduplicate"
+	}
 	if n.Cleanup {
 		name += "_cleanup"
 	}
-	if n.Dedupe {
-		name += "_deduplicate"
+	if n.DryRun {
+		name += "_dry_run"
+	}
+	if n.Manifest {
+		name += "_manifest"
 	}
 
 	hasSettings := len(n.Settings) > 0
@@ -2320,6 +2326,9 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 		children++ // extra identifier for database
 	}
 	if n.Partition != nil {
+		children++
+	}
+	if len(n.DryRunParts) > 0 {
 		children++
 	}
 	if hasSettings {
@@ -2348,6 +2357,12 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 		} else {
 			fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
 			Node(sb, n.Partition, depth+2)
+		}
+	}
+	if len(n.DryRunParts) > 0 {
+		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.DryRunParts))
+		for _, part := range n.DryRunParts {
+			Node(sb, part, depth+2)
 		}
 	}
 	if n.Database != "" {

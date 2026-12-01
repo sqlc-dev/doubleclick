@@ -955,6 +955,9 @@ type OptimizeQuery struct {
 	Final         bool           `json:"final,omitempty"`
 	Cleanup       bool           `json:"cleanup,omitempty"`
 	Dedupe        bool           `json:"dedupe,omitempty"`
+	DryRun        bool           `json:"dry_run,omitempty"`
+	DryRunParts   []Expression   `json:"dry_run_parts,omitempty"` // DRY RUN PARTS 'p1', ...
+	Manifest      bool           `json:"manifest,omitempty"`
 	OnCluster     string         `json:"on_cluster,omitempty"`
 	Settings      []*SettingExpr `json:"settings,omitempty"`
 }
