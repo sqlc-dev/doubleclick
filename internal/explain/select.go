@@ -230,6 +230,7 @@ func explainSelectWithUnionQueryWithInheritedWith(sb *strings.Builder, n *ast.Se
 	if n == nil {
 		return
 	}
+	n = applyConstruction(n, depth == 0)
 	indent := strings.Repeat(" ", depth)
 	children := countSelectUnionChildren(n)
 	fmt.Fprintf(sb, "%sSelectWithUnionQuery (children %d)\n", indent, children)
@@ -317,6 +318,7 @@ func explainSelectWithUnionQuery(sb *strings.Builder, n *ast.SelectWithUnionQuer
 	if n == nil {
 		return
 	}
+	n = applyConstruction(n, depth == 0)
 	children := countSelectUnionChildren(n)
 	fmt.Fprintf(sb, "%sSelectWithUnionQuery (children %d)\n", indent, children)
 	// ClickHouse optimizes UNION ALL when selects have identical expressions but different aliases.
@@ -514,6 +516,13 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.LimitBy))
 		for _, expr := range n.LimitBy {
 			Node(sb, expr, depth+2)
+		}
+	} else if n.ConstructionWrapper {
+		if n.Limit != nil {
+			Node(sb, n.Limit, depth+1)
+		}
+		if n.Offset != nil {
+			Node(sb, n.Offset, depth+1)
 		}
 	} else {
 		// No LIMIT BY - just regular OFFSET and LIMIT

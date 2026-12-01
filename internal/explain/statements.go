@@ -112,6 +112,11 @@ func explainInsertQuery(sb *strings.Builder, n *ast.InsertQuery, indent string, 
 }
 
 func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, depth int) {
+	// A view definition keeps its query-construction settings as written.
+	if n.View != "" || n.Materialized || n.WindowView {
+		constructionDisabled++
+		defer func() { constructionDisabled-- }()
+	}
 	if n == nil {
 		fmt.Fprintf(sb, "%s*ast.CreateQuery\n", indent)
 		return
@@ -1982,7 +1987,9 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 	case ast.AlterModifyQuery:
 		// MODIFY QUERY: output the SELECT statement
 		if cmd.Query != nil {
+			constructionDisabled++
 			Node(sb, cmd.Query, depth+1)
+			constructionDisabled--
 		}
 	case ast.AlterResetSetting:
 		// RESET SETTING outputs ExpressionList with Identifier children

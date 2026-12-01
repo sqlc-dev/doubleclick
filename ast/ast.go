@@ -38,6 +38,9 @@ type SelectWithUnionQuery struct {
 	Settings             []*SettingExpr `json:"settings,omitempty"`    // Union-level SETTINGS
 	SettingsAfterFormat  bool           `json:"settings_after_format,omitempty"`
 	SettingsBeforeFormat bool           `json:"settings_before_format,omitempty"`
+	// IsConstructionApplied marks a union whose query-construction settings
+	// have already been materialized (used by the EXPLAIN printer).
+	IsConstructionApplied bool `json:"-"`
 }
 
 func (s *SelectWithUnionQuery) Pos() token.Position { return s.Position }
@@ -91,6 +94,9 @@ type SelectQuery struct {
 	Format               *Identifier           `json:"format,omitempty"`
 	// ColumnAliases holds the alias list of a FROM-first query: FROM t (a, b) SELECT a.
 	ColumnAliases []string `json:"column_aliases,omitempty"`
+	// ConstructionWrapper marks the outer query synthesized from the
+	// query-construction settings; it prints LIMIT before OFFSET.
+	ConstructionWrapper bool `json:"-"`
 }
 
 // ArrayJoinClause represents an ARRAY JOIN clause.
