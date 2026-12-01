@@ -337,7 +337,8 @@ func FormatDataType(dt *ast.DataType) string {
 			// Named tuple field: "name Type"
 			// Wrap name in backticks if it contains special characters
 			name := ntp.Name
-			if needsBacktickQuoting(name) {
+			_, isObject := dt.Parameters[0].(*ast.ObjectTypeArgument)
+			if needsBacktickQuoting(name) || (isObject && strings.EqualFold(name, "skip")) {
 				name = "`" + name + "`"
 			}
 			params = append(params, name+" "+FormatDataType(ntp.Type))

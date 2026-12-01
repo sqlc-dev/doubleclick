@@ -398,7 +398,7 @@ func (p *Parser) parseImplicitAlias(expr ast.Expression) ast.Expression {
 	if !canBeAlias {
 		// Some keywords can be used as implicit aliases in ClickHouse
 		switch p.current.Token {
-		case token.KEY, token.INDEX, token.VIEW, token.DATABASE, token.TABLE, token.SYNC:
+		case token.KEY, token.INDEX, token.VIEW, token.DATABASE, token.TABLE, token.SYNC, token.CLUSTER, token.ALIAS:
 			canBeAlias = true
 		case token.COMMENT:
 			// "SELECT 1 comment" uses comment as an alias, but COMMENT 'text'

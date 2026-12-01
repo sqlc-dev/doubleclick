@@ -342,7 +342,7 @@ type CreateQuery struct {
 	AlterUser                 bool                              `json:"alter_user,omitempty"`
 	HasAuthenticationData     bool                              `json:"has_authentication_data,omitempty"`
 	AuthenticationValues      []string                          `json:"authentication_values,omitempty"` // Password/hash values from IDENTIFIED BY
-	AuthValidUntil            map[int]Expression                  `json:"auth_valid_until,omitempty"`      // VALID UNTIL per AuthenticationValues index
+	AuthValidUntil            map[int]Expression                `json:"auth_valid_until,omitempty"`      // VALID UNTIL per AuthenticationValues index
 	UserValidUntil            Expression                        `json:"user_valid_until,omitempty"`      // VALID UNTIL not attached to an auth method
 	SSHKeyCount               int                               `json:"ssh_key_count,omitempty"`         // Number of SSH keys for ssh_key auth
 	CreateDictionary          bool                              `json:"create_dictionary,omitempty"`
@@ -372,7 +372,7 @@ type ColumnDeclaration struct {
 	TTL         Expression      `json:"ttl,omitempty"`
 	PrimaryKey  bool            `json:"primary_key,omitempty"` // PRIMARY KEY constraint
 	Comment     string          `json:"comment,omitempty"`
-	Settings    []*SettingExpr  `json:"settings,omitempty"` // Column-level SETTINGS
+	Settings    []*SettingExpr  `json:"settings,omitempty"`  // Column-level SETTINGS
 	Collation   string          `json:"collation,omitempty"` // COLLATE name
 }
 
@@ -975,6 +975,7 @@ const (
 	ExplainPipeline           ExplainType = "PIPELINE"
 	ExplainEstimate           ExplainType = "ESTIMATE"
 	ExplainAnalyze            ExplainType = "ANALYZE"
+	ExplainWhatIf             ExplainType = "WHATIF"
 	ExplainQueryTree          ExplainType = "QUERY TREE"
 	ExplainCurrentTransaction ExplainType = "CURRENT TRANSACTION"
 )
@@ -1920,7 +1921,7 @@ func (e *ExecuteAsQuery) statementNode()      {}
 
 // ShowAccessEntitiesQuery represents SHOW USERS, SHOW ROLES, SHOW [ROW] POLICIES, etc.
 type ShowAccessEntitiesQuery struct {
-	Position token.Position `json:"-"`
+	Position    token.Position `json:"-"`
 	Keyword     string         `json:"keyword"` // e.g. "USERS", "ROW POLICIES"
 	Format      string         `json:"format,omitempty"`
 	OutFile     string         `json:"out_file,omitempty"`

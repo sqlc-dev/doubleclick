@@ -118,7 +118,7 @@ func (p *Parser) isExplainFollowedByStatement() bool {
 		// Check if it's an EXPLAIN type or option
 		upperValue := strings.ToUpper(p.peek.Value)
 		switch upperValue {
-		case "QUERY", "AST", "SYNTAX", "PLAN", "PIPELINE", "ESTIMATE", "TABLE", "CURRENT":
+		case "QUERY", "AST", "SYNTAX", "PLAN", "PIPELINE", "ESTIMATE", "TABLE", "CURRENT", "WHATIF":
 			return true
 		case "HEADER", "ACTIONS", "DESCRIPTION", "JSON", "GRAPH", "COMPACT", "INDEXES", "SORTING", "AGGREGATION":
 			// These are explain options
@@ -1245,6 +1245,15 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 			p.nextToken()
 			sel.WithTotals = true
 		}
+	} else if p.currentIs(token.WITH) && (p.peekIs(token.ROLLUP) || p.peekIs(token.CUBE)) {
+		// WITH ROLLUP/CUBE without GROUP BY
+		p.nextToken()
+		if p.currentIs(token.ROLLUP) {
+			sel.WithRollup = true
+		} else {
+			sel.WithCube = true
+		}
+		p.nextToken()
 	}
 
 	// Parse HAVING clause
@@ -2091,10 +2100,10 @@ func (p *Parser) parseOrderByList() []*ast.OrderByElement {
 			id.Parts[0] = "all"
 		}
 
-		// Handle ASC/DESC
-		if p.currentIs(token.ASC) {
+		// Handle ASC/DESC (also spelled ASCENDING/DESCENDING)
+		if p.currentIs(token.ASC) || (p.currentIs(token.IDENT) && !p.current.Backquoted && !p.current.Quoted && strings.EqualFold(p.current.Value, "ASCENDING")) {
 			p.nextToken()
-		} else if p.currentIs(token.DESC) {
+		} else if p.currentIs(token.DESC) || (p.currentIs(token.IDENT) && !p.current.Backquoted && !p.current.Quoted && strings.EqualFold(p.current.Value, "DESCENDING")) {
 			elem.Descending = true
 			p.nextToken()
 		}
@@ -5418,7 +5427,7 @@ func (p *Parser) parseDataType() *ast.DataType {
 			var param ast.Expression
 
 			// Special handling for SKIP in JSON/OBJECT types: SKIP path or SKIP REGEXP 'pattern'
-			if isObjectType && (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && strings.ToUpper(p.current.Value) == "SKIP" {
+			if isObjectType && (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && strings.ToUpper(p.current.Value) == "SKIP" && !p.current.Quoted && !p.current.Backquoted {
 				pos := p.current.Pos
 				p.nextToken() // consume SKIP
 
@@ -7717,6 +7726,10 @@ func (p *Parser) parseExplain() *ast.ExplainQuery {
 			p.nextToken()
 		case "ESTIMATE":
 			explain.ExplainType = ast.ExplainEstimate
+			explain.ExplicitType = true
+			p.nextToken()
+		case "WHATIF":
+			explain.ExplainType = ast.ExplainWhatIf
 			explain.ExplicitType = true
 			p.nextToken()
 		case "ANALYZE":
