@@ -428,15 +428,12 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			}
 		}
 		if n.Engine != nil {
-			if n.Engine.HasParentheses {
-				fmt.Fprintf(sb, "%s Function %s (children %d)\n", storageIndent, n.Engine.Name, 1)
-				if len(n.Engine.Parameters) > 0 {
-					fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(n.Engine.Parameters))
-					for _, param := range n.Engine.Parameters {
-						Node(sb, param, storageChildDepth+2)
-					}
-				} else {
-					fmt.Fprintf(sb, "%s  ExpressionList\n", storageIndent)
+			// ClickHouse 26 prints ENGINE = X() the same as ENGINE = X.
+			if len(n.Engine.Parameters) > 0 {
+				fmt.Fprintf(sb, "%s Function %s (children 1)\n", storageIndent, n.Engine.Name)
+				fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(n.Engine.Parameters))
+				for _, param := range n.Engine.Parameters {
+					Node(sb, param, storageChildDepth+2)
 				}
 			} else {
 				fmt.Fprintf(sb, "%s Function %s\n", storageIndent, n.Engine.Name)
@@ -577,15 +574,12 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		fmt.Fprintf(sb, "%s ViewTargets (children 1)\n", indent)
 		fmt.Fprintf(sb, "%s  Storage definition (children %d)\n", indent, storageChildren)
 		// Output the engine
-		if n.InnerEngine.HasParentheses {
+		// ClickHouse 26 prints ENGINE = X() the same as ENGINE = X.
+		if len(n.InnerEngine.Parameters) > 0 {
 			fmt.Fprintf(sb, "%s   Function %s (children 1)\n", indent, n.InnerEngine.Name)
-			if len(n.InnerEngine.Parameters) > 0 {
-				fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, len(n.InnerEngine.Parameters))
-				for _, param := range n.InnerEngine.Parameters {
-					Node(sb, param, depth+5)
-				}
-			} else {
-				fmt.Fprintf(sb, "%s    ExpressionList\n", indent)
+			fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, len(n.InnerEngine.Parameters))
+			for _, param := range n.InnerEngine.Parameters {
+				Node(sb, param, depth+5)
 			}
 		} else {
 			fmt.Fprintf(sb, "%s   Function %s\n", indent, n.InnerEngine.Name)
@@ -1557,15 +1551,12 @@ func explainAttachQuery(sb *strings.Builder, n *ast.AttachQuery, indent string, 
 			fmt.Fprintf(sb, "%s ViewTargets (children 1)\n", indent)
 			fmt.Fprintf(sb, "%s  Storage definition (children %d)\n", indent, storageChildren)
 			if n.Engine != nil {
-				if n.Engine.HasParentheses {
+				// ClickHouse 26 prints ENGINE = X() the same as ENGINE = X.
+				if len(n.Engine.Parameters) > 0 {
 					fmt.Fprintf(sb, "%s   Function %s (children 1)\n", indent, n.Engine.Name)
-					if len(n.Engine.Parameters) > 0 {
-						fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
-						for _, param := range n.Engine.Parameters {
-							Node(sb, param, depth+5)
-						}
-					} else {
-						fmt.Fprintf(sb, "%s    ExpressionList\n", indent)
+					fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
+					for _, param := range n.Engine.Parameters {
+						Node(sb, param, depth+5)
 					}
 				} else {
 					fmt.Fprintf(sb, "%s   Function %s\n", indent, n.Engine.Name)
@@ -1590,15 +1581,12 @@ func explainAttachQuery(sb *strings.Builder, n *ast.AttachQuery, indent string, 
 		} else {
 			fmt.Fprintf(sb, "%s Storage definition (children %d)\n", indent, storageChildren)
 			if n.Engine != nil {
-				if n.Engine.HasParentheses {
+				// ClickHouse 26 prints ENGINE = X() the same as ENGINE = X.
+				if len(n.Engine.Parameters) > 0 {
 					fmt.Fprintf(sb, "%s  Function %s (children 1)\n", indent, n.Engine.Name)
-					if len(n.Engine.Parameters) > 0 {
-						fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
-						for _, param := range n.Engine.Parameters {
-							Node(sb, param, depth+4)
-						}
-					} else {
-						fmt.Fprintf(sb, "%s   ExpressionList\n", indent)
+					fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
+					for _, param := range n.Engine.Parameters {
+						Node(sb, param, depth+4)
 					}
 				} else {
 					fmt.Fprintf(sb, "%s  Function %s\n", indent, n.Engine.Name)
