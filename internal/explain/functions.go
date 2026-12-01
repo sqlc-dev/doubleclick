@@ -593,7 +593,10 @@ func explainCastExprWithAlias(sb *strings.Builder, n *ast.CastExpr, alias string
 			// For arrays/tuples of simple primitives, use FormatLiteral (Array_[...] format)
 			// For strings and other types, use string format
 			if lit.Type == ast.LiteralArray || lit.Type == ast.LiteralTuple {
-				if useArrayFormat {
+				if !castOperandIsPlainText(lit) {
+					// Not parseable as a plain-text literal: ClickHouse parses it as an expression
+					Node(sb, n.Expr, depth+2)
+				} else if useArrayFormat {
 					fmt.Fprintf(sb, "%s  Literal %s\n", indent, FormatLiteral(lit))
 				} else if containsCastExpressions(lit) || !containsOnlyLiterals(lit) || !castOperandIsPlainText(lit) {
 					// Array contains CastExpr or non-literal elements - output as Function array with children

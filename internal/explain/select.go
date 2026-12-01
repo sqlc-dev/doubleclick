@@ -499,6 +499,14 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 			Node(sb, o, depth+2)
 		}
 	}
+	// DISTINCT ON columns become LIMIT 1 BY
+	if len(n.DistinctOn) > 0 {
+		fmt.Fprintf(sb, "%s Literal UInt64_1\n", indent)
+		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.DistinctOn))
+		for _, col := range n.DistinctOn {
+			Node(sb, col, depth+2)
+		}
+	}
 	// LIMIT BY handling - order: LimitByOffset, LimitByLimit, LimitBy expressions, Offset, Limit
 	if n.LimitByLimit != nil {
 		// Output LIMIT BY offset first (if present)
@@ -569,14 +577,6 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 	// TOP clause is output at the end
 	if n.Top != nil {
 		Node(sb, n.Top, depth+1)
-	}
-	// DISTINCT ON columns
-	if len(n.DistinctOn) > 0 {
-		fmt.Fprintf(sb, "%s Literal UInt64_1\n", indent)
-		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.DistinctOn))
-		for _, col := range n.DistinctOn {
-			Node(sb, col, depth+2)
-		}
 	}
 }
 
