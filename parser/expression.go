@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/sqlc-dev/doubleclick/ast"
+	"github.com/sqlc-dev/doubleclick/internal/extractunit"
 	"github.com/sqlc-dev/doubleclick/token"
 )
 
@@ -1643,8 +1644,22 @@ func (p *Parser) parseExtract() ast.Expression {
 		return nil
 	}
 
-	// Check if it's EXTRACT(field FROM expr) form
-	// The field must be a known date/time field identifier followed by FROM
+	// EXTRACT(unit FROM expr): unit is an interval kind (or one of its
+	// aliases) or a PostgreSQL extract-only unit such as EPOCH or ISODOW.
+	if unit, ok := extractunit.Canonical(p.current.Value); ok && (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && p.peekIs(token.FROM) {
+		p.nextToken() // skip unit
+		p.nextToken() // skip FROM
+		from := p.parseExpression(LOWEST)
+		// Handle implicit alias (identifier without AS)
+		from = p.parseImplicitAlias(from)
+		p.expect(token.RPAREN)
+		return &ast.ExtractExpr{
+			Position: pos,
+			Field:    unit,
+			From:     from,
+		}
+	}
+
 	if p.currentIs(token.IDENT) && !p.peekIs(token.LPAREN) {
 		field := strings.ToUpper(p.current.Value)
 		// Check if it's a known date/time field
