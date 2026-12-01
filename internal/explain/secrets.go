@@ -1145,8 +1145,55 @@ func hideLiteralsInSubtree(e ast.Expression) ast.Expression {
 			}
 		}
 		return &c
+	case *ast.Subquery:
+		if q := hideLiteralsInQuery(n.Query); q != nil {
+			c := *n
+			c.Query = q
+			return &c
+		}
 	}
 	return e
+}
+
+// hideLiteralsInQuery hides the literals of a subquery's expressions.
+func hideLiteralsInQuery(stmt ast.Statement) ast.Statement {
+	hideAll := func(exprs []ast.Expression) []ast.Expression {
+		if exprs == nil {
+			return nil
+		}
+		out := make([]ast.Expression, len(exprs))
+		for i, x := range exprs {
+			out[i] = hideLiteralsInSubtree(x)
+		}
+		return out
+	}
+	hide := func(x ast.Expression) ast.Expression {
+		if x == nil {
+			return nil
+		}
+		return hideLiteralsInSubtree(x)
+	}
+	switch q := stmt.(type) {
+	case *ast.SelectWithUnionQuery:
+		c := *q
+		c.Selects = make([]ast.Statement, len(q.Selects))
+		for i, sel := range q.Selects {
+			if h := hideLiteralsInQuery(sel); h != nil {
+				c.Selects[i] = h
+			} else {
+				c.Selects[i] = sel
+			}
+		}
+		return &c
+	case *ast.SelectQuery:
+		c := *q
+		c.Columns = hideAll(q.Columns)
+		c.Where = hide(q.Where)
+		c.PreWhere = hide(q.PreWhere)
+		c.Having = hide(q.Having)
+		return &c
+	}
+	return nil
 }
 
 // maskFunctionSecrets returns fn, or a copy of it with secret arguments hidden.
