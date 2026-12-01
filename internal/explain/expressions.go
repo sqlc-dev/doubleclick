@@ -66,9 +66,37 @@ func explainIdentifier(sb *strings.Builder, n *ast.Identifier, indent string) {
 // escapeIdentifierPart escapes backslashes and single quotes in an identifier part
 // and sanitizes invalid UTF-8 bytes
 func escapeIdentifierPart(s string) string {
-	s = strings.ReplaceAll(s, "\\", "\\\\")
-	s = strings.ReplaceAll(s, "'", "\\'")
-	return sanitizeUTF8(s)
+	return sanitizeUTF8(escapeDumpName(s))
+}
+
+// escapeDumpName escapes a name the way ClickHouse's writeEscapedString does
+// when it dumps an AST: backslash, single quote and the common control
+// characters get a backslash escape.
+func escapeDumpName(s string) string {
+	var sb strings.Builder
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; c {
+		case '\\':
+			sb.WriteString("\\\\")
+		case '\'':
+			sb.WriteString("\\'")
+		case '\b':
+			sb.WriteString("\\b")
+		case '\f':
+			sb.WriteString("\\f")
+		case '\n':
+			sb.WriteString("\\n")
+		case '\r':
+			sb.WriteString("\\r")
+		case '\t':
+			sb.WriteString("\\t")
+		case 0:
+			sb.WriteString("\\0")
+		default:
+			sb.WriteByte(c)
+		}
+	}
+	return sb.String()
 }
 
 // formatIdentifierName formats an identifier name, handling JSON path notation,
@@ -909,6 +937,12 @@ func explainWithElement(sb *strings.Builder, n *ast.WithElement, indent string, 
 		}
 	case *ast.FunctionCall:
 		explainFunctionCallWithAlias(sb, e, n.Name, indent, depth)
+	case *ast.Parameter:
+		if n.Name != "" {
+			explainAliasedExpr(sb, &ast.AliasedExpr{Expr: e, Alias: n.Name}, depth)
+		} else {
+			Node(sb, e, depth)
+		}
 	case *ast.Lambda:
 		explainLambdaWithAlias(sb, e, n.Name, indent, depth)
 	case *ast.BinaryExpr:

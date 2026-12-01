@@ -7633,8 +7633,8 @@ parseFrom:
 
 	// Parse FROM clause (or table/database name for SHOW CREATE TABLE/DATABASE/DICTIONARY/VIEW)
 	showCreateTypes := show.ShowType == ast.ShowCreate || show.ShowType == ast.ShowCreateDB || show.ShowType == ast.ShowCreateDictionary || show.ShowType == ast.ShowCreateView
-	if p.currentIs(token.FROM) || (showCreateTypes && (p.currentIs(token.IDENT) || p.current.Token.IsKeyword())) {
-		if p.currentIs(token.FROM) {
+	if p.currentIs(token.FROM) || p.currentIs(token.IN) || (showCreateTypes && (p.currentIs(token.IDENT) || p.current.Token.IsKeyword())) {
+		if p.currentIs(token.FROM) || p.currentIs(token.IN) {
 			p.nextToken()
 		}
 		// Parse table name which can be database.table or just table
@@ -7765,7 +7765,7 @@ func (p *Parser) parseExplain() *ast.ExplainQuery {
 		case "CURRENT":
 			// EXPLAIN CURRENT TRANSACTION
 			p.nextToken()
-			if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "TRANSACTION" {
+			if p.currentIs(token.TRANSACTION) || (p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "TRANSACTION") {
 				p.nextToken()
 			}
 			explain.ExplainType = ast.ExplainCurrentTransaction

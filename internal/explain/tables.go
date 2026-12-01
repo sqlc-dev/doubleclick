@@ -34,6 +34,14 @@ func explainTablesInSelectQueryElement(sb *strings.Builder, n *ast.TablesInSelec
 		children = 1 // Fallback
 	}
 	fmt.Fprintf(sb, "%sTablesInSelectQueryElement (children %d)\n", indent, children)
+	if clonedAST > 0 && n.Join != nil {
+		// ASTTablesInSelectQueryElement::clone adds table_join first
+		Node(sb, n.Join, depth+1)
+		if n.Table != nil {
+			Node(sb, n.Table, depth+1)
+		}
+		return
+	}
 	if n.Table != nil {
 		Node(sb, n.Table, depth+1)
 	}
@@ -41,6 +49,10 @@ func explainTablesInSelectQueryElement(sb *strings.Builder, n *ast.TablesInSelec
 		Node(sb, n.Join, depth+1)
 	}
 }
+
+// clonedAST is non-zero while printing nodes that ClickHouse has cloned.
+// Printing is serialized by the explain mutex.
+var clonedAST int
 
 func explainTableExpression(sb *strings.Builder, n *ast.TableExpression, indent string, depth int) {
 	children := 1 // table
@@ -291,7 +303,12 @@ func explainViewExplain(sb *strings.Builder, n *ast.ExplainQuery, alias string, 
 	fmt.Fprintf(sb, "%s      TableExpression (children %d)\n", indent, 1)
 	// Now output the viewExplain function
 	fmt.Fprintf(sb, "%s       Function viewExplain (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s        ExpressionList (children %d)\n", indent, 3)
+	args := 3
+	if n.Statement == nil {
+		// EXPLAIN CURRENT TRANSACTION explains no query
+		args = 2
+	}
+	fmt.Fprintf(sb, "%s        ExpressionList (children %d)\n", indent, args)
 	// First argument: 'EXPLAIN' or 'EXPLAIN AST' or 'EXPLAIN SYNTAX' etc.
 	// PLAN is the default and never shown; other types like AST, SYNTAX should be shown
 	explainTypeStr := "EXPLAIN"
@@ -302,6 +319,9 @@ func explainViewExplain(sb *strings.Builder, n *ast.ExplainQuery, alias string, 
 	// Second argument: options string (e.g., "actions = 1")
 	options := n.OptionsString
 	fmt.Fprintf(sb, "%s         Literal \\'%s\\'\n", indent, options)
+	if n.Statement == nil {
+		return
+	}
 	// Third argument: the subquery being explained
 	fmt.Fprintf(sb, "%s         Subquery (children %d)\n", indent, 1)
 	Node(sb, n.Statement, depth+10)

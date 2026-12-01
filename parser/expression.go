@@ -398,7 +398,7 @@ func (p *Parser) parseImplicitAlias(expr ast.Expression) ast.Expression {
 	if !canBeAlias {
 		// Some keywords can be used as implicit aliases in ClickHouse
 		switch p.current.Token {
-		case token.KEY, token.INDEX, token.VIEW, token.DATABASE, token.TABLE, token.SYNC, token.CLUSTER, token.ALIAS:
+		case token.KEY, token.INDEX, token.VIEW, token.DATABASE, token.TABLE, token.SYNC, token.CLUSTER, token.ALIAS, token.COLUMN:
 			canBeAlias = true
 		case token.COMMENT:
 			// "SELECT 1 comment" uses comment as an alias, but COMMENT 'text'
@@ -530,7 +530,7 @@ func (p *Parser) parsePrefixExpression() ast.Expression {
 	case token.INTERVAL:
 		// INTERVAL can be a literal (INTERVAL 1 DAY) or identifier reference
 		// Check if next token can start an interval value
-		if p.peekIs(token.NUMBER) || p.peekIs(token.LPAREN) || p.peekIs(token.MINUS) || p.peekIs(token.STRING) || p.peekIs(token.IDENT) {
+		if p.peekIs(token.NUMBER) || p.peekIs(token.LPAREN) || p.peekIs(token.MINUS) || p.peekIs(token.STRING) || p.peekIs(token.IDENT) || p.peekIs(token.CASE) {
 			return p.parseInterval()
 		}
 		// Otherwise treat as identifier
