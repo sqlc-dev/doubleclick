@@ -796,7 +796,7 @@ func (p *Parser) parseFunctionCall(name string, pos token.Position) *ast.Functio
 
 	// Handle view() and similar functions that take a subquery as argument
 	// view(SELECT ...) should parse SELECT as a subquery
-	if strings.ToLower(name) == "view" && (p.currentIs(token.SELECT) || p.currentIs(token.WITH)) {
+	if strings.ToLower(name) == "view" && (p.isQueryStart()) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
 	} else if !p.currentIs(token.RPAREN) && !(p.currentIs(token.SETTINGS) && !p.peekIs(token.LBRACKET)) {
@@ -1248,7 +1248,7 @@ func (p *Parser) parseGroupedOrTuple() ast.Expression {
 	}
 
 	// Check for subquery (SELECT, WITH, or EXPLAIN)
-	if p.currentIs(token.SELECT) || p.currentIs(token.WITH) {
+	if p.isQueryStart() {
 		subquery := p.parseSelectWithUnion()
 		p.expect(token.RPAREN)
 		return &ast.Subquery{
@@ -2074,7 +2074,7 @@ func (p *Parser) parseBinaryExpression(left ast.Expression) ast.Expression {
 		if p.currentIs(token.LPAREN) {
 			p.nextToken()
 			// Parse the subquery
-			if p.currentIs(token.SELECT) || p.currentIs(token.WITH) {
+			if p.isQueryStart() {
 				subquery := p.parseSelectWithUnion()
 				p.expect(token.RPAREN)
 				// Create function name that encodes both modifier and operator
@@ -2200,7 +2200,7 @@ func (p *Parser) parseInExpression(left ast.Expression, not bool) ast.Expression
 	if p.currentIs(token.LPAREN) {
 		p.nextToken() // skip (
 		// Check for subquery
-		if p.currentIs(token.SELECT) || p.currentIs(token.WITH) {
+		if p.isQueryStart() {
 			expr.Query = p.parseSelectWithUnion()
 		} else {
 			// Parse IN list manually to detect trailing comma
@@ -2879,7 +2879,7 @@ func (p *Parser) parseKeywordAsFunction() ast.Expression {
 	}
 
 	// Handle view() and similar functions that take a subquery as argument
-	if name == "view" && (p.currentIs(token.SELECT) || p.currentIs(token.WITH)) {
+	if name == "view" && (p.isQueryStart()) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
 	} else if !p.currentIs(token.RPAREN) {

@@ -89,6 +89,8 @@ type SelectQuery struct {
 	SettingsBeforeFormat bool          `json:"settings_before_format,omitempty"` // true if SETTINGS came before FORMAT (at union level)
 	IntoOutfile *IntoOutfileClause    `json:"into_outfile,omitempty"`
 	Format      *Identifier           `json:"format,omitempty"`
+	// ColumnAliases holds the alias list of a FROM-first query: FROM t (a, b) SELECT a.
+	ColumnAliases []string `json:"column_aliases,omitempty"`
 }
 
 // ArrayJoinClause represents an ARRAY JOIN clause.

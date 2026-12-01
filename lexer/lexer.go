@@ -264,6 +264,11 @@ func (l *Lexer) NextToken() Item {
 			l.readChar()
 			return Item{Token: token.CONCAT, Value: "||", Pos: pos}
 		}
+		if l.peekChar() == '>' {
+			l.readChar()
+			l.readChar()
+			return Item{Token: token.PIPE, Value: "|>", Pos: pos}
+		}
 		l.readChar()
 		return Item{Token: token.ILLEGAL, Value: "|", Pos: pos}
 	case ':':

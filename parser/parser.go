@@ -2,6 +2,7 @@
 package parser
 
 import (
+	"reflect"
 	"context"
 	"fmt"
 	"io"
@@ -392,6 +393,15 @@ func (p *Parser) parseWithStatement() ast.Statement {
 		return ins
 	}
 
+	// WITH ... FROM t [SELECT ...] (FROM-first query)
+	if p.currentIs(token.FROM) {
+		query := p.parseFromSelectSyntaxNoPipe(with)
+		if query != nil && p.currentIs(token.PIPE) {
+			query = p.parsePipeOperators(query)
+		}
+		return query
+	}
+
 	// For SELECT, we use parseSelectWithParsedWith to continue with normal parsing
 	// but with the already-parsed WITH clause
 	return p.parseSelectWithUnionWithParsedWith(pos, with)
@@ -590,7 +600,20 @@ func (p *Parser) parseSelectWithParsedWith(with []ast.Expression) *ast.SelectQue
 }
 
 // parseSelectWithUnion parses SELECT ... UNION/INTERSECT/EXCEPT ... queries
+// parseSelectWithUnion parses a SELECT query with UNIONs, followed by an
+// optional chain of pipe operators.
 func (p *Parser) parseSelectWithUnion() *ast.SelectWithUnionQuery {
+	query := p.parseSelectWithUnionNoPipe()
+	if query != nil && p.currentIs(token.PIPE) {
+		query = p.parsePipeOperators(query)
+	}
+	return query
+}
+
+func (p *Parser) parseSelectWithUnionNoPipe() *ast.SelectWithUnionQuery {
+	if p.isFromFirstQuery() {
+		return p.parseFromSelectSyntaxNoPipe(nil)
+	}
 	query := &ast.SelectWithUnionQuery{
 		Position: p.current.Pos,
 	}
@@ -1439,7 +1462,7 @@ func (p *Parser) parseWithClause() []ast.Expression {
 			if p.currentIs(token.LPAREN) {
 				// Could be CTE: name AS (subquery) OR could be name AS (expr)
 				p.nextToken()
-				if p.currentIs(token.SELECT) || p.currentIs(token.WITH) {
+				if p.isQueryStart() {
 					// Standard CTE: name AS (SELECT...)
 					subquery := p.parseSelectWithUnion()
 					if !p.expect(token.RPAREN) {
@@ -1723,7 +1746,7 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 	// Handle subquery
 	if p.currentIs(token.LPAREN) {
 		p.nextToken()
-		if p.currentIs(token.SELECT) || p.currentIs(token.WITH) || p.currentIs(token.LPAREN) {
+		if p.isQueryStart() || p.currentIs(token.LPAREN) {
 			// SELECT, WITH, or nested (SELECT...) for UNION queries like ((SELECT 1) UNION ALL SELECT 2)
 			subquery := p.parseSelectWithUnion()
 			expr.Table = &ast.Subquery{Query: subquery}
@@ -1790,7 +1813,8 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 	}
 
 	// Column aliases: t(a, b, ...)
-	if expr.Alias != "" && p.currentIs(token.LPAREN) {
+	_, isSubquery := expr.Table.(*ast.Subquery)
+	if (expr.Alias != "" || isSubquery) && p.currentIs(token.LPAREN) {
 		p.nextToken()
 		for !p.currentIs(token.RPAREN) && !p.currentIs(token.EOF) {
 			expr.ColumnAliases = append(expr.ColumnAliases, p.parseIdentifierName())
@@ -1859,6 +1883,10 @@ func (p *Parser) parseOrderByList() []*ast.OrderByElement {
 		elem := &ast.OrderByElement{
 			Position:   p.current.Pos,
 			Expression: p.parseExpression(LOWEST),
+		}
+		// ORDER BY ALL is printed as the identifier all
+		if id, ok := elem.Expression.(*ast.Identifier); ok && len(id.Parts) == 1 && id.Alias == "" && strings.EqualFold(id.Parts[0], "all") {
+			id.Parts[0] = "all"
 		}
 
 		// Handle ASC/DESC
@@ -2124,6 +2152,11 @@ func (p *Parser) parseInsert() *ast.InsertQuery {
 		p.parseSettingsList()
 	}
 
+	// INSERT INTO t FROM src ... (FROM-first query)
+	if p.isFromFirstQuery() {
+		ins.Select = p.parseSelectWithUnion()
+	}
+
 	// Parse FROM INFILE clause (for INSERT ... FROM INFILE '...' COMPRESSION 'gz')
 	if p.currentIs(token.FROM) {
 		p.nextToken()
@@ -2177,7 +2210,7 @@ func (p *Parser) parseInsert() *ast.InsertQuery {
 				break
 			}
 		}
-	} else if p.currentIs(token.SELECT) || p.currentIs(token.WITH) {
+	} else if p.isQueryStart() {
 		ins.Select = p.parseSelectWithUnion()
 		// If the SELECT has settings, mark the INSERT as having settings too
 		if ins.Select != nil {
@@ -2623,7 +2656,7 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 	// Parse AS SELECT or AS (subquery) or AS table_function() or AS database.table
 	if p.currentIs(token.AS) {
 		p.nextToken()
-		if p.currentIs(token.SELECT) || p.currentIs(token.WITH) || p.currentIs(token.LPAREN) {
+		if p.isQueryStart() || p.currentIs(token.LPAREN) {
 			// AS SELECT... or AS (SELECT...) INTERSECT ...
 			create.AsSelect = p.parseSelectWithUnion()
 		} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
@@ -3092,7 +3125,7 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 	// Parse AS SELECT or AS (subquery) INTERSECT/UNION (subquery)
 	if p.currentIs(token.AS) {
 		p.nextToken()
-		if p.currentIs(token.SELECT) || p.currentIs(token.WITH) || p.currentIs(token.LPAREN) {
+		if p.isQueryStart() || p.currentIs(token.LPAREN) {
 			create.AsSelect = p.parseSelectWithUnion()
 			// Extract FORMAT from inner SelectQuery and move it to CreateQuery
 			// For CREATE VIEW/MATERIALIZED VIEW, FORMAT should be at CreateQuery level
@@ -7872,13 +7905,24 @@ func (p *Parser) parseDottedIdentifier() string {
 
 // parseFromSelectSyntax handles ClickHouse's FROM ... SELECT syntax
 // e.g., FROM numbers(1) SELECT number
+// parseFromSelectSyntax parses a FROM-first query, followed by an optional
+// chain of pipe operators.
 func (p *Parser) parseFromSelectSyntax() *ast.SelectWithUnionQuery {
+	query := p.parseFromSelectSyntaxNoPipe(nil)
+	if query != nil && p.currentIs(token.PIPE) {
+		query = p.parsePipeOperators(query)
+	}
+	return query
+}
+
+func (p *Parser) parseFromSelectSyntaxNoPipe(with []ast.Expression) *ast.SelectWithUnionQuery {
 	query := &ast.SelectWithUnionQuery{
 		Position: p.current.Pos,
 	}
 
 	sel := &ast.SelectQuery{
 		Position: p.current.Pos,
+		With:     with,
 	}
 
 	// Skip FROM
@@ -7887,10 +7931,27 @@ func (p *Parser) parseFromSelectSyntax() *ast.SelectWithUnionQuery {
 	// Parse table expression
 	sel.From = p.parseTablesInSelect()
 
-	// Parse SELECT
-	if !p.expect(token.SELECT) {
-		return nil
+	// FROM t (a, b): column aliases for the tables
+	if p.currentIs(token.LPAREN) {
+		p.nextToken()
+		for !p.currentIs(token.RPAREN) && !p.currentIs(token.EOF) {
+			sel.ColumnAliases = append(sel.ColumnAliases, p.parseIdentifierName())
+			if !p.currentIs(token.COMMA) {
+				break
+			}
+			p.nextToken()
+		}
+		p.expect(token.RPAREN)
 	}
+
+	// SELECT is optional: FROM t [WHERE ...] means SELECT *
+	if !p.currentIs(token.SELECT) {
+		sel.Columns = []ast.Expression{&ast.Asterisk{Position: p.current.Pos}}
+		p.parseSelectRemainder(sel)
+		query.Selects = append(query.Selects, sel)
+		return query
+	}
+	p.nextToken() // skip SELECT
 
 	// Handle DISTINCT
 	if p.currentIs(token.DISTINCT) {
@@ -8809,4 +8870,318 @@ func (p *Parser) showAccessEntitiesKeyword() string {
 		return two("ENABLED ROLES")
 	}
 	return ""
+}
+
+// parsePipeOperators parses a chain of pipe operators (FROM t |> WHERE x |>
+// SELECT y) following query. Like ClickHouse, each operator wraps the query
+// so far into a subquery: SELECT ... FROM (query).
+func (p *Parser) parsePipeOperators(query *ast.SelectWithUnionQuery) *ast.SelectWithUnionQuery {
+	pendingAlias := ""
+	for p.currentIs(token.PIPE) {
+		p.nextToken() // skip |>
+		switch {
+		case p.currentIs(token.WHERE):
+			p.nextToken()
+			sel := pipeWrap(query, &pendingAlias, nil)
+			sel.Where = p.parseExpression(LOWEST)
+			query = pipeUnion(sel)
+		case p.currentIs(token.SELECT):
+			p.nextToken()
+			distinct := false
+			if p.currentIs(token.DISTINCT) {
+				distinct = true
+				p.nextToken()
+			}
+			sel := pipeWrap(query, &pendingAlias, p.parsePipeSelectList())
+			sel.Distinct = distinct
+			query = pipeUnion(sel)
+		case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "EXTEND"):
+			p.nextToken()
+			cols := append([]ast.Expression{&ast.Asterisk{Position: p.current.Pos}}, p.parsePipeSelectList()...)
+			query = pipeUnion(pipeWrap(query, &pendingAlias, cols))
+		case p.currentIs(token.SET):
+			p.nextToken()
+			tr := &ast.ColumnTransformer{Position: p.current.Pos, Type: "replace"}
+			for {
+				name := p.parseIdentifierName()
+				if !p.expect(token.EQ) {
+					return query
+				}
+				tr.Replaces = append(tr.Replaces, &ast.ReplaceExpr{Position: p.current.Pos, Name: name, Expr: p.parseExpression(LOWEST)})
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			star := &ast.Asterisk{Position: tr.Position, Transformers: []*ast.ColumnTransformer{tr}}
+			query = pipeUnion(pipeWrap(query, &pendingAlias, []ast.Expression{star}))
+		case p.currentIs(token.DROP):
+			p.nextToken()
+			tr := &ast.ColumnTransformer{Position: p.current.Pos, Type: "except"}
+			for {
+				tr.Except = append(tr.Except, p.parseIdentifierName())
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			star := &ast.Asterisk{Position: tr.Position, Transformers: []*ast.ColumnTransformer{tr}}
+			query = pipeUnion(pipeWrap(query, &pendingAlias, []ast.Expression{star}))
+		case p.currentIs(token.AS):
+			p.nextToken()
+			pendingAlias = p.parseIdentifierName()
+		case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "AGGREGATE"):
+			p.nextToken()
+			aggregates := p.parsePipeSelectList()
+			var groups []ast.Expression
+			if p.currentIs(token.GROUP) && p.peekIs(token.BY) {
+				p.nextToken()
+				p.nextToken()
+				groups = p.parseExpressionList()
+			}
+			var cols, groupBy []ast.Expression
+			for _, g := range groups {
+				cols = append(cols, g)
+				groupBy = append(groupBy, withoutAlias(g))
+			}
+			cols = append(cols, aggregates...)
+			sel := pipeWrap(query, &pendingAlias, cols)
+			sel.GroupBy = groupBy
+			query = pipeUnion(sel)
+		case p.currentIs(token.DISTINCT):
+			p.nextToken()
+			sel := pipeWrap(query, &pendingAlias, nil)
+			sel.Distinct = true
+			query = pipeUnion(sel)
+		case p.currentIs(token.ORDER) && p.peekIs(token.BY):
+			p.nextToken()
+			p.nextToken()
+			sel := pipeWrap(query, &pendingAlias, nil)
+			sel.OrderBy = p.parseOrderByList()
+			if p.currentIs(token.INTERPOLATE) {
+				p.nextToken()
+				sel.Interpolate = p.parseInterpolateList()
+			}
+			query = pipeUnion(sel)
+		case p.currentIs(token.LIMIT):
+			p.nextToken()
+			sel := pipeWrap(query, &pendingAlias, nil)
+			sel.Limit = p.parseExpression(LOWEST)
+			if p.currentIs(token.OFFSET) {
+				p.nextToken()
+				sel.Offset = p.parseExpression(LOWEST)
+			}
+			query = pipeUnion(sel)
+		case p.currentIs(token.OFFSET):
+			p.nextToken()
+			sel := pipeWrap(query, &pendingAlias, nil)
+			sel.Offset = p.parseExpression(LOWEST)
+			query = pipeUnion(sel)
+		case p.currentIs(token.UNION):
+			p.nextToken()
+			mode := ""
+			if p.currentIs(token.ALL) || p.currentIs(token.DISTINCT) {
+				mode = strings.ToUpper(p.current.Value)
+				p.nextToken()
+			}
+			if pendingAlias != "" {
+				query = pipeUnion(pipeWrap(query, &pendingAlias, nil))
+			}
+			res := &ast.SelectWithUnionQuery{Position: query.Position}
+			// A single SELECT is flattened into the union
+			if len(query.Selects) == 1 {
+				res.Selects = append(res.Selects, query.Selects[0])
+			} else {
+				res.Selects = append(res.Selects, query)
+			}
+			for {
+				elem := p.parsePipeUnionElement()
+				if elem == nil {
+					return res
+				}
+				res.Selects = append(res.Selects, elem)
+				res.UnionModes = append(res.UnionModes, mode)
+				if mode == "ALL" {
+					res.UnionAll = true
+				}
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			query = res
+		case p.isJoinKeyword() || p.currentIs(token.COMMA):
+			// |> [LEFT ...] JOIN t ON ..., |> ARRAY JOIN expr, |> , t
+			sel := pipeWrap(query, &pendingAlias, nil)
+			for p.isJoinKeyword() {
+				elem := p.parseTableElementWithJoin()
+				if elem == nil {
+					break
+				}
+				sel.From.Tables = append(sel.From.Tables, elem)
+			}
+			query = pipeUnion(sel)
+		default:
+			p.errors = append(p.errors, fmt.Errorf("unexpected pipe operator %s at line %d, column %d",
+				p.current.Value, p.current.Pos.Line, p.current.Pos.Column))
+			return query
+		}
+
+		// A SETTINGS clause after an operator belongs to the generated SELECT
+		if p.currentIs(token.SETTINGS) && len(query.Selects) == 1 {
+			if sel, ok := query.Selects[0].(*ast.SelectQuery); ok && len(sel.Settings) == 0 {
+				p.nextToken()
+				sel.Settings = p.parseSettingsList()
+			}
+		}
+	}
+	if pendingAlias != "" {
+		query = pipeUnion(pipeWrap(query, &pendingAlias, nil))
+	}
+	return query
+}
+
+// parsePipeSelectList parses the select list of a pipe operator, which may
+// have a trailing comma.
+func (p *Parser) parsePipeSelectList() []ast.Expression {
+	var exprs []ast.Expression
+	for {
+		expr := p.parseExpression(LOWEST)
+		if expr == nil {
+			break
+		}
+		exprs = append(exprs, p.parseImplicitAlias(expr))
+		if !p.currentIs(token.COMMA) {
+			break
+		}
+		p.nextToken()
+		if p.currentIs(token.PIPE) || p.currentIs(token.EOF) || p.currentIs(token.SEMICOLON) ||
+			p.currentIs(token.RPAREN) || p.isClauseKeyword() {
+			break
+		}
+	}
+	return exprs
+}
+
+// parsePipeUnionElement parses an operand of |> UNION: a parenthesized query
+// or a SELECT/FROM query.
+func (p *Parser) parsePipeUnionElement() ast.Statement {
+	if p.currentIs(token.LPAREN) {
+		p.nextToken()
+		var q *ast.SelectWithUnionQuery
+		if p.currentIs(token.FROM) {
+			q = p.parseFromSelectSyntax()
+		} else {
+			q = p.parseSelectWithUnion()
+		}
+		p.expect(token.RPAREN)
+		if q != nil && len(q.Selects) == 1 {
+			return q.Selects[0]
+		}
+		return q
+	}
+	var q *ast.SelectWithUnionQuery
+	if p.currentIs(token.FROM) {
+		q = p.parseFromSelectSyntaxNoPipe(nil)
+	} else {
+		sel := p.parseSelect()
+		if sel == nil {
+			return nil
+		}
+		return sel
+	}
+	if q != nil && len(q.Selects) == 1 {
+		return q.Selects[0]
+	}
+	return q
+}
+
+// pipeWrap returns SELECT cols FROM (query) [AS alias], with cols defaulting
+// to *. The WITH clause of the query's first SELECT is copied so that its
+// aliases and CTEs stay visible.
+func pipeWrap(query *ast.SelectWithUnionQuery, pendingAlias *string, cols []ast.Expression) *ast.SelectQuery {
+	sel := &ast.SelectQuery{Position: query.Position}
+	if first := firstSelect(query); first != nil && len(first.With) > 0 {
+		sel.With = append([]ast.Expression(nil), first.With...)
+	}
+	if cols == nil {
+		cols = []ast.Expression{&ast.Asterisk{Position: query.Position}}
+	}
+	sel.Columns = cols
+	sel.From = &ast.TablesInSelectQuery{
+		Position: query.Position,
+		Tables: []*ast.TablesInSelectQueryElement{{
+			Position: query.Position,
+			Table: &ast.TableExpression{
+				Position: query.Position,
+				Table:    &ast.Subquery{Position: query.Position, Query: query},
+				Alias:    *pendingAlias,
+			},
+		}},
+	}
+	*pendingAlias = ""
+	return sel
+}
+
+func pipeUnion(sel *ast.SelectQuery) *ast.SelectWithUnionQuery {
+	return &ast.SelectWithUnionQuery{Position: sel.Position, Selects: []ast.Statement{sel}}
+}
+
+func firstSelect(stmt ast.Statement) *ast.SelectQuery {
+	switch s := stmt.(type) {
+	case *ast.SelectQuery:
+		return s
+	case *ast.SelectWithUnionQuery:
+		if len(s.Selects) > 0 {
+			return firstSelect(s.Selects[0])
+		}
+	case *ast.SelectIntersectExceptQuery:
+		if len(s.Selects) > 0 {
+			return firstSelect(s.Selects[0])
+		}
+	}
+	return nil
+}
+
+// withoutAlias returns a shallow copy of expr without its alias.
+func withoutAlias(expr ast.Expression) ast.Expression {
+	if a, ok := expr.(*ast.AliasedExpr); ok {
+		return a.Expr
+	}
+	v := reflect.ValueOf(expr)
+	if v.Kind() != reflect.Ptr || v.Elem().Kind() != reflect.Struct {
+		return expr
+	}
+	f := v.Elem().FieldByName("Alias")
+	if !f.IsValid() || f.Kind() != reflect.String || f.String() == "" {
+		return expr
+	}
+	c := reflect.New(v.Elem().Type())
+	c.Elem().Set(v.Elem())
+	c.Elem().FieldByName("Alias").SetString("")
+	return c.Interface().(ast.Expression)
+}
+
+// isQueryStart reports whether the current token starts a query: SELECT,
+// WITH, or a FROM-first query.
+func (p *Parser) isQueryStart() bool {
+	return p.currentIs(token.SELECT) || p.currentIs(token.WITH) || p.isFromFirstQuery()
+}
+
+// isFromFirstQuery reports whether the current FROM starts a FROM-first query
+// (FROM t ...) rather than being a column named from, as in (from IN (1)).
+func (p *Parser) isFromFirstQuery() bool {
+	if !p.currentIs(token.FROM) {
+		return false
+	}
+	switch p.peek.Token {
+	case token.IDENT:
+		return !strings.EqualFold(p.peek.Value, "INFILE")
+	case token.LPAREN:
+		return true
+	case token.AS, token.IN, token.IS, token.NOT, token.AND, token.OR, token.LIKE, token.ILIKE,
+		token.BETWEEN, token.GLOBAL, token.REGEXP:
+		return false
+	}
+	return p.peek.Token.IsKeyword()
 }
