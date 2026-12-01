@@ -191,10 +191,10 @@ func (l *Lexer) NextToken() Item {
 	if l.ch == '/' && l.peekChar() == '*' {
 		return l.readBlockComment()
 	}
-	// Unicode minus (U+2212) is treated as starting a line comment
-	// ClickHouse doesn't recognize it as an operator
+	// Unicode minus (U+2212) is a minus operator in ClickHouse 26
 	if l.ch == '\u2212' {
-		return l.readUnicodeMinusComment()
+		l.readChar()
+		return Item{Token: token.MINUS, Value: "-", Pos: pos}
 	}
 
 	switch l.ch {

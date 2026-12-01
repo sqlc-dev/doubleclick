@@ -2520,8 +2520,15 @@ func (p *Parser) parseArrayAccess(left ast.Expression) ast.Expression {
 		p.nextToken() // skip ]
 
 		if ident, ok := left.(*ast.Identifier); ok {
-			// Append the JSON array type notation to the identifier
-			ident.Parts = append(ident.Parts, ":`Array(JSON)`")
+			// Append the JSON array type notation to the identifier; a[][]
+			// nests the array types
+			arrayType := "Array(JSON)"
+			for p.currentIs(token.LBRACKET) && p.peekIs(token.RBRACKET) {
+				p.nextToken()
+				p.nextToken()
+				arrayType = "Array(" + arrayType + ")"
+			}
+			ident.Parts = append(ident.Parts, ":`"+arrayType+"`")
 
 			// Continue parsing any dot accesses that follow
 			for p.currentIs(token.DOT) {
@@ -3505,10 +3512,7 @@ func (p *Parser) isJSONPathPrefix() bool {
 // keep the prefix and are quoted when explained; @ parts are stored quoted,
 // as ClickHouse names the subcolumn json.@`a`.
 func jsonPathPart(prefix, name string) string {
-	if prefix == "@" {
-		return "@`" + name + "`"
-	}
-	return prefix + name
+	return prefix + "`" + name + "`"
 }
 
 // compoundIntervalFields lists the fields of the SQL-standard compound

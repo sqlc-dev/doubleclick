@@ -83,12 +83,8 @@ func formatIdentifierName(n *ast.Identifier) string {
 	}
 	result := escapeIdentifierPart(n.Parts[0])
 	for _, p := range n.Parts[1:] {
-		// JSON path notation: ^fieldname should be formatted as ^`fieldname`
-		if strings.HasPrefix(p, "^") {
-			result += ".^`" + escapeIdentifierPart(p[1:]) + "`"
-		} else {
-			result += "." + escapeIdentifierPart(p)
-		}
+		// JSON path parts (^`a`) are stored formatted by the parser
+		result += "." + escapeIdentifierPart(p)
 	}
 	return result
 }
