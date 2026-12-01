@@ -1439,9 +1439,22 @@ func explainLikeExpr(sb *strings.Builder, n *ast.LikeExpr, indent string, depth 
 	} else {
 		fmt.Fprintf(sb, "%sFunction %s (children %d)\n", indent, fnName, 1)
 	}
-	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, 2)
+	explainLikeArgs(sb, n, indent, depth)
+}
+
+// explainLikeArgs prints the argument list of a LIKE function: expr, pattern
+// and the optional ESCAPE character.
+func explainLikeArgs(sb *strings.Builder, n *ast.LikeExpr, indent string, depth int) {
+	args := 2
+	if n.Escape != nil {
+		args++
+	}
+	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, args)
 	Node(sb, n.Expr, depth+2)
 	Node(sb, n.Pattern, depth+2)
+	if n.Escape != nil {
+		Node(sb, n.Escape, depth+2)
+	}
 }
 
 func explainLikeExprWithAlias(sb *strings.Builder, n *ast.LikeExpr, alias string, indent string, depth int) {
@@ -1458,9 +1471,7 @@ func explainLikeExprWithAlias(sb *strings.Builder, n *ast.LikeExpr, alias string
 	} else {
 		fmt.Fprintf(sb, "%sFunction %s (children %d)\n", indent, fnName, 1)
 	}
-	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, 2)
-	Node(sb, n.Expr, depth+2)
-	Node(sb, n.Pattern, depth+2)
+	explainLikeArgs(sb, n, indent, depth)
 }
 
 func explainBetweenExpr(sb *strings.Builder, n *ast.BetweenExpr, indent string, depth int) {

@@ -363,6 +363,10 @@ func (p *Parser) parseImplicitAlias(expr ast.Expression) ast.Expression {
 		switch p.current.Token {
 		case token.KEY, token.INDEX, token.VIEW, token.DATABASE, token.TABLE, token.SYNC:
 			canBeAlias = true
+		case token.COMMENT:
+			// "SELECT 1 comment" uses comment as an alias, but COMMENT 'text'
+			// after a view's SELECT is the view comment.
+			canBeAlias = !p.peekIs(token.STRING)
 		}
 	}
 
@@ -2134,6 +2138,10 @@ func (p *Parser) parseLikeExpression(left ast.Expression, not bool) ast.Expressi
 	p.nextToken() // skip LIKE/ILIKE
 
 	expr.Pattern = p.parseExpression(COMPARE)
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "ESCAPE") && p.peekIs(token.STRING) {
+		p.nextToken() // skip ESCAPE
+		expr.Escape = p.parseExpression(COMPARE)
+	}
 	return expr
 }
 

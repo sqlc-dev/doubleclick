@@ -1777,6 +1777,10 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 		if p.currentIs(token.PARALLEL) && p.peekIs(token.WITH) {
 			return expr
 		}
+		// COMMENT 'text' after a view's SELECT is not an alias
+		if p.currentIs(token.COMMENT) && p.peekIs(token.STRING) {
+			return expr
+		}
 		// Don't consume FINAL or SAMPLE as alias
 		expr.Alias = p.current.Value
 		p.nextToken()
@@ -3083,6 +3087,13 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 				}
 			}
 		}
+	}
+
+	// COMMENT may also follow the SELECT
+	if p.currentIs(token.COMMENT) && p.peekIs(token.STRING) {
+		p.nextToken()
+		create.Comment = p.current.Value
+		p.nextToken()
 	}
 }
 

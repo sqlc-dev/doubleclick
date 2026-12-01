@@ -368,6 +368,12 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		fmt.Fprintf(sb, "%s Refresh strategy definition (children 1)\n", indent)
 		fmt.Fprintf(sb, "%s  TimeInterval\n", indent)
 	}
+	// COMMENT comes before the SELECT (and the view targets) for views.
+	commentDone := false
+	if n.Comment != "" && n.Materialized && n.AsSelect != nil {
+		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.Comment))
+		commentDone = true
+	}
 	// For materialized views, output AsSelect before storage definition
 	if n.Materialized && n.AsSelect != nil {
 		// Set context flag to prevent Format from being output at SelectWithUnionQuery level
@@ -601,6 +607,15 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			}
 		}
 	}
+	if n.AsTableFunction != nil {
+		// AS table_function(...) is output directly
+		Node(sb, n.AsTableFunction, depth+1)
+	}
+	// COMMENT follows the storage and comes before AS SELECT
+	if n.Comment != "" && !commentDone && n.AsSelect != nil && !n.Materialized && !n.WindowView {
+		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.Comment))
+		commentDone = true
+	}
 	// For non-materialized views, output AsSelect after storage
 	if n.AsSelect != nil && !n.Materialized && !n.WindowView {
 		// Set context flag to prevent Format from being output at SelectWithUnionQuery level
@@ -614,16 +629,12 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			inCreateQueryContext = false
 		}
 	}
-	if n.AsTableFunction != nil {
-		// AS table_function(...) is output directly
-		Node(sb, n.AsTableFunction, depth+1)
-	}
 	// Output FORMAT clause if present
 	if hasFormat {
 		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
 	}
 	// Output COMMENT clause if present
-	if n.Comment != "" {
+	if n.Comment != "" && !commentDone {
 		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.Comment))
 	}
 	// Output Settings at CreateQuery level when SETTINGS comes after COMMENT

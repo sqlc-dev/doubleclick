@@ -1783,6 +1783,7 @@ type LikeExpr struct {
 	Not             bool           `json:"not,omitempty"`
 	CaseInsensitive bool           `json:"case_insensitive,omitempty"` // true for ILIKE
 	Pattern         Expression     `json:"pattern"`
+	Escape          Expression     `json:"escape,omitempty"` // ESCAPE 'c'
 	Alias           string         `json:"alias,omitempty"`
 }
 
