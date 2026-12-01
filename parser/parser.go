@@ -1597,7 +1597,22 @@ func (p *Parser) parseTablesInSelect() *ast.TablesInSelectQuery {
 	return tables
 }
 
+// isNaturalJoin reports whether the current token is NATURAL starting a join.
+func (p *Parser) isNaturalJoin() bool {
+	if !p.currentIs(token.NATURAL) {
+		return false
+	}
+	switch p.peek.Token {
+	case token.JOIN, token.INNER, token.LEFT, token.RIGHT, token.FULL:
+		return true
+	}
+	return false
+}
+
 func (p *Parser) isJoinKeyword() bool {
+	if p.isNaturalJoin() {
+		return true
+	}
 	switch p.current.Token {
 	case token.JOIN, token.INNER, token.LEFT, token.RIGHT, token.FULL, token.CROSS,
 		token.GLOBAL, token.ANY, token.ALL, token.ASOF, token.SEMI, token.ANTI, token.PASTE,
@@ -1650,6 +1665,10 @@ func (p *Parser) parseTableElementWithJoin() *ast.TablesInSelectQueryElement {
 	// Parse join modifiers
 	if p.currentIs(token.GLOBAL) {
 		join.Global = true
+		p.nextToken()
+	}
+	// NATURAL JOIN: no ON/USING, printed as an empty TableJoin
+	if p.isNaturalJoin() {
 		p.nextToken()
 	}
 
@@ -1894,6 +1913,9 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 }
 
 func (p *Parser) isKeywordForClause() bool {
+	if p.isNaturalJoin() {
+		return true
+	}
 	switch p.current.Token {
 	case token.WHERE, token.GROUP, token.HAVING, token.QUALIFY, token.ORDER, token.LIMIT,
 		token.OFFSET, token.UNION, token.EXCEPT, token.SETTINGS, token.FORMAT,

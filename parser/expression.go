@@ -3,6 +3,7 @@ package parser
 import (
 	"math"
 	"math/big"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -2152,8 +2153,15 @@ func (p *Parser) parseBinaryExpression(left ast.Expression) ast.Expression {
 	// SOME is a synonym for ANY; only treat it as one before a subquery
 	isSome := p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "SOME") &&
 		p.peekIs(token.LPAREN) && (p.peekPeekIs(token.SELECT) || p.peekPeekIs(token.WITH))
+	// SOME/ALL (not ANY) also take a non-subquery array: x OP SOME(arr)
+	if isComparisonOp && p.isArrayQuantifier() {
+		return p.parseArrayQuantifier(left, expr.Op, func(l, r ast.Expression) ast.Expression {
+			return &ast.BinaryExpr{Position: expr.Position, Left: l, Op: expr.Op, Right: r}
+		})
+	}
 	if isComparisonOp && (p.currentIs(token.ANY) || p.currentIs(token.ALL) || isSome) {
 		modifier := strings.ToLower(p.current.Value)
+		modifierName := p.current.Value
 		if isSome {
 			modifier = "any"
 		}
@@ -2186,7 +2194,7 @@ func (p *Parser) parseBinaryExpression(left ast.Expression) ast.Expression {
 				Op:       expr.Op,
 				Right: &ast.FunctionCall{
 					Position:  expr.Position,
-					Name:      strings.ToLower(modifier),
+					Name:      modifierName,
 					Arguments: args,
 				},
 			}
@@ -2231,6 +2239,19 @@ func (p *Parser) parseLikeExpression(left ast.Expression, not bool) ast.Expressi
 
 	p.nextToken() // skip LIKE/ILIKE
 
+	// * LIKE 'pattern' / t.* ILIKE 'pattern' select columns by name
+	if a, ok := left.(*ast.Asterisk); ok && !not && p.currentIs(token.STRING) && len(a.Transformers) == 0 && len(a.Except) == 0 && len(a.Replace) == 0 && len(a.Apply) == 0 {
+		m := &ast.ColumnsMatcher{Position: a.Position, Pattern: p.current.Value, Qualifier: a.Table}
+		p.nextToken()
+		return m
+	}
+	if p.isArrayQuantifier() {
+		return p.parseArrayQuantifier(left, "LIKE", func(l, r ast.Expression) ast.Expression {
+			e := *expr
+			e.Expr, e.Pattern = l, r
+			return &e
+		})
+	}
 	expr.Pattern = p.parseExpression(COMPARE)
 	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "ESCAPE") && p.peekIs(token.STRING) {
 		p.nextToken() // skip ESCAPE
@@ -2243,6 +2264,11 @@ func (p *Parser) parseRegexpExpression(left ast.Expression, not bool) ast.Expres
 	pos := p.current.Pos
 	p.nextToken() // skip REGEXP
 
+	if !not && p.isArrayQuantifier() {
+		return p.parseArrayQuantifier(left, "REGEXP", func(l, r ast.Expression) ast.Expression {
+			return &ast.FunctionCall{Position: pos, Name: "match", Arguments: []ast.Expression{l, r}}
+		})
+	}
 	pattern := p.parseExpression(COMPARE)
 
 	// REGEXP translates to match(expr, pattern) function
@@ -2415,12 +2441,17 @@ func (p *Parser) parseIsExpression(left ast.Expression) ast.Expression {
 		p.nextToken() // skip DISTINCT
 		if p.currentIs(token.FROM) {
 			p.nextToken() // skip FROM
-			// Parse with lower precedence than COMPARE to include operators like IN
-			right := p.parseExpression(NOT_PREC)
 			op := "IS DISTINCT FROM"
 			if not {
 				op = "<=>"
 			}
+			if p.isArrayQuantifier() {
+				return p.parseArrayQuantifier(left, op, func(l, r ast.Expression) ast.Expression {
+					return &ast.BinaryExpr{Position: pos, Left: l, Op: op, Right: r}
+				})
+			}
+			// Parse with lower precedence than COMPARE to include operators like IN
+			right := p.parseExpression(NOT_PREC)
 			return &ast.BinaryExpr{
 				Position: pos,
 				Left:     left,
@@ -3518,4 +3549,76 @@ func (p *Parser) parseCompoundInterval(pos token.Position) ast.Expression {
 	}
 
 	return &ast.FunctionCall{Position: pos, Name: "tuple", Arguments: args}
+}
+
+// isArrayQuantifier reports whether the current tokens start SOME(...) or
+// ALL(...) with a non-subquery argument.
+func (p *Parser) isArrayQuantifier() bool {
+	isSome := p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "SOME")
+	if !(isSome || p.currentIs(token.ALL)) || !p.peekIs(token.LPAREN) {
+		return false
+	}
+	return !(p.peekPeekIs(token.SELECT) || p.peekPeekIs(token.WITH) || p.peekPeekIs(token.LPAREN) || p.peekPeekIs(token.FROM))
+}
+
+// parseArrayQuantifier parses SOME(arr) / ALL(arr) on the right of a
+// comparison or string-search predicate. ClickHouse rewrites x = SOME(arr)
+// to has(arr, x), x <> ALL(arr) to NOT has(arr, x), and anything else to
+// arrayExists / arrayAll(_a -> x OP _a, arr).
+func (p *Parser) parseArrayQuantifier(left ast.Expression, op string, build func(l, r ast.Expression) ast.Expression) ast.Expression {
+	pos := p.current.Pos
+	some := !p.currentIs(token.ALL)
+	p.nextToken() // SOME / ALL
+	p.nextToken() // (
+	arr := p.parseExpression(LOWEST)
+	p.expect(token.RPAREN)
+	if some && (op == "=" || op == "==") {
+		return &ast.FunctionCall{Position: pos, Name: "has", Arguments: []ast.Expression{arr, left}}
+	}
+	if !some && (op == "!=" || op == "<>") {
+		return &ast.FunctionCall{Position: pos, Name: "not", Arguments: []ast.Expression{
+			&ast.FunctionCall{Position: pos, Name: "has", Arguments: []ast.Expression{arr, left}},
+		}}
+	}
+	used := map[string]bool{}
+	collectIdentifierNames(reflect.ValueOf(left), used)
+	v := "_a"
+	for i := 1; used[v]; i++ {
+		v = "_a" + strconv.Itoa(i)
+	}
+	name := "arrayExists"
+	if !some {
+		name = "arrayAll"
+	}
+	lambda := &ast.Lambda{Position: pos, Parameters: []string{v}, Body: build(left, &ast.Identifier{Position: pos, Parts: []string{v}})}
+	return &ast.FunctionCall{Position: pos, Name: name, Arguments: []ast.Expression{lambda, arr}}
+}
+
+// collectIdentifierNames records every identifier name (full and each part)
+// found in an AST subtree.
+func collectIdentifierNames(v reflect.Value, out map[string]bool) {
+	switch v.Kind() {
+	case reflect.Ptr, reflect.Interface:
+		if v.IsNil() {
+			return
+		}
+		if id, ok := v.Interface().(*ast.Identifier); ok {
+			out[strings.Join(id.Parts, ".")] = true
+			for _, part := range id.Parts {
+				out[part] = true
+			}
+			return
+		}
+		collectIdentifierNames(v.Elem(), out)
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			if v.Type().Field(i).IsExported() {
+				collectIdentifierNames(v.Field(i), out)
+			}
+		}
+	case reflect.Slice:
+		for i := 0; i < v.Len(); i++ {
+			collectIdentifierNames(v.Index(i), out)
+		}
+	}
 }
