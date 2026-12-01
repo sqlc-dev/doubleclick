@@ -30,6 +30,8 @@ const (
 	downloadURL = "https://github.com/ClickHouse/ClickHouse/releases/download/v26.8.51.4-lts/clickhouse-common-static-26.8.51.4-amd64.tgz"
 )
 
+var verbose bool
+
 var (
 	clickhouseDir = ".clickhouse"
 	clickhouseBin = "./clickhouse"
@@ -43,6 +45,7 @@ func main() {
 	serverOnly := flag.Bool("server", false, "Only ensure server is running, don't regenerate")
 	stopServer := flag.Bool("stop", false, "Stop the ClickHouse server")
 	parallel := flag.Int("j", runtime.NumCPU(), "Number of parallel workers (default: number of CPUs)")
+	flag.BoolVar(&verbose, "v", false, "Print the error for each statement ClickHouse rejects")
 	flag.Parse()
 
 	// Handle stop command
@@ -601,11 +604,19 @@ func processTest(testDir string, dryRun bool) error {
 		explain, err := explainAST(stmt)
 		if err != nil {
 			stmtErrors = append(stmtErrors, fmt.Sprintf("stmt %d: %v", stmtNum, err))
-			// Statements that fail might be intentionally invalid. Remove any
-			// explain file left over from an older ClickHouse version that
-			// still accepted the statement.
-			if err := os.Remove(outputPath); err != nil && !os.IsNotExist(err) {
-				return fmt.Errorf("removing stale %s: %w", outputPath, err)
+			if verbose {
+				msg, _, _ := strings.Cut(err.Error(), "\n")
+				fmt.Printf("%s stmt %d: %s\n", testName, stmtNum, truncate(msg, 200))
+			}
+			// Statements that fail might be intentionally invalid. When
+			// ClickHouse rejects the syntax, remove any explain file left over
+			// from an older version that still accepted the statement. Other
+			// errors (e.g. invalid setting values) can be transient or come
+			// from evaluating SETTINGS, so keep the existing file.
+			if isSyntaxError(err) {
+				if err := os.Remove(outputPath); err != nil && !os.IsNotExist(err) {
+					return fmt.Errorf("removing stale %s: %w", outputPath, err)
+				}
 			}
 			continue
 		}
@@ -751,4 +762,9 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n-3] + "..."
+}
+
+// isSyntaxError reports whether ClickHouse rejected a statement while parsing it.
+func isSyntaxError(err error) bool {
+	return strings.Contains(err.Error(), "(SYNTAX_ERROR)")
 }
