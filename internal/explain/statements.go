@@ -2415,6 +2415,9 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 	if hasSettings {
 		children++
 	}
+	if n.Format != "" {
+		children++
+	}
 
 	if n.Database != "" {
 		// Database-qualified: OptimizeQuery db table (children N)
@@ -2450,6 +2453,9 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
 	}
 	fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Table)
+	if n.Format != "" {
+		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+	}
 	if hasSettings {
 		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
@@ -2758,6 +2764,9 @@ func explainUpdateQuery(sb *strings.Builder, n *ast.UpdateQuery, indent string, 
 
 	// Count children: always 3 (identifier, where condition, assignments)
 	children := 3
+	if len(n.Settings) > 0 {
+		children++
+	}
 
 	// UpdateQuery with two spaces before table name
 	if n.Database != "" {
@@ -2778,6 +2787,9 @@ func explainUpdateQuery(sb *strings.Builder, n *ast.UpdateQuery, indent string, 
 	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Assignments))
 	for _, assign := range n.Assignments {
 		Node(sb, assign, depth+2)
+	}
+	if len(n.Settings) > 0 {
+		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
 }
 

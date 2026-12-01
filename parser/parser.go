@@ -7139,6 +7139,11 @@ func (p *Parser) parseUpdate() *ast.UpdateQuery {
 		update.Where = p.parseExpression(LOWEST)
 	}
 
+	if p.currentIs(token.SETTINGS) {
+		p.nextToken()
+		update.Settings = p.parseSettingsList()
+	}
+
 	return update
 }
 
@@ -7804,10 +7809,17 @@ func (p *Parser) parseOptimize() *ast.OptimizeQuery {
 		}
 	}
 
-	// Handle SETTINGS
-	if p.currentIs(token.SETTINGS) {
-		p.nextToken()
-		opt.Settings = p.parseSettingsList()
+	// FORMAT and SETTINGS, in either order
+	for i := 0; i < 2; i++ {
+		if p.currentIs(token.FORMAT) {
+			p.nextToken()
+			opt.Format = p.current.Value
+			p.nextToken()
+		}
+		if p.currentIs(token.SETTINGS) {
+			p.nextToken()
+			opt.Settings = p.parseSettingsList()
+		}
 	}
 
 	return opt
@@ -9312,6 +9324,20 @@ func (p *Parser) parseBackup() *ast.BackupQuery {
 	return backup
 }
 
+// skipRestoreRename skips "AS [db.]new_name" after a RESTORE element; the
+// new name does not appear in EXPLAIN AST.
+func (p *Parser) skipRestoreRename() {
+	if !p.currentIs(token.AS) {
+		return
+	}
+	p.nextToken()
+	p.parseIdentifierName()
+	if p.currentIs(token.DOT) {
+		p.nextToken()
+		p.parseIdentifierName()
+	}
+}
+
 func (p *Parser) parseRestore() *ast.RestoreQuery {
 	restore := &ast.RestoreQuery{
 		Position: p.current.Pos,
@@ -9330,9 +9356,11 @@ func (p *Parser) parseRestore() *ast.RestoreQuery {
 		} else {
 			restore.Table = name
 		}
+		p.skipRestoreRename()
 	} else if p.currentIs(token.DATABASE) {
 		p.nextToken()
 		restore.Database = p.parseIdentifierName()
+		p.skipRestoreRename()
 	} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "DICTIONARY" {
 		p.nextToken()
 		restore.Dictionary = p.parseIdentifierName()

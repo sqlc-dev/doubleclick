@@ -619,6 +619,7 @@ type UpdateQuery struct {
 	Table       string         `json:"table"`
 	Assignments []*Assignment  `json:"assignments"`
 	Where       Expression     `json:"where,omitempty"`
+	Settings    []*SettingExpr `json:"settings,omitempty"`
 }
 
 func (u *UpdateQuery) Pos() token.Position { return u.Position }
@@ -1001,6 +1002,7 @@ type OptimizeQuery struct {
 	Manifest      bool           `json:"manifest,omitempty"`
 	OnCluster     string         `json:"on_cluster,omitempty"`
 	Settings      []*SettingExpr `json:"settings,omitempty"`
+	Format        string         `json:"format,omitempty"`
 }
 
 func (o *OptimizeQuery) Pos() token.Position { return o.Position }
