@@ -1,0 +1,45 @@
+CreateQuery test_db pv_04276_fuzz (children 4)
+ Identifier test_db
+ Identifier pv_04276_fuzz
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration key (children 1)
+    DataType Nullable (children 1)
+     ExpressionList (children 1)
+      DataType UInt64
+   ColumnDeclaration value (children 1)
+    DataType LowCardinality (children 1)
+     ExpressionList (children 1)
+      DataType String
+ SelectWithUnionQuery (children 1)
+  ExpressionList (children 1)
+   SelectQuery (children 2)
+    ExpressionList (children 2)
+     Function plus (alias key) (children 1)
+      ExpressionList (children 2)
+       Identifier k2
+       QueryParameter fuzz_param_0:UInt64
+     Function concat (alias value) (children 1)
+      ExpressionList (children 2)
+       Identifier v2
+       Literal \'_x\'
+    TablesInSelectQuery (children 1)
+     TablesInSelectQueryElement (children 1)
+      TableExpression (children 1)
+       Subquery (children 1)
+        SelectWithUnionQuery (children 1)
+         ExpressionList (children 1)
+          SelectQuery (children 2)
+           ExpressionList (children 2)
+            Function plus (alias k2) (children 1)
+             ExpressionList (children 2)
+              Identifier k
+              Literal UInt64_2
+            Function concat (alias v2) (children 1)
+             ExpressionList (children 2)
+              Literal \'_y\'
+              Identifier v
+           TablesInSelectQuery (children 1)
+            TablesInSelectQueryElement (children 1)
+             TableExpression (children 1)
+              TableIdentifier src_04276

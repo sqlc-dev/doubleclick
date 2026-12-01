@@ -280,7 +280,7 @@ func TestParser(t *testing.T) {
 					defer cancel()
 
 					// Parse this statement
-					stmts, parseErr := parser.Parse(ctx, strings.NewReader(stmt))
+					stmts, parseErr := parser.Parse(ctx, strings.NewReader(substituteTestParams(stmt)))
 					if len(stmts) == 0 {
 						// If parse_error is true, this is expected - the query is intentionally invalid
 						if metadata.ParseError {
@@ -420,4 +420,20 @@ func inOpenString(s string) bool {
 		}
 	}
 	return open
+}
+
+// testParamReplacer substitutes the database-name parameters that
+// ClickHouse's test runner sets. ClickHouse replaces them before EXPLAIN,
+// and cmd/regenerate-explain passes the same values.
+var testParamReplacer = strings.NewReplacer(
+	"{CLICKHOUSE_DATABASE:Identifier}", "test_db",
+	"{CLICKHOUSE_DATABASE:String}", "'test_db'",
+	"{CLICKHOUSE_DATABASE_1:Identifier}", "test_db_1",
+	"{CLICKHOUSE_DATABASE_1:String}", "'test_db_1'",
+	"{CLICKHOUSE_DATABASE_2:Identifier}", "test_db_2",
+	"{CLICKHOUSE_DATABASE_2:String}", "'test_db_2'",
+)
+
+func substituteTestParams(stmt string) string {
+	return testParamReplacer.Replace(stmt)
 }

@@ -753,7 +753,11 @@ var localClient = &http.Client{
 	Transport: &http.Transport{Proxy: nil, MaxIdleConnsPerHost: 64},
 }
 
-const httpURL = "http://127.0.0.1:8123/"
+// httpURL sets the database-name parameters that ClickHouse's own test
+// runner sets. Without them ClickHouse refuses to explain statements that
+// use {CLICKHOUSE_DATABASE:Identifier}. The parser tests substitute the
+// same names (see substituteTestParams in parser/parser_test.go).
+const httpURL = "http://127.0.0.1:8123/?param_CLICKHOUSE_DATABASE=test_db&param_CLICKHOUSE_DATABASE_1=test_db_1&param_CLICKHOUSE_DATABASE_2=test_db_2"
 
 func truncate(s string, n int) string {
 	s = strings.ReplaceAll(s, "\n", " ")
