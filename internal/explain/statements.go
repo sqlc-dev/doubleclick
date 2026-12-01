@@ -2576,6 +2576,8 @@ func explainKillQuery(sb *strings.Builder, n *ast.KillQuery, indent string, dept
 			funcName = "Function_" + opName
 		case *ast.FunctionCall:
 			funcName = "Function_" + expr.Name
+		case *ast.Literal:
+			funcName = "Literal_" + FormatLiteral(expr)
 		default:
 			funcName = "Function"
 		}
@@ -2585,9 +2587,7 @@ func explainKillQuery(sb *strings.Builder, n *ast.KillQuery, indent string, dept
 	if n.Sync {
 		mode = "SYNC"
 	}
-	if n.Test {
-		mode = "TEST"
-	}
+	// TEST is not part of the node ID
 
 	// Count children: WHERE expression + FORMAT identifier + Settings
 	children := 0

@@ -2281,8 +2281,8 @@ func (p *Parser) parseInsert() *ast.InsertQuery {
 		}
 	}
 
-	// Parse column list
-	if p.currentIs(token.LPAREN) {
+	// Parse column list (but not a parenthesized SELECT)
+	if p.currentIs(token.LPAREN) && !p.peekIs(token.SELECT) && !p.peekIs(token.WITH) && !p.peekIs(token.LPAREN) {
 		p.nextToken()
 		// Check for special column expressions (*, table.*, COLUMNS(...), with EXCEPT/APPLY/REPLACE)
 		if p.currentIs(token.ASTERISK) || p.isColumnsFunction() ||
@@ -2404,7 +2404,7 @@ func (p *Parser) parseInsert() *ast.InsertQuery {
 				break
 			}
 		}
-	} else if p.isQueryStart() {
+	} else if p.isQueryStart() || (p.currentIs(token.LPAREN) && (p.peekIs(token.SELECT) || p.peekIs(token.WITH) || p.peekIs(token.LPAREN))) {
 		ins.Select = p.parseSelectWithUnion()
 		// If the SELECT has settings, mark the INSERT as having settings too
 		if ins.Select != nil {
