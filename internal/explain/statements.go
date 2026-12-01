@@ -131,32 +131,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		return
 	}
 	if n.CreateUser || n.AlterUser {
-		if n.HasAuthenticationData {
-			// Each authentication value is a separate AuthenticationData child
-			if len(n.AuthenticationValues) > 0 {
-				fmt.Fprintf(sb, "%sCreateUserQuery (children %d)\n", indent, len(n.AuthenticationValues))
-				for _, val := range n.AuthenticationValues {
-					// Each AuthenticationData has 1 child (the Literal value)
-					fmt.Fprintf(sb, "%s AuthenticationData (children 1)\n", indent)
-					// Escape the value - strings need \' escaping
-					escaped := escapeStringLiteral(val)
-					fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escaped)
-				}
-			} else if n.SSHKeyCount > 0 {
-				// SSH key authentication - each key is a PublicSSHKey child
-				fmt.Fprintf(sb, "%sCreateUserQuery (children 1)\n", indent)
-				fmt.Fprintf(sb, "%s AuthenticationData (children %d)\n", indent, n.SSHKeyCount)
-				for i := 0; i < n.SSHKeyCount; i++ {
-					fmt.Fprintf(sb, "%s  PublicSSHKey\n", indent)
-				}
-			} else {
-				// No values - just output CreateUserQuery with 1 child
-				fmt.Fprintf(sb, "%sCreateUserQuery (children 1)\n", indent)
-				fmt.Fprintf(sb, "%s AuthenticationData\n", indent)
-			}
-		} else {
-			fmt.Fprintf(sb, "%sCreateUserQuery\n", indent)
-		}
+		explainCreateUser(sb, n, indent)
 		return
 	}
 	if n.CreateDictionary {
@@ -2928,5 +2903,57 @@ func explainTimeSeriesTargets(sb *strings.Builder, targets []*ast.TimeSeriesTarg
 				Column(sb, col, depth+3)
 			}
 		}
+	}
+}
+
+func explainCreateUser(sb *strings.Builder, n *ast.CreateQuery, indent string) {
+	children := 0
+	if n.HasAuthenticationData {
+		if len(n.AuthenticationValues) > 0 {
+			children += len(n.AuthenticationValues)
+		} else {
+			children++
+		}
+	}
+	// Without a password value, VALID UNTIL belongs to the authentication data
+	authValidUntil := n.HasAuthenticationData && len(n.AuthenticationValues) == 0 && n.SSHKeyCount == 0 && n.UserValidUntil != ""
+	if n.UserValidUntil != "" && !authValidUntil {
+		children++
+	}
+	if children == 0 {
+		fmt.Fprintf(sb, "%sCreateUserQuery\n", indent)
+		return
+	}
+	fmt.Fprintf(sb, "%sCreateUserQuery (children %d)\n", indent, children)
+	if n.HasAuthenticationData {
+		if len(n.AuthenticationValues) > 0 {
+			// Each authentication value is a separate AuthenticationData child
+			for i, val := range n.AuthenticationValues {
+				validUntil, hasValidUntil := n.AuthValidUntil[i]
+				if hasValidUntil {
+					fmt.Fprintf(sb, "%s AuthenticationData (children 2)\n", indent)
+				} else {
+					fmt.Fprintf(sb, "%s AuthenticationData (children 1)\n", indent)
+				}
+				fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(val))
+				if hasValidUntil {
+					fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(validUntil))
+				}
+			}
+		} else if n.SSHKeyCount > 0 {
+			// SSH key authentication - each key is a PublicSSHKey child
+			fmt.Fprintf(sb, "%s AuthenticationData (children %d)\n", indent, n.SSHKeyCount)
+			for i := 0; i < n.SSHKeyCount; i++ {
+				fmt.Fprintf(sb, "%s  PublicSSHKey\n", indent)
+			}
+		} else if authValidUntil {
+			fmt.Fprintf(sb, "%s AuthenticationData (children 1)\n", indent)
+			fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(n.UserValidUntil))
+		} else {
+			fmt.Fprintf(sb, "%s AuthenticationData\n", indent)
+		}
+	}
+	if n.UserValidUntil != "" && !authValidUntil {
+		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.UserValidUntil))
 	}
 }

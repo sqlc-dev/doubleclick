@@ -3431,7 +3431,7 @@ func (p *Parser) parseCreateUser(create *ast.CreateQuery) {
 				for p.currentIs(token.IDENT) {
 					ident := strings.ToUpper(p.current.Value)
 					// Stop at HOST, SETTINGS, DEFAULT, GRANTEES - don't consume these
-					if ident == "HOST" || ident == "SETTINGS" || ident == "DEFAULT" || ident == "GRANTEES" {
+					if ident == "HOST" || ident == "SETTINGS" || ident == "DEFAULT" || ident == "GRANTEES" || ident == "VALID" {
 						break
 					}
 					p.nextToken()
@@ -3474,6 +3474,7 @@ func (p *Parser) parseCreateUser(create *ast.CreateQuery) {
 						create.AuthenticationValues = append(create.AuthenticationValues, p.current.Value)
 						gotAuthValue = true
 						p.nextToken()
+						p.parseAuthValidUntil(create)
 					}
 				}
 				_ = gotAuthValue // suppress unused variable warning if any
@@ -3483,6 +3484,15 @@ func (p *Parser) parseCreateUser(create *ast.CreateQuery) {
 					continue
 				}
 				break
+			}
+			continue
+		}
+		if p.isValidUntil() {
+			p.nextToken()
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				create.UserValidUntil = p.current.Value
+				p.nextToken()
 			}
 			continue
 		}
@@ -3527,7 +3537,7 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 				// Skip auth method name
 				for p.currentIs(token.IDENT) {
 					ident := strings.ToUpper(p.current.Value)
-					if ident == "HOST" || ident == "SETTINGS" || ident == "DEFAULT" || ident == "GRANTEES" {
+					if ident == "HOST" || ident == "SETTINGS" || ident == "DEFAULT" || ident == "GRANTEES" || ident == "VALID" {
 						break
 					}
 					p.nextToken()
@@ -3543,6 +3553,7 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 					if p.currentIs(token.STRING) {
 						create.AuthenticationValues = append(create.AuthenticationValues, p.current.Value)
 						p.nextToken()
+						p.parseAuthValidUntil(create)
 					}
 				}
 				// Check for comma (multiple auth methods)
@@ -3554,10 +3565,41 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 			}
 			continue
 		}
+		if p.isValidUntil() {
+			p.nextToken()
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				create.UserValidUntil = p.current.Value
+				p.nextToken()
+			}
+			continue
+		}
 		p.nextToken()
 	}
 
 	return create
+}
+
+func (p *Parser) isValidUntil() bool {
+	return p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "VALID") &&
+		p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "UNTIL")
+}
+
+// parseAuthValidUntil attaches a VALID UNTIL right after an authentication
+// method to the value just parsed.
+func (p *Parser) parseAuthValidUntil(create *ast.CreateQuery) {
+	if !p.isValidUntil() {
+		return
+	}
+	p.nextToken()
+	p.nextToken()
+	if p.currentIs(token.STRING) {
+		if create.AuthValidUntil == nil {
+			create.AuthValidUntil = map[int]string{}
+		}
+		create.AuthValidUntil[len(create.AuthenticationValues)-1] = p.current.Value
+		p.nextToken()
+	}
 }
 
 func (p *Parser) parseCreateGeneric(create *ast.CreateQuery) {
