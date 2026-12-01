@@ -299,6 +299,7 @@ type CreateQuery struct {
 	OrderByHasModifiers  bool                 `json:"order_by_has_modifiers,omitempty"` // True if ORDER BY has ASC/DESC modifiers
 	PartitionBy          Expression           `json:"partition_by,omitempty"`
 	PrimaryKey          []Expression         `json:"primary_key,omitempty"`
+	UniqueKey []Expression `json:"unique_key,omitempty"` // UNIQUE KEY
 	SampleBy         Expression           `json:"sample_by,omitempty"`
 	TTL              *TTLClause           `json:"ttl,omitempty"`
 	Settings             []*SettingExpr       `json:"settings,omitempty"`

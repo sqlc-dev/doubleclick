@@ -2738,6 +2738,22 @@ func (p *Parser) parseTableOptions(create *ast.CreateQuery) {
 					create.PrimaryKey = []ast.Expression{p.parseExpression(ALIAS_PREC)}
 				}
 			}
+		case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "UNIQUE") && p.peekIs(token.KEY):
+			p.nextToken() // skip UNIQUE
+			p.nextToken() // skip KEY
+			if p.currentIs(token.LPAREN) {
+				pos := p.current.Pos
+				p.nextToken()
+				exprs := p.parseExpressionList()
+				p.expect(token.RPAREN)
+				if len(exprs) == 1 {
+					create.UniqueKey = exprs
+				} else {
+					create.UniqueKey = []ast.Expression{&ast.Literal{Position: pos, Type: ast.LiteralTuple, Value: exprs}}
+				}
+			} else {
+				create.UniqueKey = []ast.Expression{p.parseExpression(ALIAS_PREC)}
+			}
 		case p.currentIs(token.SAMPLE):
 			p.nextToken()
 			if p.expect(token.BY) {
