@@ -1576,6 +1576,10 @@ func (p *Parser) parseWithClause() []ast.Expression {
 			break
 		}
 		p.nextToken()
+		// A trailing comma before SELECT ends the list
+		if p.currentIs(token.SELECT) {
+			break
+		}
 	}
 
 	return elements
@@ -1831,8 +1835,20 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 			// (VALUES (1, 'a'), (2, 'b')) is SELECT * FROM SQLStandardValues(...)
 			expr.Table = &ast.Subquery{Query: p.parseStandardValues()}
 		} else {
-			// Table function or expression
-			expr.Table = p.parseExpression(LOWEST)
+			// A parenthesized list of joined tables is SELECT * FROM <joins>
+			tables := p.parseTablesInSelect()
+			if len(tables.Tables) == 1 && tables.Tables[0].Table != nil && tables.Tables[0].Join == nil {
+				expr.Table = tables.Tables[0].Table.Table
+			} else {
+				expr.Table = &ast.Subquery{Query: &ast.SelectWithUnionQuery{
+					Position: expr.Position,
+					Selects: []ast.Statement{&ast.SelectQuery{
+						Position: expr.Position,
+						Columns:  []ast.Expression{&ast.Asterisk{Position: expr.Position}},
+						From:     tables,
+					}},
+				}}
+			}
 		}
 		p.expect(token.RPAREN)
 	} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() || p.currentIs(token.NUMBER) {
@@ -1841,7 +1857,9 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 		pos := p.current.Pos
 		ident := p.parseIdentifierName()
 
-		if p.currentIs(token.LPAREN) {
+		if p.currentIs(token.LPAREN) && strings.EqualFold(ident, "trim") {
+			expr.Table = p.parseTrimCall(pos)
+		} else if p.currentIs(token.LPAREN) {
 			// Table function
 			expr.Table = p.parseFunctionCall(ident, pos)
 		} else if p.currentIs(token.DOT) {

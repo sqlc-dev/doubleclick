@@ -83,9 +83,25 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 		return
 	}
 
-	// If the SelectQuery already has a WITH clause, output normally
+	// If the SelectQuery already has a WITH clause, the inherited elements
+	// it does not redefine are appended to it
 	if len(sq.With) > 0 {
-		Node(sb, stmt, depth)
+		own := map[string]bool{}
+		for _, w := range sq.With {
+			if we, ok := w.(*ast.WithElement); ok {
+				own[we.Name] = true
+			}
+		}
+		merged := append([]ast.Expression(nil), sq.With...)
+		for _, w := range inheritedWith {
+			if we, ok := w.(*ast.WithElement); ok && own[we.Name] {
+				continue
+			}
+			merged = append(merged, w)
+		}
+		cp := *sq
+		cp.With = merged
+		Node(sb, &cp, depth)
 		return
 	}
 

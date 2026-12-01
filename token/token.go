@@ -35,6 +35,7 @@ const (
 	COLONCOLON   // ::
 	NULL_SAFE_EQ // <=>
 	CARET        // ^
+	REGEX_OP     // ~ ~* !~ !~* (regular expression match)
 
 	// Delimiters
 	LPAREN    // (
@@ -230,6 +231,7 @@ var tokens = [...]string{
 	PERCENT:      "%",
 	EQ:           "=",
 	NEQ:          "!=",
+	REGEX_OP:     "~",
 	LT:           "<",
 	GT:           ">",
 	LTE:          "<=",

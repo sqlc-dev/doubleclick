@@ -2448,6 +2448,9 @@ func explainDeleteQuery(sb *strings.Builder, n *ast.DeleteQuery, indent string, 
 
 	// Count children: Partition + Where expression + table identifier + settings
 	children := 1 // table identifier
+	if n.Database != "" {
+		children++
+	}
 	if n.Partition != nil {
 		children++
 	}
@@ -2458,7 +2461,7 @@ func explainDeleteQuery(sb *strings.Builder, n *ast.DeleteQuery, indent string, 
 		children++
 	}
 
-	fmt.Fprintf(sb, "%sDeleteQuery  %s (children %d)\n", indent, n.Table, children)
+	fmt.Fprintf(sb, "%sDeleteQuery %s %s (children %d)\n", indent, n.Database, n.Table, children)
 	// Output order: Partition, Where, Table identifier, Settings
 	if n.Partition != nil {
 		fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
@@ -2466,6 +2469,9 @@ func explainDeleteQuery(sb *strings.Builder, n *ast.DeleteQuery, indent string, 
 	}
 	if n.Where != nil {
 		Node(sb, n.Where, depth+1)
+	}
+	if n.Database != "" {
+		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
 	}
 	fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Table)
 	if len(n.Settings) > 0 {
