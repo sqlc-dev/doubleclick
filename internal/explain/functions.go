@@ -1078,7 +1078,7 @@ func explainInExpr(sb *strings.Builder, n *ast.InExpr, indent string, depth int)
 	} else {
 		// Check if we have a single tuple literal that should be wrapped in Function tuple
 		if len(n.List) == 1 {
-			if lit, ok := n.List[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
+			if lit, ok := n.List[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple && false {
 				// Single tuple literal gets wrapped in Function tuple, so count as 1
 				argCount++
 			} else if n.TrailingComma {
@@ -1110,7 +1110,7 @@ func explainInExpr(sb *strings.Builder, n *ast.InExpr, indent string, depth int)
 		// Single element in the list
 		// If it's a tuple literal, wrap it in Function tuple
 		// Otherwise, output the element directly
-		if lit, ok := n.List[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
+		if lit, ok := n.List[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple && false {
 			// Wrap tuple literal in Function tuple
 			// Check if all elements are parenthesized primitives - if so, expand them
 			// Otherwise, keep the tuple as a Literal
@@ -1289,7 +1289,7 @@ func explainInExprWithAlias(sb *strings.Builder, n *ast.InExpr, alias string, in
 		argCount++
 	} else {
 		if len(n.List) == 1 {
-			if lit, ok := n.List[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
+			if lit, ok := n.List[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple && false {
 				argCount++
 			} else if n.TrailingComma {
 				// Single element with trailing comma (e.g., (2,)) gets wrapped in Function tuple
@@ -1328,7 +1328,7 @@ func explainInExprWithAlias(sb *strings.Builder, n *ast.InExpr, alias string, in
 		}
 		fmt.Fprintf(sb, "%s  Literal %s\n", indent, FormatLiteral(tupleLit))
 	} else if len(n.List) == 1 {
-		if lit, ok := n.List[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
+		if lit, ok := n.List[0].(*ast.Literal); ok && lit.Type == ast.LiteralTuple && false {
 			// Use explainTupleInInList to properly handle primitive-only tuples as Literal Tuple_
 			explainTupleInInList(sb, lit, indent+" ", depth+2)
 		} else if n.TrailingComma {
