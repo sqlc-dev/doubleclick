@@ -2035,8 +2035,14 @@ func (p *Parser) parseBinaryExpression(left ast.Expression) ast.Expression {
 	// Only apply for comparison operators, not for AND/OR which might be followed by any() function calls
 	isComparisonOp := expr.Op == "=" || expr.Op == "==" || expr.Op == "!=" || expr.Op == "<>" ||
 		expr.Op == "<" || expr.Op == "<=" || expr.Op == ">" || expr.Op == ">="
-	if isComparisonOp && (p.currentIs(token.ANY) || p.currentIs(token.ALL)) {
+	// SOME is a synonym for ANY; only treat it as one before a subquery
+	isSome := p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "SOME") &&
+		p.peekIs(token.LPAREN) && (p.peekPeekIs(token.SELECT) || p.peekPeekIs(token.WITH))
+	if isComparisonOp && (p.currentIs(token.ANY) || p.currentIs(token.ALL) || isSome) {
 		modifier := strings.ToLower(p.current.Value)
+		if isSome {
+			modifier = "any"
+		}
 		p.nextToken()
 		if p.currentIs(token.LPAREN) {
 			p.nextToken()

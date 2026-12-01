@@ -378,31 +378,19 @@ func outputQuantifiedWithAggregate(sb *strings.Builder, left ast.Expression, sub
 	Node(sb, left, depth+2)
 
 	// Output the subquery wrapped with aggregate function
-	// Structure: Subquery -> SelectWithUnionQuery -> ExpressionList -> SelectQuery with 4 children
+	// Structure: Subquery -> SelectWithUnionQuery -> ExpressionList -> SelectQuery
 	fmt.Fprintf(sb, "%s  Subquery (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s   SelectWithUnionQuery (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s     SelectQuery (children %d)\n", indent, 4)
+	fmt.Fprintf(sb, "%s     SelectQuery (children %d)\n", indent, 2)
 
-	// First ExpressionList with aggregate function
+	// ExpressionList with aggregate function
 	fmt.Fprintf(sb, "%s      ExpressionList (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s       Function %s (children %d)\n", indent, aggFunc, 1)
 	fmt.Fprintf(sb, "%s        ExpressionList (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s         Asterisk\n", indent)
 
-	// First TablesInSelectQuery - wrap the original subquery
-	fmt.Fprintf(sb, "%s      TablesInSelectQuery (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s       TablesInSelectQueryElement (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s        TableExpression (children %d)\n", indent, 1)
-	Node(sb, subquery, depth+9)
-
-	// Second ExpressionList with aggregate function (repeated)
-	fmt.Fprintf(sb, "%s      ExpressionList (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s       Function %s (children %d)\n", indent, aggFunc, 1)
-	fmt.Fprintf(sb, "%s        ExpressionList (children %d)\n", indent, 1)
-	fmt.Fprintf(sb, "%s         Asterisk\n", indent)
-
-	// Second TablesInSelectQuery (repeated)
+	// TablesInSelectQuery wrapping the original subquery
 	fmt.Fprintf(sb, "%s      TablesInSelectQuery (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s       TablesInSelectQueryElement (children %d)\n", indent, 1)
 	fmt.Fprintf(sb, "%s        TableExpression (children %d)\n", indent, 1)
