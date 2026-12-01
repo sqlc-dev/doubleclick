@@ -241,8 +241,8 @@ func explainSelectWithUnionQueryWithInheritedWith(sb *strings.Builder, n *ast.Se
 			break
 		}
 	}
-	// SETTINGS before FORMAT
-	if n.SettingsBeforeFormat && len(n.Settings) > 0 {
+	// SETTINGS (ClickHouse 26 prints Set before FORMAT regardless of source order)
+	if unionHasOuterSettings(n) {
 		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
 	// FORMAT clause - check individual SelectQuery nodes
@@ -252,17 +252,20 @@ func explainSelectWithUnionQueryWithInheritedWith(sb *strings.Builder, n *ast.Se
 			break
 		}
 	}
-	// SETTINGS after FORMAT
-	if n.SettingsAfterFormat && len(n.Settings) > 0 {
-		fmt.Fprintf(sb, "%s Set\n", indent)
-	} else {
-		for _, sel := range n.Selects {
-			if sq, ok := sel.(*ast.SelectQuery); ok && sq.SettingsAfterFormat && len(sq.Settings) > 0 {
-				fmt.Fprintf(sb, "%s Set\n", indent)
-				break
-			}
+}
+
+// unionHasOuterSettings reports whether a SETTINGS clause belongs to the
+// SelectWithUnionQuery rather than to an inner SelectQuery.
+func unionHasOuterSettings(n *ast.SelectWithUnionQuery) bool {
+	if (n.SettingsBeforeFormat || n.SettingsAfterFormat) && len(n.Settings) > 0 {
+		return true
+	}
+	for _, sel := range n.Selects {
+		if sq, ok := sel.(*ast.SelectQuery); ok && sq.SettingsAfterFormat && len(sq.Settings) > 0 {
+			return true
 		}
 	}
+	return false
 }
 
 // explainSelectIntersectExceptQueryWithInheritedWith explains a SelectIntersectExceptQuery with inherited WITH
@@ -338,8 +341,8 @@ func explainSelectWithUnionQuery(sb *strings.Builder, n *ast.SelectWithUnionQuer
 			break
 		}
 	}
-	// When SETTINGS comes BEFORE FORMAT, output Set first
-	if n.SettingsBeforeFormat && len(n.Settings) > 0 {
+	// SETTINGS (ClickHouse 26 prints Set before FORMAT regardless of source order)
+	if unionHasOuterSettings(n) {
 		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
 	// FORMAT clause - check if any SelectQuery has Format set
@@ -348,18 +351,6 @@ func explainSelectWithUnionQuery(sb *strings.Builder, n *ast.SelectWithUnionQuer
 		for _, sel := range n.Selects {
 			if sq, ok := sel.(*ast.SelectQuery); ok && sq.Format != nil {
 				Node(sb, sq.Format, depth+1)
-				break
-			}
-		}
-	}
-	// When SETTINGS comes AFTER FORMAT, output Set last (check SelectWithUnionQuery first, then SelectQuery)
-	if n.SettingsAfterFormat && len(n.Settings) > 0 {
-		fmt.Fprintf(sb, "%s Set\n", indent)
-	} else {
-		// Legacy check for settings on SelectQuery
-		for _, sel := range n.Selects {
-			if sq, ok := sel.(*ast.SelectQuery); ok && sq.SettingsAfterFormat && len(sq.Settings) > 0 {
-				fmt.Fprintf(sb, "%s Set\n", indent)
 				break
 			}
 		}
