@@ -53,6 +53,9 @@ func explainTableExpression(sb *strings.Builder, n *ast.TableExpression, indent 
 	if len(n.ColumnAliases) > 0 {
 		children++
 	}
+	if n.Stream != nil {
+		children++
+	}
 	fmt.Fprintf(sb, "%sTableExpression (children %d)\n", indent, children)
 	// If there's a subquery with an alias, pass the alias to the subquery output
 	if subq, ok := n.Table.(*ast.Subquery); ok {
@@ -81,6 +84,14 @@ func explainTableExpression(sb *strings.Builder, n *ast.TableExpression, indent 
 	// Output SAMPLE clause if present
 	if n.Sample != nil {
 		explainSampleClause(sb, n.Sample, indent+" ", depth+1)
+	}
+	if n.Stream != nil {
+		if n.Stream.Watermark != nil {
+			fmt.Fprintf(sb, "%s ASTStreamSettings (children 1)\n", indent)
+			Node(sb, n.Stream.Watermark, depth+2)
+		} else {
+			fmt.Fprintf(sb, "%s ASTStreamSettings\n", indent)
+		}
 	}
 	explainIdentifierList(sb, n.ColumnAliases, indent+" ")
 }

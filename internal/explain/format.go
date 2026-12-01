@@ -433,7 +433,18 @@ func formatExprForType(expr ast.Expression) string {
 				return "[" + strings.Join(parts, ", ") + "]"
 			}
 		}
+		if e.Type == ast.LiteralString {
+			return fmt.Sprintf("\\\\\\'%s\\\\\\'", escapeStringForTypeParam(fmt.Sprintf("%v", e.Value)))
+		}
 		return fmt.Sprintf("%v", e.Value)
+	case *ast.CastExpr:
+		typ := ""
+		if e.TypeExpr != nil {
+			typ = formatExprForType(e.TypeExpr)
+		} else {
+			typ = fmt.Sprintf("\\\\\\'%s\\\\\\'", FormatDataType(e.Type))
+		}
+		return "CAST(" + formatExprForType(e.Expr) + ", " + typ + ")"
 	case *ast.Identifier:
 		return e.Name()
 	case *ast.FunctionCall:

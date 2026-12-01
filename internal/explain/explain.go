@@ -21,11 +21,21 @@ var inSubqueryContext bool
 // This affects whether FORMAT is output at SelectWithUnionQuery level (it shouldn't be, as CreateQuery outputs it)
 var inCreateQueryContext bool
 
+// substituteNullParams is set when unset Nullable query parameters are
+// replaced with NULL, as ClickHouse does outside parameterized views.
+var substituteNullParams bool
+
+func setParamSubstitution(stmt ast.Statement) {
+	cq, ok := stmt.(*ast.CreateQuery)
+	substituteNullParams = !ok || cq.View == ""
+}
+
 // Explain returns the EXPLAIN AST output for a statement, matching ClickHouse's format.
 func Explain(stmt ast.Statement) string {
 	explainMu.Lock()
 	defer explainMu.Unlock()
 	constructionDisabled = 0
+	setParamSubstitution(stmt)
 	var sb strings.Builder
 	Node(&sb, stmt, 0)
 	return sb.String()
@@ -42,6 +52,7 @@ func ExplainStatements(stmts []ast.Statement) string {
 	explainMu.Lock()
 	defer explainMu.Unlock()
 	constructionDisabled = 0
+	setParamSubstitution(stmts[0])
 	var sb strings.Builder
 	Node(&sb, stmts[0], 0)
 
@@ -287,11 +298,29 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 			fmt.Fprintf(sb, "%sDROP ROW POLICY query\n", indent)
 		}
 	case *ast.ShowAccessEntitiesQuery:
+		children := 0
+		if n.OutFile != "" {
+			children++
+		}
 		if n.Format != "" {
-			fmt.Fprintf(sb, "%sSHOW %s query (children 1)\n", indent, n.Keyword)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+			children++
+		}
+		if n.HasSettings {
+			children++
+		}
+		if children > 0 {
+			fmt.Fprintf(sb, "%sSHOW %s query (children %d)\n", indent, n.Keyword, children)
 		} else {
 			fmt.Fprintf(sb, "%sSHOW %s query\n", indent, n.Keyword)
+		}
+		if n.OutFile != "" {
+			fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.OutFile))
+		}
+		if n.Format != "" {
+			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+		}
+		if n.HasSettings {
+			fmt.Fprintf(sb, "%s Set\n", indent)
 		}
 	case *ast.ShowCreateRowPolicyQuery:
 		if n.Masking {
@@ -303,12 +332,15 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 			}
 			break
 		}
-		// ClickHouse uses "ROW POLICIES" (plural) when FORMAT is present
+		kw := "ROW POLICY"
+		if n.Plural {
+			kw = "ROW POLICIES"
+		}
 		if n.Format != "" {
-			fmt.Fprintf(sb, "%sSHOW CREATE ROW POLICIES query (children 1)\n", indent)
+			fmt.Fprintf(sb, "%sSHOW CREATE %s query (children 1)\n", indent, kw)
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
 		} else {
-			fmt.Fprintf(sb, "%sSHOW CREATE ROW POLICY query\n", indent)
+			fmt.Fprintf(sb, "%sSHOW CREATE %s query\n", indent, kw)
 		}
 	case *ast.CreateRoleQuery:
 		fmt.Fprintf(sb, "%sCreateRoleQuery\n", indent)
@@ -492,6 +524,9 @@ func Column(sb *strings.Builder, col *ast.ColumnDeclaration, depth int) {
 	if col.Comment != "" {
 		children++
 	}
+	if col.Collation != "" {
+		children++
+	}
 	if children > 0 {
 		fmt.Fprintf(sb, "%sColumnDeclaration %s (children %d)\n", indent, sanitizeUTF8(col.Name), children)
 	} else {
@@ -528,6 +563,9 @@ func Column(sb *strings.Builder, col *ast.ColumnDeclaration, depth int) {
 	}
 	if col.TTL != nil {
 		Node(sb, col.TTL, depth+1)
+	}
+	if col.Collation != "" {
+		fmt.Fprintf(sb, "%s Collation\n", indent)
 	}
 }
 

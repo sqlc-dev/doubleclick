@@ -770,6 +770,10 @@ func (p *Parser) parseIdentifierOrFunction() ast.Expression {
 	// Check for qualified identifier (a.b.c)
 	parts := []string{name}
 	for p.currentIs(token.DOT) {
+		if p.peekIs(token.MINUS) && p.peekPeek.Token == token.NUMBER {
+			// t.-1 is a negative tuple index, handled by parseDotAccess
+			break
+		}
 		p.nextToken()
 		if p.isJSONPathPrefix() {
 			// JSON path notation: x.^c0 (traverse into JSON field)
@@ -1202,6 +1206,10 @@ func (p *Parser) parseUnaryMinus() ast.Expression {
 			Value:    math.Inf(-1),
 		}
 	}
+	if p.currentIs(token.NAN) {
+		p.nextToken() // skip NAN
+		return &ast.Literal{Position: pos, Type: ast.LiteralFloat, Value: math.NaN()}
+	}
 
 	// For negative number literals followed by ::, keep them together as a signed literal
 	// This matches ClickHouse's behavior where -0::Int16 becomes CAST('-0', 'Int16')
@@ -1288,11 +1296,8 @@ func (p *Parser) parseNot() ast.Expression {
 	// so that binary operators after the group don't continue as part of the NOT operand.
 	// e.g., NOT (0) + 1 should parse as (NOT(0)) + 1, not NOT((0) + 1)
 	// But NOT 0 + 1 should parse as NOT(0 + 1)
-	if p.currentIs(token.LPAREN) {
-		expr.Operand = p.parseExpression(UNARY)
-	} else {
-		expr.Operand = p.parseExpression(NOT_PREC)
-	}
+	// ClickHouse 26 gives NOT (x) the same precedence as NOT x
+	expr.Operand = p.parseExpression(NOT_PREC)
 	return expr
 }
 
@@ -2637,6 +2642,17 @@ func (p *Parser) parseDotAccess(left ast.Expression) ast.Expression {
 		p.nextToken() // skip *
 		return &ast.Asterisk{
 			Position: left.Pos(),
+		}
+	}
+
+	// Negative tuple index: t.-1
+	if p.currentIs(token.MINUS) && p.peekIs(token.NUMBER) {
+		pos := p.current.Pos
+		p.nextToken() // skip -
+		return &ast.TupleAccess{
+			Position: pos,
+			Tuple:    left,
+			Index:    &ast.FunctionCall{Position: pos, Name: "negate", Arguments: []ast.Expression{p.parseNumber()}},
 		}
 	}
 

@@ -164,6 +164,14 @@ type TableExpression struct {
 	Sample   *SampleClause  `json:"sample,omitempty"`
 	// ColumnAliases holds the column alias list of "t(a, b, ...)".
 	ColumnAliases []string `json:"column_aliases,omitempty"`
+	// Stream is set for FROM t STREAM [BOUNDED] [UNORDERED] [CURSOR {...}] [WATERMARK ...].
+	Stream *StreamSettings `json:"stream,omitempty"`
+}
+
+// StreamSettings holds a table's STREAM clause. Only the watermark
+// expression appears in EXPLAIN AST.
+type StreamSettings struct {
+	Watermark Expression `json:"watermark,omitempty"`
 }
 
 func (t *TableExpression) Pos() token.Position { return t.Position }
@@ -333,8 +341,8 @@ type CreateQuery struct {
 	AlterUser                 bool                              `json:"alter_user,omitempty"`
 	HasAuthenticationData     bool                              `json:"has_authentication_data,omitempty"`
 	AuthenticationValues      []string                          `json:"authentication_values,omitempty"` // Password/hash values from IDENTIFIED BY
-	AuthValidUntil            map[int]string                    `json:"auth_valid_until,omitempty"`      // VALID UNTIL per AuthenticationValues index
-	UserValidUntil            string                            `json:"user_valid_until,omitempty"`      // VALID UNTIL not attached to an auth method
+	AuthValidUntil            map[int]Expression                  `json:"auth_valid_until,omitempty"`      // VALID UNTIL per AuthenticationValues index
+	UserValidUntil            Expression                        `json:"user_valid_until,omitempty"`      // VALID UNTIL not attached to an auth method
 	SSHKeyCount               int                               `json:"ssh_key_count,omitempty"`         // Number of SSH keys for ssh_key auth
 	CreateDictionary          bool                              `json:"create_dictionary,omitempty"`
 	DictionaryAttrs           []*DictionaryAttributeDeclaration `json:"dictionary_attrs,omitempty"`
@@ -364,6 +372,7 @@ type ColumnDeclaration struct {
 	PrimaryKey  bool            `json:"primary_key,omitempty"` // PRIMARY KEY constraint
 	Comment     string          `json:"comment,omitempty"`
 	Settings    []*SettingExpr  `json:"settings,omitempty"` // Column-level SETTINGS
+	Collation   string          `json:"collation,omitempty"` // COLLATE name
 }
 
 func (c *ColumnDeclaration) Pos() token.Position { return c.Position }
@@ -611,6 +620,7 @@ type UpdateQuery struct {
 	Table       string         `json:"table"`
 	Assignments []*Assignment  `json:"assignments"`
 	Where       Expression     `json:"where,omitempty"`
+	Settings    []*SettingExpr `json:"settings,omitempty"`
 }
 
 func (u *UpdateQuery) Pos() token.Position { return u.Position }
@@ -993,6 +1003,7 @@ type OptimizeQuery struct {
 	Manifest      bool           `json:"manifest,omitempty"`
 	OnCluster     string         `json:"on_cluster,omitempty"`
 	Settings      []*SettingExpr `json:"settings,omitempty"`
+	Format        string         `json:"format,omitempty"`
 }
 
 func (o *OptimizeQuery) Pos() token.Position { return o.Position }
@@ -1268,6 +1279,7 @@ type ShowCreateRowPolicyQuery struct {
 	Position token.Position `json:"-"`
 	Format   string         `json:"format,omitempty"`
 	Masking  bool           `json:"masking,omitempty"` // MASKING POLICY
+	Plural   bool           `json:"plural,omitempty"`  // names a set of policies
 }
 
 func (s *ShowCreateRowPolicyQuery) Pos() token.Position { return s.Position }
@@ -1908,8 +1920,10 @@ func (e *ExecuteAsQuery) statementNode()      {}
 // ShowAccessEntitiesQuery represents SHOW USERS, SHOW ROLES, SHOW [ROW] POLICIES, etc.
 type ShowAccessEntitiesQuery struct {
 	Position token.Position `json:"-"`
-	Keyword  string         `json:"keyword"` // e.g. "USERS", "ROW POLICIES"
-	Format   string         `json:"format,omitempty"`
+	Keyword     string         `json:"keyword"` // e.g. "USERS", "ROW POLICIES"
+	Format      string         `json:"format,omitempty"`
+	OutFile     string         `json:"out_file,omitempty"`
+	HasSettings bool           `json:"has_settings,omitempty"`
 }
 
 func (s *ShowAccessEntitiesQuery) Pos() token.Position { return s.Position }

@@ -40,7 +40,7 @@ func explainSelectIntersectExceptQuery(sb *strings.Builder, n *ast.SelectInterse
 			}
 		} else if i > 0 && len(inheritedWith) > 0 {
 			// Subsequent operands inherit the WITH clause from the first operand
-			explainSelectQueryWithInheritedWith(sb, sel, inheritedWith, depth+1)
+			explainSelectQueryWithInheritedWith(sb, sel, inheritedWith, depth+1, true)
 		} else {
 			Node(sb, sel, depth+1)
 		}
@@ -75,7 +75,7 @@ func extractWithClause(stmt ast.Statement) []ast.Expression {
 
 // explainSelectQueryWithInheritedWith outputs a SELECT with an inherited WITH clause
 // The inherited WITH clause is output at the END of children (after columns and tables)
-func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement, inheritedWith []ast.Expression, depth int) {
+func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement, inheritedWith []ast.Expression, depth int, atEnd bool) {
 	sq, ok := stmt.(*ast.SelectQuery)
 	if !ok {
 		// Not a SelectQuery, output normally
@@ -101,6 +101,14 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 		}
 		cp := *sq
 		cp.With = merged
+		Node(sb, &cp, depth)
+		return
+	}
+
+	if !atEnd {
+		// WITH ... INSERT: ClickHouse 26 prints the WITH clause first
+		cp := *sq
+		cp.With = inheritedWith
 		Node(sb, &cp, depth)
 		return
 	}
@@ -241,7 +249,7 @@ func ExplainSelectWithInheritedWith(sb *strings.Builder, stmt ast.Statement, inh
 	case *ast.SelectIntersectExceptQuery:
 		explainSelectIntersectExceptQueryWithInheritedWith(sb, s, inheritedWith, depth)
 	case *ast.SelectQuery:
-		explainSelectQueryWithInheritedWith(sb, s, inheritedWith, depth)
+		explainSelectQueryWithInheritedWith(sb, s, inheritedWith, depth, false)
 	default:
 		Node(sb, stmt, depth)
 	}
@@ -367,7 +375,7 @@ func explainSelectWithUnionQuery(sb *strings.Builder, n *ast.SelectWithUnionQuer
 	for i, sel := range groupedSelects {
 		if i > 0 && len(inheritedWith) > 0 {
 			// Subsequent operands inherit the WITH clause from the first operand
-			explainSelectQueryWithInheritedWith(sb, sel, inheritedWith, depth+2)
+			explainSelectQueryWithInheritedWith(sb, sel, inheritedWith, depth+2, true)
 		} else {
 			Node(sb, sel, depth+2)
 		}
@@ -809,16 +817,17 @@ func groupSelectsByUnionMode(selects []ast.Statement, unionModes []string) []ast
 
 	// Find the last DISTINCT->ALL transition
 	// A transition occurs when a non-ALL mode (DISTINCT or bare "") is followed by ALL
+	// The rightmost DISTINCT absorbs everything to its left; if it is the
+	// last operator the whole list is one DISTINCT union and stays flat.
 	modeChangeIdx := -1
-	for i := 1; i < len(unionModes); i++ {
-		prevMode := normalizeMode(unionModes[i-1])
-		currMode := normalizeMode(unionModes[i])
-		// Check for non-ALL -> ALL transition
-		// Non-ALL means DISTINCT or "" (bare UNION, which defaults to DISTINCT)
-		if currMode == "ALL" && prevMode != "ALL" {
-			modeChangeIdx = i
-			// Continue to find the LAST such transition
+	lastDistinct := -1
+	for i := range unionModes {
+		if normalizeMode(unionModes[i]) != "ALL" {
+			lastDistinct = i
 		}
+	}
+	if lastDistinct >= 0 && lastDistinct < len(unionModes)-1 {
+		modeChangeIdx = lastDistinct + 1
 	}
 
 	// If no DISTINCT->ALL transition found, return as-is

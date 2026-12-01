@@ -734,6 +734,11 @@ func (p *Parser) continueSelectWithUnion(query *ast.SelectWithUnionQuery, firstI
 				for _, s := range nested.Selects {
 					query.Selects = append(query.Selects, s)
 				}
+				// Keep the operand's own modes so the printer can regroup
+				// (a UNION DISTINCT b) UNION ALL c.
+				if unionHasDistinct(nested) && len(nested.UnionModes) == len(nested.Selects)-1 {
+					query.UnionModes = append(query.UnionModes, nested.UnionModes...)
+				}
 			}
 		} else {
 			query.Selects = append(query.Selects, firstItem)
@@ -1499,8 +1504,8 @@ func (p *Parser) parseWithClause() []ast.Expression {
 			if p.currentIs(token.LPAREN) {
 				// Could be CTE: name AS (subquery) OR could be name AS (expr)
 				p.nextToken()
-				if p.isQueryStart() {
-					// Standard CTE: name AS (SELECT...)
+				if p.isQueryStart() || (p.currentIs(token.LPAREN) && (p.peekIs(token.SELECT) || p.peekIs(token.WITH))) {
+					// Standard CTE: name AS (SELECT...) or name AS ((SELECT ...) UNION ...)
 					subquery := p.parseSelectWithUnion()
 					if !p.expect(token.RPAREN) {
 						return nil
@@ -1632,8 +1637,21 @@ func (p *Parser) isNaturalJoin() bool {
 	return false
 }
 
+// isLocalJoin reports whether LOCAL starts a join (LOCAL [INNER|LEFT|...] JOIN).
+func (p *Parser) isLocalJoin() bool {
+	if !p.currentIs(token.LOCAL) {
+		return false
+	}
+	switch p.peek.Token {
+	case token.JOIN, token.INNER, token.LEFT, token.RIGHT, token.FULL, token.CROSS,
+		token.ANY, token.ALL, token.ASOF, token.SEMI, token.ANTI, token.PASTE:
+		return true
+	}
+	return false
+}
+
 func (p *Parser) isJoinKeyword() bool {
-	if p.isNaturalJoin() {
+	if p.isNaturalJoin() || p.isLocalJoin() {
 		return true
 	}
 	switch p.current.Token {
@@ -1688,6 +1706,8 @@ func (p *Parser) parseTableElementWithJoin() *ast.TablesInSelectQueryElement {
 	// Parse join modifiers
 	if p.currentIs(token.GLOBAL) {
 		join.Global = true
+		p.nextToken()
+	} else if p.isLocalJoin() {
 		p.nextToken()
 	}
 	// NATURAL JOIN: no ON/USING, printed as an empty TableJoin
@@ -1900,7 +1920,7 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 			expr.Alias = p.current.Value
 			p.nextToken()
 		}
-	} else if (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && !p.isKeywordForClause() && !p.currentIs(token.FINAL) && !p.currentIs(token.SAMPLE) {
+	} else if (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && !p.isKeywordForClause() && !p.currentIs(token.FINAL) && !p.currentIs(token.SAMPLE) && !p.isStreamClause() {
 		// Don't consume PARALLEL as alias if followed by WITH (parallel query syntax)
 		if p.currentIs(token.PARALLEL) && p.peekIs(token.WITH) {
 			return expr
@@ -1947,7 +1967,76 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 		}
 	}
 
+	if p.isStreamClause() {
+		expr.Stream = p.parseStreamSettings()
+	}
+
 	return expr
+}
+
+// isStreamClause reports whether the current token starts a STREAM clause.
+func (p *Parser) isStreamClause() bool {
+	if !p.currentIs(token.IDENT) || !strings.EqualFold(p.current.Value, "STREAM") {
+		return false
+	}
+	switch p.peek.Token {
+	case token.EOF, token.SEMICOLON, token.RPAREN, token.WHERE, token.GROUP, token.ORDER, token.LIMIT,
+		token.SETTINGS, token.FORMAT, token.UNION, token.EXCEPT, token.INTERSECT, token.JOIN,
+		token.INNER, token.LEFT, token.RIGHT, token.FULL, token.CROSS, token.COMMA, token.PREWHERE,
+		token.HAVING, token.ARRAY, token.GLOBAL:
+		return true
+	case token.IDENT:
+		switch strings.ToUpper(p.peek.Value) {
+		case "BOUNDED", "UNORDERED", "CURSOR", "WATERMARK":
+			return true
+		}
+	}
+	return false
+}
+
+// parseStreamSettings parses STREAM [BOUNDED] [UNORDERED] [CURSOR {...}]
+// [WATERMARK FOR col AS expr [IDLE_TIMEOUT INTERVAL n unit]].
+func (p *Parser) parseStreamSettings() *ast.StreamSettings {
+	st := &ast.StreamSettings{}
+	p.nextToken() // skip STREAM
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "BOUNDED") {
+		p.nextToken()
+	}
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "UNORDERED") {
+		p.nextToken()
+	}
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "CURSOR") {
+		p.nextToken()
+		// The cursor object {'k': {...}} lexes as a parameter token that
+		// stops at the first closing brace; skip the remaining ones.
+		if p.currentIs(token.PARAM) {
+			open := strings.Count(p.current.Value, "{") - strings.Count(p.current.Value, "}")
+			p.nextToken()
+			for ; open > 0 && p.currentIs(token.RBRACE); open-- {
+				p.nextToken()
+			}
+		}
+	}
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "WATERMARK") {
+		p.nextToken()
+		if p.currentIs(token.FOR) {
+			p.nextToken()
+			p.parseIdentifierName()
+			if p.currentIs(token.AS) {
+				p.nextToken()
+				st.Watermark = p.parseExpression(LOWEST)
+			}
+		}
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "IDLE_TIMEOUT") {
+			p.nextToken()
+			if p.currentIs(token.INTERVAL) {
+				p.nextToken()
+				p.nextToken() // number
+				p.nextToken() // unit
+			}
+		}
+	}
+	return st
 }
 
 func (p *Parser) isKeywordForClause() bool {
@@ -2192,8 +2281,8 @@ func (p *Parser) parseInsert() *ast.InsertQuery {
 		}
 	}
 
-	// Parse column list
-	if p.currentIs(token.LPAREN) {
+	// Parse column list (but not a parenthesized SELECT)
+	if p.currentIs(token.LPAREN) && !p.peekIs(token.SELECT) && !p.peekIs(token.WITH) && !p.peekIs(token.LPAREN) {
 		p.nextToken()
 		// Check for special column expressions (*, table.*, COLUMNS(...), with EXCEPT/APPLY/REPLACE)
 		if p.currentIs(token.ASTERISK) || p.isColumnsFunction() ||
@@ -2315,7 +2404,7 @@ func (p *Parser) parseInsert() *ast.InsertQuery {
 				break
 			}
 		}
-	} else if p.isQueryStart() {
+	} else if p.isQueryStart() || (p.currentIs(token.LPAREN) && (p.peekIs(token.SELECT) || p.peekIs(token.WITH) || p.peekIs(token.LPAREN))) {
 		ins.Select = p.parseSelectWithUnion()
 		// If the SELECT has settings, mark the INSERT as having settings too
 		if ins.Select != nil {
@@ -3634,12 +3723,7 @@ func (p *Parser) parseCreateUser(create *ast.CreateQuery) {
 			continue
 		}
 		if p.isValidUntil() {
-			p.nextToken()
-			p.nextToken()
-			if p.currentIs(token.STRING) {
-				create.UserValidUntil = p.current.Value
-				p.nextToken()
-			}
+			create.UserValidUntil = p.parseValidUntilValue()
 			continue
 		}
 		p.nextToken()
@@ -3712,12 +3796,7 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 			continue
 		}
 		if p.isValidUntil() {
-			p.nextToken()
-			p.nextToken()
-			if p.currentIs(token.STRING) {
-				create.UserValidUntil = p.current.Value
-				p.nextToken()
-			}
+			create.UserValidUntil = p.parseValidUntilValue()
 			continue
 		}
 		p.nextToken()
@@ -3728,7 +3807,20 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 
 func (p *Parser) isValidUntil() bool {
 	return p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "VALID") &&
-		p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "UNTIL")
+		(p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "UNTIL") || p.peekIs(token.FOR))
+}
+
+// parseValidUntilValue parses VALID UNTIL 'datetime' or VALID FOR interval.
+func (p *Parser) parseValidUntilValue() ast.Expression {
+	p.nextToken() // VALID
+	isFor := p.currentIs(token.FOR)
+	p.nextToken() // UNTIL / FOR
+	if !isFor && p.currentIs(token.STRING) {
+		lit := &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value}
+		p.nextToken()
+		return lit
+	}
+	return p.parseExpression(LOWEST)
 }
 
 // parseAuthValidUntil attaches a VALID UNTIL right after an authentication
@@ -3737,15 +3829,14 @@ func (p *Parser) parseAuthValidUntil(create *ast.CreateQuery) {
 	if !p.isValidUntil() {
 		return
 	}
-	p.nextToken()
-	p.nextToken()
-	if p.currentIs(token.STRING) {
-		if create.AuthValidUntil == nil {
-			create.AuthValidUntil = map[int]string{}
-		}
-		create.AuthValidUntil[len(create.AuthenticationValues)-1] = p.current.Value
-		p.nextToken()
+	v := p.parseValidUntilValue()
+	if v == nil {
+		return
 	}
+	if create.AuthValidUntil == nil {
+		create.AuthValidUntil = map[int]ast.Expression{}
+	}
+	create.AuthValidUntil[len(create.AuthenticationValues)-1] = v
 }
 
 func (p *Parser) parseCreateGeneric(create *ast.CreateQuery) {
@@ -4060,10 +4151,15 @@ func (p *Parser) parseShowCreateRowPolicy(pos token.Position) *ast.ShowCreateRow
 		p.nextToken()
 	}
 
-	// Skip tokens until FORMAT or end of statement
+	// A name without ON is a short name, which matches a set of policies
+	hasOn := false
 	for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) && !p.currentIs(token.FORMAT) {
+		if p.currentIs(token.ON) {
+			hasOn = true
+		}
 		p.nextToken()
 	}
+	query.Plural = !hasOn
 
 	// Parse FORMAT clause if present
 	if p.currentIs(token.FORMAT) {
@@ -4075,6 +4171,71 @@ func (p *Parser) parseShowCreateRowPolicy(pos token.Position) *ast.ShowCreateRow
 	}
 
 	return query
+}
+
+// showCreatePluralKeyword parses the plural entity keyword of SHOW CREATE
+// USERS, ROLES, QUOTAS, PROFILES or POLICIES.
+func (p *Parser) showCreatePluralKeyword() string {
+	if !p.currentIs(token.IDENT) && !p.currentIs(token.SETTINGS) {
+		return ""
+	}
+	upper := strings.ToUpper(p.current.Value)
+	next := ""
+	if p.peekIs(token.IDENT) {
+		next = strings.ToUpper(p.peek.Value)
+	}
+	switch {
+	case upper == "USERS" || upper == "ROLES" || upper == "QUOTAS":
+		p.nextToken()
+		return upper
+	case upper == "POLICIES":
+		p.nextToken()
+		return "ROW POLICIES"
+	case upper == "PROFILES":
+		p.nextToken()
+		return "SETTINGS PROFILES"
+	case (upper == "ROW" || upper == "MASKING") && next == "POLICIES",
+		upper == "SETTINGS" && next == "PROFILES":
+		p.nextToken()
+		p.nextToken()
+		if upper == "SETTINGS" {
+			return "SETTINGS PROFILES"
+		}
+		return upper + " POLICIES"
+	}
+	return ""
+}
+
+// parseAccessEntitiesTail skips the entity filters of SHOW USERS/ROLES/...
+// and parses INTO OUTFILE, FORMAT and SETTINGS.
+func (p *Parser) parseAccessEntitiesTail(query *ast.ShowAccessEntitiesQuery) {
+	for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) && !p.currentIs(token.FORMAT) &&
+		!p.currentIs(token.INTO) && !p.currentIs(token.SETTINGS) {
+		p.nextToken()
+	}
+	for {
+		switch {
+		case p.currentIs(token.INTO) && strings.EqualFold(p.peek.Value, "OUTFILE"):
+			p.nextToken()
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				query.OutFile = p.current.Value
+				p.nextToken()
+			}
+		case p.currentIs(token.FORMAT):
+			p.nextToken()
+			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
+				query.Format = p.current.Value
+				p.nextToken()
+			}
+		case p.currentIs(token.SETTINGS):
+			query.HasSettings = true
+			p.nextToken()
+			p.parseSettingsList()
+		default:
+			return
+		}
+	}
 }
 
 func (p *Parser) parseCreateRole(pos token.Position) *ast.CreateRoleQuery {
@@ -4984,8 +5145,10 @@ func (p *Parser) parseColumnDeclarationAfterName(col *ast.ColumnDeclaration) *as
 	// COMMENT indicates we go straight to comment (no type)
 	isCodec := p.currentIs(token.IDENT) && (strings.ToUpper(p.current.Value) == "CODEC" || strings.ToUpper(p.current.Value) == "EPHEMERAL")
 	isAutoInc := p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "AUTO_INCREMENT")
+	isStats := p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "STATISTICS") && p.peekIs(token.LPAREN)
 	if p.currentIs(token.DEFAULT) || p.currentIs(token.MATERIALIZED) || p.currentIs(token.ALIAS) || isCodec || p.currentIs(token.COMMENT) ||
-		isAutoInc || p.currentIs(token.TTL) || (p.currentIs(token.PRIMARY) && p.peekIs(token.KEY)) {
+		isAutoInc || p.currentIs(token.TTL) || (p.currentIs(token.PRIMARY) && p.peekIs(token.KEY)) || isStats ||
+		p.currentIs(token.COLLATE) || (p.currentIs(token.SETTINGS) && p.peekIs(token.LPAREN)) {
 		// Type is omitted, skip to parsing below
 	} else {
 		// Parse data type
@@ -5001,8 +5164,8 @@ func (p *Parser) parseColumnDeclarationAfterName(col *ast.ColumnDeclaration) *as
 	// Handle COLLATE clause (MySQL compatibility, e.g., varchar(255) COLLATE binary)
 	if p.currentIs(token.COLLATE) {
 		p.nextToken()
-		// Skip collation name
-		if p.currentIs(token.IDENT) || p.currentIs(token.STRING) {
+		if p.currentIs(token.IDENT) || p.currentIs(token.STRING) || p.current.Token.IsKeyword() {
+			col.Collation = p.current.Value
 			p.nextToken()
 		}
 	}
@@ -5084,9 +5247,10 @@ func (p *Parser) parseColumnDeclarationAfterName(col *ast.ColumnDeclaration) *as
 		case p.currentIs(token.TTL) && col.TTL == nil:
 			p.nextToken()
 			col.TTL = p.parseExpression(LOWEST)
-		case p.currentIs(token.COLLATE):
+		case p.currentIs(token.COLLATE) && col.Collation == "":
 			p.nextToken()
-			if p.currentIs(token.IDENT) || p.currentIs(token.STRING) {
+			if p.currentIs(token.IDENT) || p.currentIs(token.STRING) || p.current.Token.IsKeyword() {
+				col.Collation = p.current.Value
 				p.nextToken()
 			}
 		case p.currentIs(token.PRIMARY) && p.peekIs(token.KEY) && !col.PrimaryKey:
@@ -7050,6 +7214,11 @@ func (p *Parser) parseUpdate() *ast.UpdateQuery {
 		update.Where = p.parseExpression(LOWEST)
 	}
 
+	if p.currentIs(token.SETTINGS) {
+		p.nextToken()
+		update.Settings = p.parseSettingsList()
+	}
+
 	return update
 }
 
@@ -7245,17 +7414,7 @@ func (p *Parser) parseShow() ast.Statement {
 
 	if kw := p.showAccessEntitiesKeyword(); kw != "" {
 		query := &ast.ShowAccessEntitiesQuery{Position: pos, Keyword: kw}
-		// Skip ON table filters until FORMAT or end of statement
-		for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) && !p.currentIs(token.FORMAT) {
-			p.nextToken()
-		}
-		if p.currentIs(token.FORMAT) {
-			p.nextToken()
-			if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
-				query.Format = p.current.Value
-				p.nextToken()
-			}
-		}
+		p.parseAccessEntitiesTail(query)
 		return query
 	}
 
@@ -7293,6 +7452,11 @@ func (p *Parser) parseShow() ast.Statement {
 		p.nextToken()
 	case token.CREATE:
 		p.nextToken()
+		if kw := p.showCreatePluralKeyword(); kw != "" {
+			query := &ast.ShowAccessEntitiesQuery{Position: pos, Keyword: "CREATE " + kw}
+			p.parseAccessEntitiesTail(query)
+			return query
+		}
 		if p.currentIs(token.DATABASE) {
 			show.ShowType = ast.ShowCreateDB
 			p.nextToken()
@@ -7715,10 +7879,17 @@ func (p *Parser) parseOptimize() *ast.OptimizeQuery {
 		}
 	}
 
-	// Handle SETTINGS
-	if p.currentIs(token.SETTINGS) {
-		p.nextToken()
-		opt.Settings = p.parseSettingsList()
+	// FORMAT and SETTINGS, in either order
+	for i := 0; i < 2; i++ {
+		if p.currentIs(token.FORMAT) {
+			p.nextToken()
+			opt.Format = p.current.Value
+			p.nextToken()
+		}
+		if p.currentIs(token.SETTINGS) {
+			p.nextToken()
+			opt.Settings = p.parseSettingsList()
+		}
 	}
 
 	return opt
@@ -9223,6 +9394,20 @@ func (p *Parser) parseBackup() *ast.BackupQuery {
 	return backup
 }
 
+// skipRestoreRename skips "AS [db.]new_name" after a RESTORE element; the
+// new name does not appear in EXPLAIN AST.
+func (p *Parser) skipRestoreRename() {
+	if !p.currentIs(token.AS) {
+		return
+	}
+	p.nextToken()
+	p.parseIdentifierName()
+	if p.currentIs(token.DOT) {
+		p.nextToken()
+		p.parseIdentifierName()
+	}
+}
+
 func (p *Parser) parseRestore() *ast.RestoreQuery {
 	restore := &ast.RestoreQuery{
 		Position: p.current.Pos,
@@ -9241,9 +9426,11 @@ func (p *Parser) parseRestore() *ast.RestoreQuery {
 		} else {
 			restore.Table = name
 		}
+		p.skipRestoreRename()
 	} else if p.currentIs(token.DATABASE) {
 		p.nextToken()
 		restore.Database = p.parseIdentifierName()
+		p.skipRestoreRename()
 	} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "DICTIONARY" {
 		p.nextToken()
 		restore.Dictionary = p.parseIdentifierName()
@@ -9943,6 +10130,16 @@ func withoutAlias(expr ast.Expression) ast.Expression {
 	c.Elem().Set(v.Elem())
 	c.Elem().FieldByName("Alias").SetString("")
 	return c.Interface().(ast.Expression)
+}
+
+// unionHasDistinct reports whether any of q's set operations is DISTINCT.
+func unionHasDistinct(q *ast.SelectWithUnionQuery) bool {
+	for _, m := range q.UnionModes {
+		if strings.HasSuffix(m, "DISTINCT") {
+			return true
+		}
+	}
+	return false
 }
 
 // isQueryStart reports whether the current token starts a query: SELECT,

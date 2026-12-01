@@ -301,7 +301,13 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		fmt.Fprintf(sb, "%sCreateQuery %s (children %d)\n", indent, EscapeIdentifier(name), children)
 		fmt.Fprintf(sb, "%s Identifier %s\n", indent, EscapeIdentifier(name))
 	}
-	if len(n.Columns) > 0 || len(n.Indexes) > 0 || len(n.Projections) > 0 || len(n.Constraints) > 0 {
+	if viewColumnAliases(n) {
+		// CREATE VIEW v (x, y) AS ...: a list of column names
+		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Columns))
+		for _, col := range n.Columns {
+			fmt.Fprintf(sb, "%s  Identifier %s\n", indent, col.Name)
+		}
+	} else if len(n.Columns) > 0 || len(n.Indexes) > 0 || len(n.Projections) > 0 || len(n.Constraints) > 0 {
 		childrenCount := 0
 		if len(n.Columns) > 0 {
 			childrenCount++
@@ -483,7 +489,11 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			if len(n.Engine.Parameters) > 0 {
 				fmt.Fprintf(sb, "%s Function %s (children 1)\n", storageIndent, n.Engine.Name)
 				fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(n.Engine.Parameters))
-				for _, param := range maskEngineSecrets(n.Engine.Name, n.Engine.Parameters) {
+				params := maskEngineSecrets(n.Engine.Name, n.Engine.Parameters)
+				if n.CreateDatabase {
+					params = maskDatabaseEngineSecrets(n.Engine.Name, n.Engine.Parameters)
+				}
+				for _, param := range params {
 					Node(sb, param, storageChildDepth+2)
 				}
 			} else {
@@ -1466,6 +1476,23 @@ func explainNameTypePair(sb *strings.Builder, n *ast.NameTypePair, indent string
 }
 
 func explainParameter(sb *strings.Builder, n *ast.Parameter, indent string) {
+	if substituteNullParams && n.Name != "" && n.Type != nil {
+		typ := FormatDataType(n.Type)
+		if strings.HasPrefix(typ, "Nullable(") || strings.HasPrefix(typ, "LowCardinality(Nullable(") {
+			// An unset Nullable parameter is replaced with NULL
+			fmt.Fprintf(sb, "%sFunction _CAST (children 1)\n", indent)
+			fmt.Fprintf(sb, "%s ExpressionList (children 2)\n", indent)
+			fmt.Fprintf(sb, "%s  Literal NULL\n", indent)
+			fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, typ)
+			return
+		}
+	}
+	if n.Name != "" && n.Type != nil && n.Type.Name == "Identifier" && len(n.Type.Parameters) == 0 {
+		// {name:Identifier} is an identifier whose name is the parameter
+		fmt.Fprintf(sb, "%sIdentifier  (children 1)\n", indent)
+		fmt.Fprintf(sb, "%s QueryParameter %s:Identifier\n", indent, n.Name)
+		return
+	}
 	if n.Name != "" {
 		if n.Type != nil {
 			fmt.Fprintf(sb, "%sQueryParameter %s:%s\n", indent, n.Name, FormatDataType(n.Type))
@@ -1722,6 +1749,8 @@ func explainBackupQuery(sb *strings.Builder, n *ast.BackupQuery, indent string) 
 
 	// Output target function (e.g., Null, Disk('path'), Memory('b1'))
 	if n.Target != nil {
+		n := *n
+		n.Target = maskBackupLocator(n.Target)
 		if len(n.Target.Arguments) > 0 {
 			fmt.Fprintf(sb, "%s Function %s (children 1)\n", indent, n.Target.Name)
 			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Target.Arguments))
@@ -1762,6 +1791,8 @@ func explainRestoreQuery(sb *strings.Builder, n *ast.RestoreQuery, indent string
 
 	// Output source function (e.g., Null, Disk('path'), Memory('b1'))
 	if n.Source != nil {
+		n := *n
+		n.Source = maskBackupLocator(n.Source)
 		if len(n.Source.Arguments) > 0 {
 			fmt.Fprintf(sb, "%s Function %s (children 1)\n", indent, n.Source.Name)
 			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Source.Arguments))
@@ -2415,6 +2446,9 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 	if hasSettings {
 		children++
 	}
+	if n.Format != "" {
+		children++
+	}
 
 	if n.Database != "" {
 		// Database-qualified: OptimizeQuery db table (children N)
@@ -2450,6 +2484,9 @@ func explainOptimizeQuery(sb *strings.Builder, n *ast.OptimizeQuery, indent stri
 		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
 	}
 	fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Table)
+	if n.Format != "" {
+		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+	}
 	if hasSettings {
 		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
@@ -2562,6 +2599,8 @@ func explainKillQuery(sb *strings.Builder, n *ast.KillQuery, indent string, dept
 			funcName = "Function_" + opName
 		case *ast.FunctionCall:
 			funcName = "Function_" + expr.Name
+		case *ast.Literal:
+			funcName = "Literal_" + FormatLiteral(expr)
 		default:
 			funcName = "Function"
 		}
@@ -2571,9 +2610,7 @@ func explainKillQuery(sb *strings.Builder, n *ast.KillQuery, indent string, dept
 	if n.Sync {
 		mode = "SYNC"
 	}
-	if n.Test {
-		mode = "TEST"
-	}
+	// TEST is not part of the node ID
 
 	// Count children: WHERE expression + FORMAT identifier + Settings
 	children := 0
@@ -2758,6 +2795,9 @@ func explainUpdateQuery(sb *strings.Builder, n *ast.UpdateQuery, indent string, 
 
 	// Count children: always 3 (identifier, where condition, assignments)
 	children := 3
+	if len(n.Settings) > 0 {
+		children++
+	}
 
 	// UpdateQuery with two spaces before table name
 	if n.Database != "" {
@@ -2778,6 +2818,9 @@ func explainUpdateQuery(sb *strings.Builder, n *ast.UpdateQuery, indent string, 
 	fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Assignments))
 	for _, assign := range n.Assignments {
 		Node(sb, assign, depth+2)
+	}
+	if len(n.Settings) > 0 {
+		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
 }
 
@@ -3010,8 +3053,8 @@ func explainCreateUser(sb *strings.Builder, n *ast.CreateQuery, indent string) {
 		}
 	}
 	// Without a password value, VALID UNTIL belongs to the authentication data
-	authValidUntil := n.HasAuthenticationData && len(n.AuthenticationValues) == 0 && n.SSHKeyCount == 0 && n.UserValidUntil != ""
-	if n.UserValidUntil != "" && !authValidUntil {
+	authValidUntil := n.HasAuthenticationData && len(n.AuthenticationValues) == 0 && n.SSHKeyCount == 0 && n.UserValidUntil != nil
+	if n.UserValidUntil != nil && !authValidUntil {
 		children++
 	}
 	if children == 0 {
@@ -3031,7 +3074,7 @@ func explainCreateUser(sb *strings.Builder, n *ast.CreateQuery, indent string) {
 				}
 				fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(val))
 				if hasValidUntil {
-					fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(validUntil))
+					Node(sb, validUntil, len(indent)+2)
 				}
 			}
 		} else if n.SSHKeyCount > 0 {
@@ -3042,13 +3085,13 @@ func explainCreateUser(sb *strings.Builder, n *ast.CreateQuery, indent string) {
 			}
 		} else if authValidUntil {
 			fmt.Fprintf(sb, "%s AuthenticationData (children 1)\n", indent)
-			fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(n.UserValidUntil))
+			Node(sb, n.UserValidUntil, len(indent)+2)
 		} else {
 			fmt.Fprintf(sb, "%s AuthenticationData\n", indent)
 		}
 	}
-	if n.UserValidUntil != "" && !authValidUntil {
-		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.UserValidUntil))
+	if n.UserValidUntil != nil && !authValidUntil {
+		Node(sb, n.UserValidUntil, len(indent)+1)
 	}
 }
 
@@ -3065,4 +3108,18 @@ func engineDropsQuerySettings(engine string) bool {
 		return true
 	}
 	return false
+}
+
+// viewColumnAliases reports whether a view's column list only names columns.
+func viewColumnAliases(n *ast.CreateQuery) bool {
+	if n.View == "" || len(n.Columns) == 0 || len(n.Indexes) > 0 || len(n.Projections) > 0 || len(n.Constraints) > 0 {
+		return false
+	}
+	for _, c := range n.Columns {
+		if c.Type != nil || c.Default != nil || c.Codec != nil || c.TTL != nil || c.Comment != "" ||
+			c.PrimaryKey || len(c.Statistics) > 0 || len(c.Settings) > 0 || c.Nullable != nil {
+			return false
+		}
+	}
+	return true
 }

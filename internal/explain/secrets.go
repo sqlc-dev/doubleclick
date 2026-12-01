@@ -106,8 +106,19 @@ func argIsLiteral(e ast.Expression) bool {
 	if isSettingsArg(e) {
 		return false
 	}
-	_, ok := e.(*ast.Literal)
-	return ok
+	lit, ok := e.(*ast.Literal)
+	if !ok {
+		return false
+	}
+	// An array or tuple with non-literal elements is a function call in ClickHouse
+	if elems, isList := lit.Value.([]ast.Expression); isList && (lit.Type == ast.LiteralArray || lit.Type == ast.LiteralTuple) {
+		for _, el := range elems {
+			if _, isLit := el.(*ast.Literal); isLit && !argIsLiteral(el) || !isLiteralLike(el) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func argIsIdentifier(e ast.Expression) bool {
@@ -875,6 +886,9 @@ func (f *secretFinder) findOrdinaryFunction() {
 	case name == "sipHash64Keyed" || name == "sipHash128Keyed" || name == "sipHash128ReferenceKeyed":
 		f.markSecret(0, false)
 		return
+	case name == "bigquery":
+		f.findBigQuery()
+		return
 	}
 
 	var find func()
@@ -914,6 +928,10 @@ func (f *secretFinder) findOrdinaryFunction() {
 }
 
 func (f *secretFinder) findTableEngine() {
+	if f.name == "BigQuery" {
+		f.findBigQuery()
+		return
+	}
 	var find func()
 	switch f.name {
 	case "ExternalDistributed":
@@ -1104,6 +1122,28 @@ func hideLiteralsInSubtree(e ast.Expression) ast.Expression {
 	case *ast.UnaryExpr:
 		c := *n
 		c.Operand = hideLiteralsInSubtree(n.Operand)
+		return &c
+	case *ast.InExpr:
+		c := *n
+		c.Expr = hideLiteralsInSubtree(n.Expr)
+		if n.List != nil {
+			allLiterals := true
+			for _, el := range n.List {
+				if !isLiteralLike(el) {
+					allLiterals = false
+				}
+			}
+			if allLiterals {
+				// The list is one tuple literal in ClickHouse
+				c.List = []ast.Expression{stringLiteral(hiddenValue)}
+				c.TrailingComma = false
+			} else {
+				c.List = make([]ast.Expression, len(n.List))
+				for i, el := range n.List {
+					c.List[i] = hideLiteralsInSubtree(el)
+				}
+			}
+		}
 		return &c
 	}
 	return e

@@ -111,10 +111,7 @@ func explainLiteral(sb *strings.Builder, n *ast.Literal, indent string, depth in
 			for _, e := range exprs {
 				// Check for parenthesized literals
 				if lit, isLit := e.(*ast.Literal); isLit {
-					if lit.Parenthesized {
-						hasParenthesizedElement = true
-						break
-					}
+					// ClickHouse 26 folds parenthesized literals into the tuple literal
 					// Nested tuples that contain only primitive literals are OK
 					if lit.Type == ast.LiteralTuple {
 						if !containsOnlyPrimitiveLiteralsWithUnary(lit) {
@@ -175,9 +172,7 @@ func explainLiteral(sb *strings.Builder, n *ast.Literal, indent string, depth in
 			for _, e := range exprs {
 				if lit, ok := e.(*ast.Literal); ok {
 					// Parenthesized elements require Function array format
-					if lit.Parenthesized {
-						shouldUseFunctionArray = true
-					}
+
 					if lit.Type == ast.LiteralArray {
 						hasNestedArrays = true
 						// Check if inner array needs Function array format:
@@ -300,11 +295,9 @@ func containsOnlyArraysOrTuples(exprs []ast.Expression) bool {
 // or parenthesized literals (which need Function array format)
 func containsNonLiteralExpressions(exprs []ast.Expression) bool {
 	for _, e := range exprs {
-		if lit, ok := e.(*ast.Literal); ok {
+		if _, ok := e.(*ast.Literal); ok {
 			// Parenthesized literals need Function array format
-			if lit.Parenthesized {
-				return true
-			}
+
 			continue
 		}
 		// Unary minus of a literal (negative number) is also acceptable
@@ -377,9 +370,7 @@ func containsNonLiteralExpressionsRecursive(exprs []ast.Expression) bool {
 	for _, e := range exprs {
 		if lit, ok := e.(*ast.Literal); ok {
 			// Parenthesized literals need Function array format
-			if lit.Parenthesized {
-				return true
-			}
+
 			if lit.Type == ast.LiteralArray {
 				if innerExprs, ok := lit.Value.([]ast.Expression); ok {
 					// Recursively check nested arrays
