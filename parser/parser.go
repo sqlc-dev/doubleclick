@@ -7096,8 +7096,10 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	}
 
 	// Parse optional table name for commands like SYNC REPLICA table
-	// Table names can be keywords like "system" or dotted like "system.one"
-	if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
+	// Table names can be keywords like "system" or dotted like "system.one".
+	// Dictionary names can also be string literals: RELOAD DICTIONARY 'name'.
+	if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() ||
+		(p.currentIs(token.STRING) && strings.HasSuffix(strings.ToUpper(sys.Command), "RELOAD DICTIONARY")) {
 		tableName := p.current.Value
 		p.nextToken()
 		if p.currentIs(token.DOT) {
