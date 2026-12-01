@@ -428,15 +428,12 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			}
 		}
 		if n.Engine != nil {
-			if n.Engine.HasParentheses {
-				fmt.Fprintf(sb, "%s Function %s (children %d)\n", storageIndent, n.Engine.Name, 1)
-				if len(n.Engine.Parameters) > 0 {
-					fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(n.Engine.Parameters))
-					for _, param := range n.Engine.Parameters {
-						Node(sb, param, storageChildDepth+2)
-					}
-				} else {
-					fmt.Fprintf(sb, "%s  ExpressionList\n", storageIndent)
+			// ClickHouse 26 prints ENGINE = X() the same as ENGINE = X.
+			if len(n.Engine.Parameters) > 0 {
+				fmt.Fprintf(sb, "%s Function %s (children 1)\n", storageIndent, n.Engine.Name)
+				fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(n.Engine.Parameters))
+				for _, param := range n.Engine.Parameters {
+					Node(sb, param, storageChildDepth+2)
 				}
 			} else {
 				fmt.Fprintf(sb, "%s Function %s\n", storageIndent, n.Engine.Name)
@@ -577,15 +574,12 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		fmt.Fprintf(sb, "%s ViewTargets (children 1)\n", indent)
 		fmt.Fprintf(sb, "%s  Storage definition (children %d)\n", indent, storageChildren)
 		// Output the engine
-		if n.InnerEngine.HasParentheses {
+		// ClickHouse 26 prints ENGINE = X() the same as ENGINE = X.
+		if len(n.InnerEngine.Parameters) > 0 {
 			fmt.Fprintf(sb, "%s   Function %s (children 1)\n", indent, n.InnerEngine.Name)
-			if len(n.InnerEngine.Parameters) > 0 {
-				fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, len(n.InnerEngine.Parameters))
-				for _, param := range n.InnerEngine.Parameters {
-					Node(sb, param, depth+5)
-				}
-			} else {
-				fmt.Fprintf(sb, "%s    ExpressionList\n", indent)
+			fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, len(n.InnerEngine.Parameters))
+			for _, param := range n.InnerEngine.Parameters {
+				Node(sb, param, depth+5)
 			}
 		} else {
 			fmt.Fprintf(sb, "%s   Function %s\n", indent, n.InnerEngine.Name)
@@ -1349,6 +1343,26 @@ func explainExistsTableQuery(sb *strings.Builder, n *ast.ExistsQuery, indent str
 }
 
 func explainDataType(sb *strings.Builder, n *ast.DataType, indent string, depth int) {
+	// ClickHouse 26 prints Enum types with explicit values as EnumDataType
+	// without children.
+	if isEnumWithValues(n) {
+		fmt.Fprintf(sb, "%sEnumDataType %s\n", indent, n.Name)
+		return
+	}
+	// ClickHouse 26 prints non-empty Tuple types as TupleDataType; element
+	// names are dropped and only the element types are printed.
+	if strings.EqualFold(n.Name, "Tuple") && len(n.Parameters) > 0 {
+		fmt.Fprintf(sb, "%sTupleDataType %s (children %d)\n", indent, n.Name, 1)
+		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Parameters))
+		for _, p := range n.Parameters {
+			if ntp, ok := p.(*ast.NameTypePair); ok && ntp.Type != nil {
+				Node(sb, ntp.Type, depth+2)
+			} else {
+				Node(sb, p, depth+2)
+			}
+		}
+		return
+	}
 	// If type has parameters, expand them as children
 	if len(n.Parameters) > 0 {
 		fmt.Fprintf(sb, "%sDataType %s (children %d)\n", indent, n.Name, 1)
@@ -1356,13 +1370,28 @@ func explainDataType(sb *strings.Builder, n *ast.DataType, indent string, depth 
 		for _, p := range n.Parameters {
 			Node(sb, p, depth+2)
 		}
-	} else if n.HasParentheses {
-		// Empty parentheses, e.g., Tuple()
-		fmt.Fprintf(sb, "%sDataType %s (children %d)\n", indent, n.Name, 1)
-		fmt.Fprintf(sb, "%s ExpressionList\n", indent)
 	} else {
+		// No parameters; empty parentheses such as Tuple() print the same way
 		fmt.Fprintf(sb, "%sDataType %s\n", indent, n.Name)
 	}
+}
+
+// isEnumWithValues reports whether n is an Enum type whose elements all have
+// explicit values, e.g. Enum8('a' = 1, 'b' = 2).
+func isEnumWithValues(n *ast.DataType) bool {
+	if !strings.HasPrefix(strings.ToLower(n.Name), "enum") || len(n.Parameters) == 0 {
+		return false
+	}
+	for _, p := range n.Parameters {
+		b, ok := p.(*ast.BinaryExpr)
+		if !ok || (b.Op != "=" && b.Op != "==") {
+			return false
+		}
+		if lit, ok := b.Left.(*ast.Literal); !ok || lit.Type != ast.LiteralString {
+			return false
+		}
+	}
+	return true
 }
 
 func explainObjectTypeArgument(sb *strings.Builder, n *ast.ObjectTypeArgument, indent string, depth int) {
@@ -1557,15 +1586,12 @@ func explainAttachQuery(sb *strings.Builder, n *ast.AttachQuery, indent string, 
 			fmt.Fprintf(sb, "%s ViewTargets (children 1)\n", indent)
 			fmt.Fprintf(sb, "%s  Storage definition (children %d)\n", indent, storageChildren)
 			if n.Engine != nil {
-				if n.Engine.HasParentheses {
+				// ClickHouse 26 prints ENGINE = X() the same as ENGINE = X.
+				if len(n.Engine.Parameters) > 0 {
 					fmt.Fprintf(sb, "%s   Function %s (children 1)\n", indent, n.Engine.Name)
-					if len(n.Engine.Parameters) > 0 {
-						fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
-						for _, param := range n.Engine.Parameters {
-							Node(sb, param, depth+5)
-						}
-					} else {
-						fmt.Fprintf(sb, "%s    ExpressionList\n", indent)
+					fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
+					for _, param := range n.Engine.Parameters {
+						Node(sb, param, depth+5)
 					}
 				} else {
 					fmt.Fprintf(sb, "%s   Function %s\n", indent, n.Engine.Name)
@@ -1590,15 +1616,12 @@ func explainAttachQuery(sb *strings.Builder, n *ast.AttachQuery, indent string, 
 		} else {
 			fmt.Fprintf(sb, "%s Storage definition (children %d)\n", indent, storageChildren)
 			if n.Engine != nil {
-				if n.Engine.HasParentheses {
+				// ClickHouse 26 prints ENGINE = X() the same as ENGINE = X.
+				if len(n.Engine.Parameters) > 0 {
 					fmt.Fprintf(sb, "%s  Function %s (children 1)\n", indent, n.Engine.Name)
-					if len(n.Engine.Parameters) > 0 {
-						fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
-						for _, param := range n.Engine.Parameters {
-							Node(sb, param, depth+4)
-						}
-					} else {
-						fmt.Fprintf(sb, "%s   ExpressionList\n", indent)
+					fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
+					for _, param := range n.Engine.Parameters {
+						Node(sb, param, depth+4)
 					}
 				} else {
 					fmt.Fprintf(sb, "%s  Function %s\n", indent, n.Engine.Name)
@@ -2574,8 +2597,12 @@ func explainCreateIndexQuery(sb *strings.Builder, n *ast.CreateIndexQuery, inden
 		return
 	}
 
-	// CreateIndexQuery with two spaces before table name, always 3 children
-	fmt.Fprintf(sb, "%sCreateIndexQuery  %s (children %d)\n", indent, n.Table, 3)
+	// CreateIndexQuery <db> <table>; the database adds a child
+	children := 3
+	if n.Database != "" {
+		children = 4
+	}
+	fmt.Fprintf(sb, "%sCreateIndexQuery %s %s (children %d)\n", indent, n.Database, n.Table, children)
 
 	// Child 1: Index name
 	fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.IndexName)
@@ -2599,9 +2626,13 @@ func explainCreateIndexQuery(sb *strings.Builder, n *ast.CreateIndexQuery, inden
 				Node(sb, n.Columns[0], depth+2)
 			}
 		} else {
-			// Multiple columns in parentheses: output as empty Function tuple
+			// Multiple columns in parentheses: Function tuple of the columns
+			// (ClickHouse 26; ASC/DESC modifiers are dropped)
 			fmt.Fprintf(sb, "%s  Function tuple (children 1)\n", indent)
-			fmt.Fprintf(sb, "%s   ExpressionList\n", indent)
+			fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.Columns))
+			for _, col := range n.Columns {
+				Node(sb, col, depth+4)
+			}
 		}
 	} else if len(n.Columns) == 1 {
 		// Single unparenthesized expression: output directly
@@ -2611,7 +2642,7 @@ func explainCreateIndexQuery(sb *strings.Builder, n *ast.CreateIndexQuery, inden
 		fmt.Fprintf(sb, "%s  Function tuple (children 1)\n", indent)
 		fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.Columns))
 		for _, col := range n.Columns {
-			Node(sb, col, depth+3)
+			Node(sb, col, depth+4)
 		}
 	} else {
 		// No columns - empty Function tuple
@@ -2619,13 +2650,26 @@ func explainCreateIndexQuery(sb *strings.Builder, n *ast.CreateIndexQuery, inden
 		fmt.Fprintf(sb, "%s   ExpressionList\n", indent)
 	}
 
-	// Output TYPE as Function with empty ExpressionList
+	// Output TYPE as Function; without parentheses it has no argument list
 	if n.Type != "" {
-		fmt.Fprintf(sb, "%s  Function %s (children 1)\n", indent, n.Type)
-		fmt.Fprintf(sb, "%s   ExpressionList\n", indent)
+		if !n.TypeHasParentheses {
+			fmt.Fprintf(sb, "%s  Function %s\n", indent, n.Type)
+		} else if len(n.TypeArguments) == 0 {
+			fmt.Fprintf(sb, "%s  Function %s (children 1)\n", indent, n.Type)
+			fmt.Fprintf(sb, "%s   ExpressionList\n", indent)
+		} else {
+			fmt.Fprintf(sb, "%s  Function %s (children 1)\n", indent, n.Type)
+			fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.TypeArguments))
+			for _, arg := range n.TypeArguments {
+				Node(sb, arg, depth+4)
+			}
+		}
 	}
 
-	// Child 3: Table name
+	// Remaining children: database (if any) and table name
+	if n.Database != "" {
+		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
+	}
 	fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Table)
 }
 

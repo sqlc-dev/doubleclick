@@ -23,12 +23,14 @@ import (
 const (
 	// Required ClickHouse version for generating explain files
 	// Update this when regenerating all test expectations
-	requiredVersion = "25.8.13.73"
-	requiredLTS     = "v25.8.13.73-lts"
+	requiredVersion = "26.8.51.4"
+	requiredLTS     = "v26.8.51.4-lts"
 
 	// Download URL for the static binary package
-	downloadURL = "https://github.com/ClickHouse/ClickHouse/releases/download/v25.8.13.73-lts/clickhouse-common-static-25.8.13.73-amd64.tgz"
+	downloadURL = "https://github.com/ClickHouse/ClickHouse/releases/download/v26.8.51.4-lts/clickhouse-common-static-26.8.51.4-amd64.tgz"
 )
+
+var verbose bool
 
 var (
 	clickhouseDir = ".clickhouse"
@@ -43,6 +45,7 @@ func main() {
 	serverOnly := flag.Bool("server", false, "Only ensure server is running, don't regenerate")
 	stopServer := flag.Bool("stop", false, "Stop the ClickHouse server")
 	parallel := flag.Int("j", runtime.NumCPU(), "Number of parallel workers (default: number of CPUs)")
+	flag.BoolVar(&verbose, "v", false, "Print the error for each statement ClickHouse rejects")
 	flag.Parse()
 
 	// Handle stop command
@@ -590,13 +593,6 @@ func processTest(testDir string, dryRun bool) error {
 	for i, stmt := range statements {
 		stmtNum := i + 1 // 1-indexed
 
-		explain, err := explainAST(stmt)
-		if err != nil {
-			stmtErrors = append(stmtErrors, fmt.Sprintf("stmt %d: %v", stmtNum, err))
-			// Skip statements that fail - they might be intentionally invalid
-			continue
-		}
-
 		// Output filename: explain.txt for first, explain_N.txt for N >= 2
 		var outputPath string
 		if stmtNum == 1 {
@@ -605,9 +601,43 @@ func processTest(testDir string, dryRun bool) error {
 			outputPath = filepath.Join(testDir, fmt.Sprintf("explain_%d.txt", stmtNum))
 		}
 
+		explain, err := explainAST(stmt)
+		if err != nil {
+			stmtErrors = append(stmtErrors, fmt.Sprintf("stmt %d: %v", stmtNum, err))
+			if verbose {
+				msg, _, _ := strings.Cut(err.Error(), "\n")
+				fmt.Printf("%s stmt %d: %s\n", testName, stmtNum, truncate(msg, 200))
+			}
+			// Statements that fail might be intentionally invalid. When
+			// ClickHouse rejects the syntax, remove any explain file left over
+			// from an older version that still accepted the statement. Other
+			// errors (e.g. invalid setting values) can be transient or come
+			// from evaluating SETTINGS, so keep the existing file.
+			if isSyntaxError(err) {
+				if err := os.Remove(outputPath); err != nil && !os.IsNotExist(err) {
+					return fmt.Errorf("removing stale %s: %w", outputPath, err)
+				}
+			}
+			continue
+		}
+
 		content := explain + "\n"
 		if err := os.WriteFile(outputPath, []byte(content), 0644); err != nil {
 			return fmt.Errorf("writing %s: %w", outputPath, err)
+		}
+	}
+
+	// Remove explain files for statements that no longer exist.
+	extra, err := filepath.Glob(filepath.Join(testDir, "explain_*.txt"))
+	if err != nil {
+		return err
+	}
+	for _, path := range extra {
+		n, err := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(filepath.Base(path), "explain_"), ".txt"))
+		if err == nil && n > len(statements) {
+			if err := os.Remove(path); err != nil {
+				return fmt.Errorf("removing stale %s: %w", path, err)
+			}
 		}
 	}
 
@@ -699,22 +729,31 @@ func findCommentStart(line string) int {
 // explainAST runs EXPLAIN AST on the statement using clickhouse client
 func explainAST(stmt string) (string, error) {
 	query := fmt.Sprintf("EXPLAIN AST %s", stmt)
-	cmd := exec.Command(clickhouseBin, "client", "--query", query)
 
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
-		errMsg := strings.TrimSpace(stderr.String())
-		if errMsg == "" {
-			errMsg = err.Error()
-		}
-		return "", fmt.Errorf("%s", errMsg)
+	// Use the HTTP interface rather than spawning `clickhouse client` for
+	// every statement; process startup dominated the runtime.
+	resp, err := localClient.Post(httpURL, "text/plain", strings.NewReader(query))
+	if err != nil {
+		return "", err
 	}
-
-	return strings.TrimSpace(stdout.String()), nil
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("%s", strings.TrimSpace(string(body)))
+	}
+	return strings.TrimSpace(string(body)), nil
 }
+
+// localClient talks to the local ClickHouse server. It never uses a proxy.
+var localClient = &http.Client{
+	Timeout:   time.Minute,
+	Transport: &http.Transport{Proxy: nil, MaxIdleConnsPerHost: 64},
+}
+
+const httpURL = "http://127.0.0.1:8123/"
 
 func truncate(s string, n int) string {
 	s = strings.ReplaceAll(s, "\n", " ")
@@ -723,4 +762,9 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n-3] + "..."
+}
+
+// isSyntaxError reports whether ClickHouse rejected a statement while parsing it.
+func isSyntaxError(err error) bool {
+	return strings.Contains(err.Error(), "(SYNTAX_ERROR)")
 }

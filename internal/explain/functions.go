@@ -121,11 +121,10 @@ func explainFunctionCallWithAlias(sb *strings.Builder, n *ast.FunctionCall, alia
 	if n.Parameters != nil {
 		children++ // parameters ExpressionList (even if empty, like medianGK()(x))
 	}
-	// Only count WindowDefinition as a child for inline window specs that have content
-	// Empty OVER () doesn't produce a WindowDefinition in ClickHouse EXPLAIN AST
-	// Named refs like "OVER w" are shown in the SELECT's WINDOW clause instead
-	hasNonEmptyWindowSpec := n.Over != nil && n.Over.Name == "" && windowSpecHasContent(n.Over)
-	if hasNonEmptyWindowSpec {
+	// ClickHouse 26 prints a WindowDefinition child for every inline OVER (...)
+	// clause, including OVER (). A bare named reference like OVER w has none.
+	hasInlineWindowSpec := n.Over != nil && n.Over.HasParentheses
+	if hasInlineWindowSpec {
 		children++ // WindowDefinition for OVER clause
 	}
 	// Normalize function name
@@ -212,17 +211,10 @@ func explainFunctionCallWithAlias(sb *strings.Builder, n *ast.FunctionCall, alia
 	}
 	// Window definition (for window functions with inline OVER clause)
 	// WindowDefinition is a sibling to ExpressionList, so use the same indent
-	// Only output for non-empty inline specs, not named references like "OVER w"
-	if hasNonEmptyWindowSpec {
+	// Only output for inline specs, not named references like "OVER w"
+	if hasInlineWindowSpec {
 		explainWindowSpec(sb, n.Over, indent+" ", depth+1)
 	}
-}
-
-// windowSpecHasContent returns true if the window spec has any content.
-// ClickHouse EXPLAIN AST never includes WindowDefinition nodes for window
-// functions, even when OVER clause has PARTITION BY, ORDER BY, or frame specs.
-func windowSpecHasContent(w *ast.WindowSpec) bool {
-	return false
 }
 
 // handleSpecialFunction handles special function transformations that ClickHouse does internally.
@@ -1791,25 +1783,31 @@ func extractFieldToFunction(field string) string {
 func explainWindowSpec(sb *strings.Builder, n *ast.WindowSpec, indent string, depth int) {
 	// Window spec is represented as WindowDefinition
 	// For simple cases like OVER (), just output WindowDefinition without children
-	children := 0
-	if n.Name != "" {
-		children++
+	// The parent window name (OVER (w ORDER BY x)) is not printed.
+	var startOffset, endOffset ast.Expression
+	if n.Frame != nil {
+		if n.Frame.StartBound != nil {
+			startOffset = n.Frame.StartBound.Offset
+		}
+		if n.Frame.EndBound != nil {
+			endOffset = n.Frame.EndBound.Offset
+		}
 	}
+	children := 0
 	if len(n.PartitionBy) > 0 {
 		children++
 	}
 	if len(n.OrderBy) > 0 {
 		children++
 	}
-	// Count frame offset as child if present
-	if n.Frame != nil && n.Frame.StartBound != nil && n.Frame.StartBound.Offset != nil {
+	if startOffset != nil {
+		children++
+	}
+	if endOffset != nil {
 		children++
 	}
 	if children > 0 {
 		fmt.Fprintf(sb, "%sWindowDefinition (children %d)\n", indent, children)
-		if n.Name != "" {
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Name)
-		}
 		if len(n.PartitionBy) > 0 {
 			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.PartitionBy))
 			for _, e := range n.PartitionBy {
@@ -1822,9 +1820,11 @@ func explainWindowSpec(sb *strings.Builder, n *ast.WindowSpec, indent string, de
 				explainOrderByElement(sb, o, strings.Repeat(" ", depth+2), depth+2)
 			}
 		}
-		// Frame start offset
-		if n.Frame != nil && n.Frame.StartBound != nil && n.Frame.StartBound.Offset != nil {
-			Node(sb, n.Frame.StartBound.Offset, depth+1)
+		if startOffset != nil {
+			Node(sb, startOffset, depth+1)
+		}
+		if endOffset != nil {
+			Node(sb, endOffset, depth+1)
 		}
 	} else {
 		fmt.Fprintf(sb, "%sWindowDefinition\n", indent)

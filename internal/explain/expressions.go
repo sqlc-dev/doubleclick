@@ -162,12 +162,6 @@ func explainLiteral(sb *strings.Builder, n *ast.Literal, indent string, depth in
 	// Check if this is an array with complex expressions or empty that should be rendered as Function array
 	if n.Type == ast.LiteralArray {
 		if exprs, ok := n.Value.([]ast.Expression); ok {
-			// Empty array renders as Function array with empty ExpressionList
-			if len(exprs) == 0 {
-				fmt.Fprintf(sb, "%sFunction array (children %d)\n", indent, 1)
-				fmt.Fprintf(sb, "%s ExpressionList\n", indent)
-				return
-			}
 			// Check if we should render as Function array
 			// This happens when:
 			// 1. Contains non-literal, non-negation expressions OR
@@ -193,9 +187,7 @@ func explainLiteral(sb *strings.Builder, n *ast.Literal, indent string, depth in
 						// - Contains empty arrays
 						if innerExprs, ok := lit.Value.([]ast.Expression); ok {
 							if containsNonLiteralExpressions(innerExprs) ||
-								len(innerExprs) == 0 ||
-								containsTuples(innerExprs) ||
-								containsEmptyArrays(innerExprs) {
+								containsTuples(innerExprs) {
 								nestedArraysNeedFunctionFormat = true
 							}
 						}
@@ -212,10 +204,6 @@ func explainLiteral(sb *strings.Builder, n *ast.Literal, indent string, depth in
 			// - nested arrays that need Function format (contain non-literals, tuples, or empty arrays at any depth)
 			// Note: nested arrays that are ALL single-element should still be Literal format
 			if hasNestedArrays && nestedArraysNeedFunctionFormat {
-				shouldUseFunctionArray = true
-			}
-			// Also check for empty arrays at any depth within nested arrays
-			if hasNestedArrays && containsEmptyArraysRecursive(exprs) {
 				shouldUseFunctionArray = true
 			}
 			// Also check for tuples at any depth within nested arrays
@@ -360,36 +348,6 @@ func containsTuples(exprs []ast.Expression) bool {
 	for _, e := range exprs {
 		if lit, ok := e.(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
 			return true
-		}
-	}
-	return false
-}
-
-// containsEmptyArrays checks if a slice of expressions contains any empty array literals
-func containsEmptyArrays(exprs []ast.Expression) bool {
-	for _, e := range exprs {
-		if lit, ok := e.(*ast.Literal); ok && lit.Type == ast.LiteralArray {
-			if innerExprs, ok := lit.Value.([]ast.Expression); ok && len(innerExprs) == 0 {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// containsEmptyArraysRecursive checks if any nested array at any depth is empty
-func containsEmptyArraysRecursive(exprs []ast.Expression) bool {
-	for _, e := range exprs {
-		if lit, ok := e.(*ast.Literal); ok && lit.Type == ast.LiteralArray {
-			if innerExprs, ok := lit.Value.([]ast.Expression); ok {
-				if len(innerExprs) == 0 {
-					return true
-				}
-				// Recursively check nested arrays
-				if containsEmptyArraysRecursive(innerExprs) {
-					return true
-				}
-			}
 		}
 	}
 	return false
@@ -655,10 +613,6 @@ func explainAliasedExpr(sb *strings.Builder, n *ast.AliasedExpr, depth int) {
 			if exprs, ok := e.Value.([]ast.Expression); ok {
 				needsFunctionFormat := false
 				hasNestedArrays := false
-				// Empty arrays always use Function array format
-				if len(exprs) == 0 {
-					needsFunctionFormat = true
-				}
 				for _, expr := range exprs {
 					// Check for tuples - use Function array
 					if lit, ok := expr.(*ast.Literal); ok && lit.Type == ast.LiteralTuple {
@@ -668,13 +622,6 @@ func explainAliasedExpr(sb *strings.Builder, n *ast.AliasedExpr, depth int) {
 					// Check for nested arrays
 					if lit, ok := expr.(*ast.Literal); ok && lit.Type == ast.LiteralArray {
 						hasNestedArrays = true
-						// Check if inner array is empty or contains empty arrays
-						if innerExprs, ok := lit.Value.([]ast.Expression); ok {
-							if len(innerExprs) == 0 || containsEmptyArrays(innerExprs) {
-								needsFunctionFormat = true
-								break
-							}
-						}
 					}
 					// Check for identifiers - use Function array
 					if _, ok := expr.(*ast.Identifier); ok {
@@ -713,10 +660,6 @@ func explainAliasedExpr(sb *strings.Builder, n *ast.AliasedExpr, depth int) {
 						continue
 					}
 					// Arrays and tuples are handled by the earlier checks for nested arrays
-				}
-				// Also check for empty arrays at any depth within nested arrays
-				if hasNestedArrays && containsEmptyArraysRecursive(exprs) {
-					needsFunctionFormat = true
 				}
 				// Also check for tuples at any depth within nested arrays
 				if hasNestedArrays && containsTuplesRecursive(exprs) {
