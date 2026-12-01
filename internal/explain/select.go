@@ -40,7 +40,7 @@ func explainSelectIntersectExceptQuery(sb *strings.Builder, n *ast.SelectInterse
 			}
 		} else if i > 0 && len(inheritedWith) > 0 {
 			// Subsequent operands inherit the WITH clause from the first operand
-			explainSelectQueryWithInheritedWith(sb, sel, inheritedWith, depth+1)
+			explainSelectQueryWithInheritedWith(sb, sel, inheritedWith, depth+1, true)
 		} else {
 			Node(sb, sel, depth+1)
 		}
@@ -75,7 +75,7 @@ func extractWithClause(stmt ast.Statement) []ast.Expression {
 
 // explainSelectQueryWithInheritedWith outputs a SELECT with an inherited WITH clause
 // The inherited WITH clause is output at the END of children (after columns and tables)
-func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement, inheritedWith []ast.Expression, depth int) {
+func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement, inheritedWith []ast.Expression, depth int, atEnd bool) {
 	sq, ok := stmt.(*ast.SelectQuery)
 	if !ok {
 		// Not a SelectQuery, output normally
@@ -101,6 +101,14 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 		}
 		cp := *sq
 		cp.With = merged
+		Node(sb, &cp, depth)
+		return
+	}
+
+	if !atEnd {
+		// WITH ... INSERT: ClickHouse 26 prints the WITH clause first
+		cp := *sq
+		cp.With = inheritedWith
 		Node(sb, &cp, depth)
 		return
 	}
@@ -241,7 +249,7 @@ func ExplainSelectWithInheritedWith(sb *strings.Builder, stmt ast.Statement, inh
 	case *ast.SelectIntersectExceptQuery:
 		explainSelectIntersectExceptQueryWithInheritedWith(sb, s, inheritedWith, depth)
 	case *ast.SelectQuery:
-		explainSelectQueryWithInheritedWith(sb, s, inheritedWith, depth)
+		explainSelectQueryWithInheritedWith(sb, s, inheritedWith, depth, false)
 	default:
 		Node(sb, stmt, depth)
 	}
@@ -367,7 +375,7 @@ func explainSelectWithUnionQuery(sb *strings.Builder, n *ast.SelectWithUnionQuer
 	for i, sel := range groupedSelects {
 		if i > 0 && len(inheritedWith) > 0 {
 			// Subsequent operands inherit the WITH clause from the first operand
-			explainSelectQueryWithInheritedWith(sb, sel, inheritedWith, depth+2)
+			explainSelectQueryWithInheritedWith(sb, sel, inheritedWith, depth+2, true)
 		} else {
 			Node(sb, sel, depth+2)
 		}
