@@ -2564,6 +2564,12 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 	// Parse table options in flexible order (PARTITION BY, ORDER BY, PRIMARY KEY, etc.)
 	p.parseTableOptions(create)
 
+	// EMPTY AS SELECT creates the table without inserting the query's rows
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "EMPTY") && p.peekIs(token.AS) {
+		create.Empty = true
+		p.nextToken()
+	}
+
 	// Parse AS SELECT or AS (subquery) or AS table_function() or AS database.table
 	if p.currentIs(token.AS) {
 		p.nextToken()
