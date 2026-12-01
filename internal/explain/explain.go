@@ -4,9 +4,14 @@ package explain
 import (
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/sqlc-dev/doubleclick/ast"
 )
+
+// explainMu serializes EXPLAIN printing: the printer keeps its context in
+// package-level variables.
+var explainMu sync.Mutex
 
 // inSubqueryContext is a package-level flag to track when we're inside a Subquery
 // This affects how negated literals with aliases are formatted
@@ -18,6 +23,9 @@ var inCreateQueryContext bool
 
 // Explain returns the EXPLAIN AST output for a statement, matching ClickHouse's format.
 func Explain(stmt ast.Statement) string {
+	explainMu.Lock()
+	defer explainMu.Unlock()
+	constructionDisabled = 0
 	var sb strings.Builder
 	Node(&sb, stmt, 0)
 	return sb.String()
@@ -31,6 +39,9 @@ func ExplainStatements(stmts []ast.Statement) string {
 		return ""
 	}
 
+	explainMu.Lock()
+	defer explainMu.Unlock()
+	constructionDisabled = 0
 	var sb strings.Builder
 	Node(&sb, stmts[0], 0)
 
@@ -486,7 +497,13 @@ func Column(sb *strings.Builder, col *ast.ColumnDeclaration, depth int) {
 		Node(sb, col.Default, depth+1)
 	} else if hasEphemeralDefault {
 		// EPHEMERAL columns without explicit default value show defaultValueOfTypeName function
-		fmt.Fprintf(sb, "%s Function defaultValueOfTypeName\n", indent)
+		if col.Type != nil {
+			fmt.Fprintf(sb, "%s Function defaultValueOfTypeName (children 1)\n", indent)
+			fmt.Fprintf(sb, "%s  ExpressionList (children 1)\n", indent)
+			fmt.Fprintf(sb, "%s   Literal \\'%s\\'\n", indent, ephemeralTypeName(col.Type))
+		} else {
+			fmt.Fprintf(sb, "%s Function defaultValueOfTypeName\n", indent)
+		}
 	}
 	if col.Comment != "" {
 		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, col.Comment)
@@ -582,4 +599,14 @@ func Index(sb *strings.Builder, idx *ast.IndexDefinition, depth int) {
 			explainFunctionCall(sb, idx.Type, indent+" ", depth+1)
 		}
 	}
+}
+
+// ephemeralTypeName formats a column type as the argument of
+// defaultValueOfTypeName.
+func ephemeralTypeName(t *ast.DataType) string {
+	typeStr := FormatDataType(t)
+	if len(t.Parameters) == 0 {
+		typeStr = escapeStringLiteral(typeStr)
+	}
+	return typeStr
 }

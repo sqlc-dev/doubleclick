@@ -4866,7 +4866,7 @@ func (p *Parser) parseColumnDeclaration() *ast.ColumnDeclaration {
 	// DEFAULT/MATERIALIZED/ALIAS indicate we go straight to default expression
 	// CODEC indicates we go straight to codec specification (no type)
 	// COMMENT indicates we go straight to comment (no type)
-	isCodec := p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "CODEC"
+	isCodec := p.currentIs(token.IDENT) && (strings.ToUpper(p.current.Value) == "CODEC" || strings.ToUpper(p.current.Value) == "EPHEMERAL")
 	if p.currentIs(token.DEFAULT) || p.currentIs(token.MATERIALIZED) || p.currentIs(token.ALIAS) || isCodec || p.currentIs(token.COMMENT) {
 		// Type is omitted, skip to parsing below
 	} else {
@@ -4925,7 +4925,7 @@ func (p *Parser) parseColumnDeclaration() *ast.ColumnDeclaration {
 		col.DefaultKind = "EPHEMERAL"
 		p.nextToken()
 		// Optional default value - but don't parse column keywords (CODEC, COMMENT, TTL, etc.) as expressions
-		if !p.currentIs(token.COMMA) && !p.currentIs(token.RPAREN) && !p.currentIs(token.IDENT) &&
+		if !p.currentIs(token.COMMA) && !p.currentIs(token.RPAREN) &&
 			!p.currentIs(token.COMMENT) && !p.currentIs(token.TTL) && !p.currentIs(token.PRIMARY) &&
 			!p.currentIs(token.SETTINGS) {
 			col.Default = p.parseExpression(LOWEST)

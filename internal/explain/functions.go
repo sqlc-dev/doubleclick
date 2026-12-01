@@ -2,6 +2,7 @@ package explain
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/sqlc-dev/doubleclick/ast"
@@ -590,6 +591,9 @@ func explainCastExprWithAlias(sb *strings.Builder, n *ast.CastExpr, alias string
 			if lit.Type == ast.LiteralArray || lit.Type == ast.LiteralTuple {
 				// Determine format based on both content and target type
 				useArrayFormat = shouldUseArrayFormat(lit, n.Type)
+				if elems, ok := lit.Value.([]ast.Expression); ok && lit.Type == ast.LiteralTuple && len(elems) == 1 {
+					useArrayFormat = false
+				}
 			}
 		}
 	}
@@ -612,7 +616,7 @@ func explainCastExprWithAlias(sb *strings.Builder, n *ast.CastExpr, alias string
 			if lit.Type == ast.LiteralArray || lit.Type == ast.LiteralTuple {
 				if useArrayFormat {
 					fmt.Fprintf(sb, "%s  Literal %s\n", indent, FormatLiteral(lit))
-				} else if containsCastExpressions(lit) || !containsOnlyLiterals(lit) {
+				} else if containsCastExpressions(lit) || !containsOnlyLiterals(lit) || !castOperandIsPlainText(lit) {
 					// Array contains CastExpr or non-literal elements - output as Function array with children
 					Node(sb, n.Expr, depth+2)
 				} else {
@@ -2103,4 +2107,42 @@ func explainInListHeader(sb *strings.Builder, indent string, n int) {
 		return
 	}
 	fmt.Fprintf(sb, "%sExpressionList (children %d)\n", indent, n)
+}
+
+// castOperandIsPlainText mirrors ParserCastOperator: the operand of x::T is
+// kept as source text only when it is made of numbers, strings and
+// brackets. A one-element tuple "(x,)" (trailing comma), an empty tuple, or
+// a word such as nan/inf/NULL/true makes it parse as an ordinary expression.
+func castOperandIsPlainText(e ast.Expression) bool {
+	switch v := e.(type) {
+	case *ast.Literal:
+		switch v.Type {
+		case ast.LiteralInteger, ast.LiteralString:
+			return true
+		case ast.LiteralFloat:
+			f, _ := v.Value.(float64)
+			return !math.IsNaN(f) && !math.IsInf(f, 0)
+		case ast.LiteralArray, ast.LiteralTuple:
+			elems, ok := v.Value.([]ast.Expression)
+			if !ok {
+				return false
+			}
+			if v.Type == ast.LiteralTuple && len(elems) == 1 {
+				return false
+			}
+			for _, el := range elems {
+				if !castOperandIsPlainText(el) {
+					return false
+				}
+			}
+			return true
+		}
+	case *ast.UnaryExpr:
+		if v.Op == "-" {
+			if lit, ok := v.Operand.(*ast.Literal); ok && (lit.Type == ast.LiteralInteger || lit.Type == ast.LiteralFloat) {
+				return castOperandIsPlainText(lit)
+			}
+		}
+	}
+	return false
 }
