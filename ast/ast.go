@@ -294,10 +294,13 @@ type CreateQuery struct {
 	HasRefresh                bool                              `json:"has_refresh,omitempty"`         // Has REFRESH clause
 	TimeSeriesTargets         []*TimeSeriesTarget               `json:"time_series_targets,omitempty"` // TimeSeries DATA/TAGS/METRICS/SAMPLES targets
 	SQLSecurity               bool                              `json:"sql_security,omitempty"`        // Has DEFINER = ... / SQL SECURITY ...
+	TableSQLSecurity          bool                              `json:"table_sql_security,omitempty"`  // SQL SECURITY on a table (no AS SELECT)
 	RefreshType               string                            `json:"refresh_type,omitempty"`        // AFTER or EVERY
 	RefreshInterval           Expression                        `json:"refresh_interval,omitempty"`    // Interval value
 	RefreshUnit               string                            `json:"refresh_unit,omitempty"`        // SECOND, MINUTE, etc.
 	RefreshAppend             bool                              `json:"refresh_append,omitempty"`      // APPEND TO was specified
+	RefreshDependsOn          []*TableIdentifier                `json:"refresh_depends_on,omitempty"`  // DEPENDS ON tables
+	RefreshSettings           []*SettingExpr                    `json:"refresh_settings,omitempty"`    // REFRESH ... SETTINGS
 	Empty                     bool                              `json:"empty,omitempty"`               // EMPTY keyword was specified
 	Columns                   []*ColumnDeclaration              `json:"columns,omitempty"`
 	Indexes                   []*IndexDefinition                `json:"indexes,omitempty"`
@@ -409,6 +412,17 @@ type KeyValuePair struct {
 	Key      string         `json:"key"`
 	Value    Expression     `json:"value"`
 }
+
+// KeyValueList is a parenthesized list of key-value pairs used as a pair's
+// value, as in SOURCE(HTTP(headers(header(name 'a' value 'b')))).
+type KeyValueList struct {
+	Position token.Position  `json:"-"`
+	Pairs    []*KeyValuePair `json:"pairs"`
+}
+
+func (k *KeyValueList) Pos() token.Position { return k.Position }
+func (k *KeyValueList) End() token.Position { return k.Position }
+func (k *KeyValueList) expressionNode()     {}
 
 func (k *KeyValuePair) Pos() token.Position { return k.Position }
 func (k *KeyValuePair) End() token.Position { return k.Position }
@@ -1381,6 +1395,7 @@ type CreateIndexQuery struct {
 	TypeArguments        []Expression   `json:"type_arguments,omitempty"`        // Index type arguments, e.g. 0.01 in bloom_filter(0.01)
 	TypeHasParentheses   bool           `json:"type_has_parentheses,omitempty"`  // True if the type was written with (...)
 	Granularity          int            `json:"granularity,omitempty"`           // GRANULARITY value
+	Hypothetical         bool           `json:"hypothetical,omitempty"`
 }
 
 func (c *CreateIndexQuery) Pos() token.Position { return c.Position }

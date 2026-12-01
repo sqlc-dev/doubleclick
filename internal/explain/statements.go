@@ -245,6 +245,9 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	if n.SQLSecurity && n.AsSelect != nil {
 		children++ // View SQL Security
 	}
+	if n.TableSQLSecurity {
+		children++
+	}
 	if len(n.TimeSeriesTargets) > 0 {
 		children++ // ViewTargets
 	}
@@ -370,8 +373,24 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	}
 	// Output REFRESH strategy for materialized views with REFRESH clause
 	if n.HasRefresh {
-		fmt.Fprintf(sb, "%s Refresh strategy definition (children 1)\n", indent)
+		rc := 1
+		if len(n.RefreshDependsOn) > 0 {
+			rc++
+		}
+		if len(n.RefreshSettings) > 0 {
+			rc++
+		}
+		fmt.Fprintf(sb, "%s Refresh strategy definition (children %d)\n", indent, rc)
 		fmt.Fprintf(sb, "%s  TimeInterval\n", indent)
+		if len(n.RefreshDependsOn) > 0 {
+			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.RefreshDependsOn))
+			for _, t := range n.RefreshDependsOn {
+				explainTableIdentifier(sb, t, indent+"   ")
+			}
+		}
+		if len(n.RefreshSettings) > 0 {
+			fmt.Fprintf(sb, "%s  Set\n", indent)
+		}
 	}
 	// COMMENT comes before the SELECT (and the view targets) for views.
 	commentDone := false
@@ -618,6 +637,9 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		if hasFormat {
 			inCreateQueryContext = false
 		}
+	}
+	if n.TableSQLSecurity {
+		fmt.Fprintf(sb, "%s View SQL Security\n", indent)
 	}
 	// Output FORMAT clause if present
 	if hasFormat {
@@ -2628,7 +2650,11 @@ func explainCreateIndexQuery(sb *strings.Builder, n *ast.CreateIndexQuery, inden
 	if n.Database != "" {
 		children = 4
 	}
-	fmt.Fprintf(sb, "%sCreateIndexQuery %s %s (children %d)\n", indent, n.Database, n.Table, children)
+	name := "CreateIndexQuery"
+	if n.Hypothetical {
+		name = "CreateHypotheticalIndexQuery"
+	}
+	fmt.Fprintf(sb, "%s%s %s %s (children %d)\n", indent, name, n.Database, n.Table, children)
 
 	// Child 1: Index name
 	fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.IndexName)

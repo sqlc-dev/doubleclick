@@ -1862,7 +1862,8 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 			}
 		}
 		p.expect(token.RPAREN)
-	} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() || p.currentIs(token.NUMBER) {
+	} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() || p.currentIs(token.NUMBER) ||
+		(p.currentIs(token.PARAM) && p.peekIs(token.DOT)) {
 		// Table identifier or function (keywords can be table names like "system")
 		// Table names can also start with numbers in ClickHouse
 		pos := p.current.Pos
@@ -2357,6 +2358,13 @@ func (p *Parser) parseCreate() ast.Statement {
 	if p.currentIs(token.INDEX) {
 		return p.parseCreateIndex(pos)
 	}
+	// Handle CREATE HYPOTHETICAL INDEX
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "HYPOTHETICAL") && p.peekIs(token.INDEX) {
+		p.nextToken()
+		q := p.parseCreateIndex(pos)
+		q.Hypothetical = true
+		return q
+	}
 	// Handle CREATE UNIQUE INDEX
 	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "UNIQUE" {
 		p.nextToken() // skip UNIQUE
@@ -2753,6 +2761,10 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 	// Parse table options in flexible order (PARTITION BY, ORDER BY, PRIMARY KEY, etc.)
 	p.parseTableOptions(create)
 
+	if p.parseSQLSecurity() {
+		create.TableSQLSecurity = true
+	}
+
 	// EMPTY AS SELECT creates the table without inserting the query's rows
 	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "EMPTY") && p.peekIs(token.AS) {
 		create.Empty = true
@@ -2774,15 +2786,7 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 				p.parseIdentifierName()
 			} else if p.currentIs(token.LPAREN) {
 				// AS function(...) - parse as a function call
-				fn := &ast.FunctionCall{Name: name}
-				p.nextToken() // skip (
-				if !p.currentIs(token.RPAREN) {
-					fn.Arguments = p.parseExpressionList()
-				}
-				if p.currentIs(token.RPAREN) {
-					p.nextToken()
-				}
-				create.AsTableFunction = fn
+				create.AsTableFunction = p.parseFunctionCall(name, p.current.Pos)
 			}
 			_ = name // Use name for future AS table support
 		}
@@ -2976,7 +2980,7 @@ func (p *Parser) parseTimeSeriesTarget() *ast.TimeSeriesTarget {
 		t.Kind = "RECENT SAMPLES"
 	}
 	p.nextToken()
-	if !p.currentIs(token.INNER) {
+	if !p.currentIs(token.INNER) && !p.currentIs(token.ENGINE) {
 		t.Table = p.parseIdentifierName()
 		if p.currentIs(token.DOT) {
 			p.nextToken()
@@ -2984,7 +2988,9 @@ func (p *Parser) parseTimeSeriesTarget() *ast.TimeSeriesTarget {
 		}
 		return t
 	}
-	p.nextToken() // skip INNER
+	if p.currentIs(token.INNER) {
+		p.nextToken() // skip INNER
+	}
 	switch {
 	case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "UUID"):
 		p.nextToken()
@@ -3137,6 +3143,35 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 			}
 		}
 
+		// DEPENDS ON t1, t2
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "DEPENDS") && p.peekIs(token.ON) {
+			p.nextToken()
+			p.nextToken()
+			for {
+				tpos := p.current.Pos
+				name := p.parseIdentifierName()
+				if name == "" {
+					break
+				}
+				ti := &ast.TableIdentifier{Position: tpos, Table: name}
+				if p.currentIs(token.DOT) {
+					p.nextToken()
+					ti.Database = name
+					ti.Table = p.parseIdentifierName()
+				}
+				create.RefreshDependsOn = append(create.RefreshDependsOn, ti)
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+		}
+		// SETTINGS for the refresh strategy
+		if p.currentIs(token.SETTINGS) {
+			p.nextToken()
+			create.RefreshSettings = p.parseSettingsList()
+		}
+
 		// Handle APPEND TO target - different from regular TO, part of REFRESH strategy
 		if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "APPEND" {
 			p.nextToken() // skip APPEND
@@ -3242,13 +3277,22 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 			return
 		}
 		p.nextToken()
-		toName := p.parseIdentifierName()
-		if p.currentIs(token.DOT) {
+		if p.currentIs(token.INNER) && p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "UUID") {
+			// TO INNER UUID 'uuid' names the inner table's UUID, not a target
 			p.nextToken()
-			create.ToDatabase = toName
-			create.To = p.parseIdentifierName()
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				p.nextToken()
+			}
 		} else {
-			create.To = toName
+			toName := p.parseIdentifierName()
+			if p.currentIs(token.DOT) {
+				p.nextToken()
+				create.ToDatabase = toName
+				create.To = p.parseIdentifierName()
+			} else {
+				create.To = toName
+			}
 		}
 
 		// For MATERIALIZED VIEW ... TO target (columns) syntax,
@@ -3305,6 +3349,9 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 	// Parse POPULATE (for materialized views)
 	if p.currentIs(token.POPULATE) {
 		create.Populate = true
+		p.nextToken()
+	} else if create.Materialized && p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "EMPTY") {
+		create.Empty = true
 		p.nextToken()
 	}
 
@@ -4722,6 +4769,12 @@ func (p *Parser) parseKeyValuePairs() []*ast.KeyValuePair {
 					// Either a function call, or this identifier is the last thing before )
 					pair.Value = p.parseExpression(LOWEST)
 				}
+			} else if p.currentIs(token.LPAREN) && pair.Key != "" {
+				// key(k1 v1 k2 v2 ...) is a nested list of pairs
+				lpos := p.current.Pos
+				p.nextToken()
+				pair.Value = &ast.KeyValueList{Position: lpos, Pairs: p.parseKeyValuePairs()}
+				p.expect(token.RPAREN)
 			} else {
 				// Non-identifier value (string, number, etc.)
 				pair.Value = p.parseExpression(LOWEST)
@@ -5231,11 +5284,11 @@ func (p *Parser) parseDataType() *ast.DataType {
 				if !p.isDataTypeName(p.current.Value) && !p.peekIs(token.EQ) {
 					// Current is a name (not a type), next should be a type
 					isNamedParam = true
-				} else if !p.peekIs(token.EQ) && (p.peekIs(token.IDENT) || p.peekIs(token.LPAREN)) {
+				} else if !p.peekIs(token.EQ) && (p.peekIs(token.IDENT) || p.peek.Token.IsKeyword() || p.peekIs(token.LPAREN)) {
 					// Current looks like a type name but is followed by another identifier
 					// This happens with things like "a Tuple(...)" where "a" looks like it could be a type
 					// Check if peek is a known type name
-					if p.peekIs(token.IDENT) && p.isDataTypeName(p.peek.Value) {
+					if (p.peekIs(token.IDENT) || p.peek.Token.IsKeyword()) && p.isDataTypeName(p.peek.Value) {
 						isNamedParam = true
 					} else if p.peekIs(token.LPAREN) {
 						// Could be a function-like type or named with parenthesized type
