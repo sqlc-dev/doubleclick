@@ -533,6 +533,11 @@ func explainUnaryExpr(sb *strings.Builder, n *ast.UnaryExpr, indent string, dept
 }
 
 func explainSubquery(sb *strings.Builder, n *ast.Subquery, indent string, depth int) {
+	// A scalar (EXPLAIN ...) subquery becomes SELECT * FROM viewExplain(...)
+	if explainQ, ok := n.Query.(*ast.ExplainQuery); ok {
+		explainViewExplain(sb, explainQ, n.Alias, indent, depth)
+		return
+	}
 	children := 1
 	if n.Alias != "" {
 		fmt.Fprintf(sb, "%sSubquery (alias %s) (children %d)\n", indent, escapeAlias(n.Alias), children)
