@@ -301,7 +301,13 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		fmt.Fprintf(sb, "%sCreateQuery %s (children %d)\n", indent, EscapeIdentifier(name), children)
 		fmt.Fprintf(sb, "%s Identifier %s\n", indent, EscapeIdentifier(name))
 	}
-	if len(n.Columns) > 0 || len(n.Indexes) > 0 || len(n.Projections) > 0 || len(n.Constraints) > 0 {
+	if viewColumnAliases(n) {
+		// CREATE VIEW v (x, y) AS ...: a list of column names
+		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Columns))
+		for _, col := range n.Columns {
+			fmt.Fprintf(sb, "%s  Identifier %s\n", indent, col.Name)
+		}
+	} else if len(n.Columns) > 0 || len(n.Indexes) > 0 || len(n.Projections) > 0 || len(n.Constraints) > 0 {
 		childrenCount := 0
 		if len(n.Columns) > 0 {
 			childrenCount++
@@ -3085,4 +3091,18 @@ func engineDropsQuerySettings(engine string) bool {
 		return true
 	}
 	return false
+}
+
+// viewColumnAliases reports whether a view's column list only names columns.
+func viewColumnAliases(n *ast.CreateQuery) bool {
+	if n.View == "" || len(n.Columns) == 0 || len(n.Indexes) > 0 || len(n.Projections) > 0 || len(n.Constraints) > 0 {
+		return false
+	}
+	for _, c := range n.Columns {
+		if c.Type != nil || c.Default != nil || c.Codec != nil || c.TTL != nil || c.Comment != "" ||
+			c.PrimaryKey || len(c.Statistics) > 0 || len(c.Settings) > 0 || c.Nullable != nil {
+			return false
+		}
+	}
+	return true
 }
