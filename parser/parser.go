@@ -3723,12 +3723,7 @@ func (p *Parser) parseCreateUser(create *ast.CreateQuery) {
 			continue
 		}
 		if p.isValidUntil() {
-			p.nextToken()
-			p.nextToken()
-			if p.currentIs(token.STRING) {
-				create.UserValidUntil = p.current.Value
-				p.nextToken()
-			}
+			create.UserValidUntil = p.parseValidUntilValue()
 			continue
 		}
 		p.nextToken()
@@ -3801,12 +3796,7 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 			continue
 		}
 		if p.isValidUntil() {
-			p.nextToken()
-			p.nextToken()
-			if p.currentIs(token.STRING) {
-				create.UserValidUntil = p.current.Value
-				p.nextToken()
-			}
+			create.UserValidUntil = p.parseValidUntilValue()
 			continue
 		}
 		p.nextToken()
@@ -3817,7 +3807,20 @@ func (p *Parser) parseAlterUser() *ast.CreateQuery {
 
 func (p *Parser) isValidUntil() bool {
 	return p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "VALID") &&
-		p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "UNTIL")
+		(p.peekIs(token.IDENT) && strings.EqualFold(p.peek.Value, "UNTIL") || p.peekIs(token.FOR))
+}
+
+// parseValidUntilValue parses VALID UNTIL 'datetime' or VALID FOR interval.
+func (p *Parser) parseValidUntilValue() ast.Expression {
+	p.nextToken() // VALID
+	isFor := p.currentIs(token.FOR)
+	p.nextToken() // UNTIL / FOR
+	if !isFor && p.currentIs(token.STRING) {
+		lit := &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value}
+		p.nextToken()
+		return lit
+	}
+	return p.parseExpression(LOWEST)
 }
 
 // parseAuthValidUntil attaches a VALID UNTIL right after an authentication
@@ -3826,15 +3829,14 @@ func (p *Parser) parseAuthValidUntil(create *ast.CreateQuery) {
 	if !p.isValidUntil() {
 		return
 	}
-	p.nextToken()
-	p.nextToken()
-	if p.currentIs(token.STRING) {
-		if create.AuthValidUntil == nil {
-			create.AuthValidUntil = map[int]string{}
-		}
-		create.AuthValidUntil[len(create.AuthenticationValues)-1] = p.current.Value
-		p.nextToken()
+	v := p.parseValidUntilValue()
+	if v == nil {
+		return
 	}
+	if create.AuthValidUntil == nil {
+		create.AuthValidUntil = map[int]ast.Expression{}
+	}
+	create.AuthValidUntil[len(create.AuthenticationValues)-1] = v
 }
 
 func (p *Parser) parseCreateGeneric(create *ast.CreateQuery) {

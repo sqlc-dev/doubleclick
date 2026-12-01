@@ -341,8 +341,8 @@ type CreateQuery struct {
 	AlterUser                 bool                              `json:"alter_user,omitempty"`
 	HasAuthenticationData     bool                              `json:"has_authentication_data,omitempty"`
 	AuthenticationValues      []string                          `json:"authentication_values,omitempty"` // Password/hash values from IDENTIFIED BY
-	AuthValidUntil            map[int]string                    `json:"auth_valid_until,omitempty"`      // VALID UNTIL per AuthenticationValues index
-	UserValidUntil            string                            `json:"user_valid_until,omitempty"`      // VALID UNTIL not attached to an auth method
+	AuthValidUntil            map[int]Expression                  `json:"auth_valid_until,omitempty"`      // VALID UNTIL per AuthenticationValues index
+	UserValidUntil            Expression                        `json:"user_valid_until,omitempty"`      // VALID UNTIL not attached to an auth method
 	SSHKeyCount               int                               `json:"ssh_key_count,omitempty"`         // Number of SSH keys for ssh_key auth
 	CreateDictionary          bool                              `json:"create_dictionary,omitempty"`
 	DictionaryAttrs           []*DictionaryAttributeDeclaration `json:"dictionary_attrs,omitempty"`

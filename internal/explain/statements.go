@@ -3030,8 +3030,8 @@ func explainCreateUser(sb *strings.Builder, n *ast.CreateQuery, indent string) {
 		}
 	}
 	// Without a password value, VALID UNTIL belongs to the authentication data
-	authValidUntil := n.HasAuthenticationData && len(n.AuthenticationValues) == 0 && n.SSHKeyCount == 0 && n.UserValidUntil != ""
-	if n.UserValidUntil != "" && !authValidUntil {
+	authValidUntil := n.HasAuthenticationData && len(n.AuthenticationValues) == 0 && n.SSHKeyCount == 0 && n.UserValidUntil != nil
+	if n.UserValidUntil != nil && !authValidUntil {
 		children++
 	}
 	if children == 0 {
@@ -3051,7 +3051,7 @@ func explainCreateUser(sb *strings.Builder, n *ast.CreateQuery, indent string) {
 				}
 				fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(val))
 				if hasValidUntil {
-					fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(validUntil))
+					Node(sb, validUntil, len(indent)+2)
 				}
 			}
 		} else if n.SSHKeyCount > 0 {
@@ -3062,13 +3062,13 @@ func explainCreateUser(sb *strings.Builder, n *ast.CreateQuery, indent string) {
 			}
 		} else if authValidUntil {
 			fmt.Fprintf(sb, "%s AuthenticationData (children 1)\n", indent)
-			fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, escapeStringLiteral(n.UserValidUntil))
+			Node(sb, n.UserValidUntil, len(indent)+2)
 		} else {
 			fmt.Fprintf(sb, "%s AuthenticationData\n", indent)
 		}
 	}
-	if n.UserValidUntil != "" && !authValidUntil {
-		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.UserValidUntil))
+	if n.UserValidUntil != nil && !authValidUntil {
+		Node(sb, n.UserValidUntil, len(indent)+1)
 	}
 }
 
