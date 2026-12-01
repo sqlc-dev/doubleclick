@@ -1343,6 +1343,26 @@ func explainExistsTableQuery(sb *strings.Builder, n *ast.ExistsQuery, indent str
 }
 
 func explainDataType(sb *strings.Builder, n *ast.DataType, indent string, depth int) {
+	// ClickHouse 26 prints Enum types with explicit values as EnumDataType
+	// without children.
+	if isEnumWithValues(n) {
+		fmt.Fprintf(sb, "%sEnumDataType %s\n", indent, n.Name)
+		return
+	}
+	// ClickHouse 26 prints non-empty Tuple types as TupleDataType; element
+	// names are dropped and only the element types are printed.
+	if strings.EqualFold(n.Name, "Tuple") && len(n.Parameters) > 0 {
+		fmt.Fprintf(sb, "%sTupleDataType %s (children %d)\n", indent, n.Name, 1)
+		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Parameters))
+		for _, p := range n.Parameters {
+			if ntp, ok := p.(*ast.NameTypePair); ok && ntp.Type != nil {
+				Node(sb, ntp.Type, depth+2)
+			} else {
+				Node(sb, p, depth+2)
+			}
+		}
+		return
+	}
 	// If type has parameters, expand them as children
 	if len(n.Parameters) > 0 {
 		fmt.Fprintf(sb, "%sDataType %s (children %d)\n", indent, n.Name, 1)
@@ -1350,13 +1370,28 @@ func explainDataType(sb *strings.Builder, n *ast.DataType, indent string, depth 
 		for _, p := range n.Parameters {
 			Node(sb, p, depth+2)
 		}
-	} else if n.HasParentheses {
-		// Empty parentheses, e.g., Tuple()
-		fmt.Fprintf(sb, "%sDataType %s (children %d)\n", indent, n.Name, 1)
-		fmt.Fprintf(sb, "%s ExpressionList\n", indent)
 	} else {
+		// No parameters; empty parentheses such as Tuple() print the same way
 		fmt.Fprintf(sb, "%sDataType %s\n", indent, n.Name)
 	}
+}
+
+// isEnumWithValues reports whether n is an Enum type whose elements all have
+// explicit values, e.g. Enum8('a' = 1, 'b' = 2).
+func isEnumWithValues(n *ast.DataType) bool {
+	if !strings.HasPrefix(strings.ToLower(n.Name), "enum") || len(n.Parameters) == 0 {
+		return false
+	}
+	for _, p := range n.Parameters {
+		b, ok := p.(*ast.BinaryExpr)
+		if !ok || (b.Op != "=" && b.Op != "==") {
+			return false
+		}
+		if lit, ok := b.Left.(*ast.Literal); !ok || lit.Type != ast.LiteralString {
+			return false
+		}
+	}
+	return true
 }
 
 func explainObjectTypeArgument(sb *strings.Builder, n *ast.ObjectTypeArgument, indent string, depth int) {
