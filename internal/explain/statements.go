@@ -2,6 +2,7 @@ package explain
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/sqlc-dev/doubleclick/ast"
@@ -127,7 +128,10 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		return
 	}
 	// A table engine's SETTINGS clause drops query-level settings.
-	if n.Table != "" && n.Engine != nil && len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment) && engineDropsQuerySettings(n.Engine.Name) {
+	// Without an ENGINE the default engine (a MergeTree) applies. A storage
+	// clause left with no settings still prints an empty Storage definition.
+	storageSettingsDropped := false
+	if n.Table != "" && len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment) && (n.Engine == nil || engineDropsQuerySettings(n.Engine.Name)) {
 		var kept []*ast.SettingExpr
 		for _, st := range n.Settings {
 			if !querySettingNames[st.Name] {
@@ -138,6 +142,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			cp := *n
 			cp.Settings = kept
 			n = &cp
+			storageSettingsDropped = len(kept) == 0
 		}
 	}
 	// A view definition keeps its query-construction settings as written.
@@ -240,7 +245,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	settingsInStorage := len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment)
 	// For WINDOW VIEW with INNER ENGINE, ORDER BY goes inside ViewTargets, not in regular Storage definition
 	orderByInRegularStorage := len(n.OrderBy) > 0 && !(n.WindowView && n.InnerEngine != nil)
-	hasStorageChild := n.Engine != nil || orderByInRegularStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
+	hasStorageChild := storageSettingsDropped || n.Engine != nil || orderByInRegularStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
 	if hasStorageChild {
 		children++
 	}
@@ -436,7 +441,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	}
 	// For WINDOW VIEW with INNER ENGINE, ORDER BY goes inside ViewTargets
 	hasOrderByInStorage := len(n.OrderBy) > 0 && !(n.WindowView && n.InnerEngine != nil)
-	hasStorage := n.Engine != nil || hasOrderByInStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
+	hasStorage := storageSettingsDropped || n.Engine != nil || hasOrderByInStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
 	if hasStorage {
 		storageChildren := 0
 		if n.Engine != nil {
@@ -1445,6 +1450,16 @@ func isEnumWithValues(n *ast.DataType) bool {
 		}
 		if lit, ok := b.Left.(*ast.Literal); !ok || lit.Type != ast.LiteralString {
 			return false
+		}
+		// A value that does not fit Int64 is left to the generic type parser
+		right := b.Right
+		if u, ok := right.(*ast.UnaryExpr); ok && u.Op == "-" {
+			right = u.Operand
+		}
+		if lit, ok := right.(*ast.Literal); ok {
+			if v, ok := lit.Value.(uint64); ok && v > math.MaxInt64 {
+				return false
+			}
 		}
 	}
 	return true
