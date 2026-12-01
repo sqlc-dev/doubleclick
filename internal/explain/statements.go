@@ -2,6 +2,7 @@ package explain
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/sqlc-dev/doubleclick/ast"
@@ -127,10 +128,13 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 		return
 	}
 	// A table engine's SETTINGS clause drops query-level settings.
-	if n.Table != "" && n.Engine != nil && len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment) && engineDropsQuerySettings(n.Engine.Name) {
+	// Without an ENGINE the default engine (a MergeTree) applies. A storage
+	// clause left with no settings still prints an empty Storage definition.
+	storageSettingsDropped := false
+	if n.Table != "" && len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment) && (n.Engine == nil || engineDropsQuerySettings(n.Engine.Name)) {
 		var kept []*ast.SettingExpr
 		for _, st := range n.Settings {
-			if !querySettingNames[st.Name] {
+			if !querySettingNames[st.Name] || (n.Engine != nil && engineKeepsSetting(n.Engine.Name, st.Name)) {
 				kept = append(kept, st)
 			}
 		}
@@ -138,6 +142,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			cp := *n
 			cp.Settings = kept
 			n = &cp
+			storageSettingsDropped = len(kept) == 0
 		}
 	}
 	// A view definition keeps its query-construction settings as written.
@@ -240,7 +245,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	settingsInStorage := len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment)
 	// For WINDOW VIEW with INNER ENGINE, ORDER BY goes inside ViewTargets, not in regular Storage definition
 	orderByInRegularStorage := len(n.OrderBy) > 0 && !(n.WindowView && n.InnerEngine != nil)
-	hasStorageChild := n.Engine != nil || orderByInRegularStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
+	hasStorageChild := storageSettingsDropped || n.Engine != nil || orderByInRegularStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
 	if hasStorageChild {
 		children++
 	}
@@ -348,18 +353,18 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 				Index(sb, idx, depth+3)
 			}
 		}
-		if len(n.Projections) > 0 {
-			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Projections))
-			for _, proj := range n.Projections {
-				explainProjection(sb, proj, indent+"   ", depth+3)
-			}
-		}
 		// Output constraints wrapped in Constraint nodes
 		if len(n.Constraints) > 0 {
 			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Constraints))
 			for _, constraint := range n.Constraints {
 				fmt.Fprintf(sb, "%s   Constraint (children 1)\n", indent)
 				Node(sb, constraint.Expression, depth+4)
+			}
+		}
+		if len(n.Projections) > 0 {
+			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.Projections))
+			for _, proj := range n.Projections {
+				explainProjection(sb, proj, indent+"   ", depth+3)
 			}
 		}
 		// Output PRIMARY KEY columns as Function tuple
@@ -436,7 +441,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	}
 	// For WINDOW VIEW with INNER ENGINE, ORDER BY goes inside ViewTargets
 	hasOrderByInStorage := len(n.OrderBy) > 0 && !(n.WindowView && n.InnerEngine != nil)
-	hasStorage := n.Engine != nil || hasOrderByInStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
+	hasStorage := storageSettingsDropped || n.Engine != nil || hasOrderByInStorage || len(n.PrimaryKey) > 0 || len(n.UniqueKey) > 0 || n.PartitionBy != nil || n.SampleBy != nil || n.TTL != nil || settingsInStorage || len(n.ColumnsPrimaryKey) > 0 || hasColumnPrimaryKey
 	if hasStorage {
 		storageChildren := 0
 		if n.Engine != nil {
@@ -1142,37 +1147,35 @@ func explainShowQuery(sb *strings.Builder, n *ast.ShowQuery, indent string) {
 
 	// SHOW CREATE VIEW has special output format
 	if n.ShowType == ast.ShowCreateView && (n.Database != "" || n.From != "") {
-		if n.Database != "" && n.From != "" {
-			children := 2
-			if n.HasSettings {
-				children++
-			}
-			fmt.Fprintf(sb, "%sShowCreateViewQuery %s %s (children %d)\n", indent, n.Database, n.From, children)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.From)
-			if n.HasSettings {
-				fmt.Fprintf(sb, "%s Set\n", indent)
-			}
-		} else if n.From != "" {
-			children := 1
-			if n.HasSettings {
-				children++
-			}
-			fmt.Fprintf(sb, "%sShowCreateViewQuery  %s (children %d)\n", indent, n.From, children)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.From)
-			if n.HasSettings {
-				fmt.Fprintf(sb, "%s Set\n", indent)
-			}
-		} else if n.Database != "" {
-			children := 1
-			if n.HasSettings {
-				children++
-			}
-			fmt.Fprintf(sb, "%sShowCreateViewQuery  %s (children %d)\n", indent, n.Database, children)
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
-			if n.HasSettings {
-				fmt.Fprintf(sb, "%s Set\n", indent)
-			}
+		var idents []string
+		header := ""
+		switch {
+		case n.Database != "" && n.From != "":
+			idents = []string{n.Database, n.From}
+			header = n.Database + " " + n.From
+		case n.From != "":
+			idents = []string{n.From}
+			header = " " + n.From
+		default:
+			idents = []string{n.Database}
+			header = " " + n.Database
+		}
+		children := len(idents)
+		if n.Format != "" {
+			children++
+		}
+		if n.HasSettings {
+			children++
+		}
+		fmt.Fprintf(sb, "%sShowCreateViewQuery %s (children %d)\n", indent, header, children)
+		for _, id := range idents {
+			fmt.Fprintf(sb, "%s Identifier %s\n", indent, id)
+		}
+		if n.Format != "" {
+			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
+		}
+		if n.HasSettings {
+			fmt.Fprintf(sb, "%s Set\n", indent)
 		}
 		return
 	}
@@ -1317,7 +1320,7 @@ func explainDescribeQuery(sb *strings.Builder, n *ast.DescribeQuery, indent stri
 		}
 		fmt.Fprintf(sb, "%sDescribeQuery (children %d)\n", indent, children)
 		fmt.Fprintf(sb, "%s TableExpression (children 1)\n", indent)
-		explainFunctionCall(sb, n.TableFunction, indent+"  ", 2)
+		explainFunctionCall(sb, n.TableFunction, indent+"  ", depth+2)
 		if n.Format != "" {
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Format)
 		}
@@ -1445,6 +1448,16 @@ func isEnumWithValues(n *ast.DataType) bool {
 		}
 		if lit, ok := b.Left.(*ast.Literal); !ok || lit.Type != ast.LiteralString {
 			return false
+		}
+		// A value that does not fit Int64 is left to the generic type parser
+		right := b.Right
+		if u, ok := right.(*ast.UnaryExpr); ok && u.Op == "-" {
+			right = u.Operand
+		}
+		if lit, ok := right.(*ast.Literal); ok {
+			if v, ok := lit.Value.(uint64); ok && v > math.MaxInt64 {
+				return false
+			}
 		}
 	}
 	return true
@@ -2856,7 +2869,17 @@ func getParallelWithName(stmt ast.Statement) string {
 	case *ast.InsertQuery:
 		return "InsertQuery__"
 	default:
-		return "Statement"
+		// getID('_') matches the EXPLAIN header with spaces as separators
+		var tmp strings.Builder
+		Node(&tmp, stmt, 0)
+		line, _, _ := strings.Cut(tmp.String(), "\n")
+		if i := strings.Index(line, " (children "); i >= 0 {
+			line = line[:i]
+		}
+		if line == "" {
+			return "Statement"
+		}
+		return strings.ReplaceAll(line, " ", "_")
 	}
 }
 
@@ -3104,8 +3127,21 @@ func engineDropsQuerySettings(engine string) bool {
 		return true
 	}
 	switch engine {
-	case "Log", "TinyLog", "StripeLog", "Memory", "Null", "Kafka":
+	case "Log", "TinyLog", "StripeLog", "Memory", "Null", "Kafka",
+		"S3", "COSN", "OSS", "GCS", "AzureBlobStorage", "HDFS", "S3Queue", "AzureQueue":
 		return true
+	}
+	return false
+}
+
+// engineKeepsSetting reports whether an engine's own settings include a name
+// that is also a query-level setting.
+func engineKeepsSetting(engine, name string) bool {
+	switch engine {
+	case "S3Queue", "AzureQueue":
+		return name == "use_hive_partitioning" || formatSettingNames[name]
+	case "S3", "COSN", "OSS", "GCS", "AzureBlobStorage", "HDFS", "Kafka":
+		return formatSettingNames[name]
 	}
 	return false
 }

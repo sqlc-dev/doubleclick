@@ -191,10 +191,10 @@ func (l *Lexer) NextToken() Item {
 	if l.ch == '/' && l.peekChar() == '*' {
 		return l.readBlockComment()
 	}
-	// Unicode minus (U+2212) is treated as starting a line comment
-	// ClickHouse doesn't recognize it as an operator
+	// Unicode minus (U+2212) is a minus operator in ClickHouse 26
 	if l.ch == '\u2212' {
-		return l.readUnicodeMinusComment()
+		l.readChar()
+		return Item{Token: token.MINUS, Value: "-", Pos: pos}
 	}
 
 	switch l.ch {
@@ -559,26 +559,21 @@ func (l *Lexer) readHexString() Item {
 	var sb strings.Builder
 	l.readChar() // skip opening quote
 
+	var digits []rune
 	for !l.eof {
 		if l.ch == '\'' {
 			l.readChar() // skip closing quote
 			break
 		}
-		// Read two hex digits and convert to byte
-		hex1 := l.ch
+		digits = append(digits, l.ch)
 		l.readChar()
-		if l.eof || l.ch == '\'' {
-			// Odd number of hex digits - write single value
-			sb.WriteByte(byte(hexValue(hex1)))
-			if l.ch == '\'' {
-				l.readChar() // skip closing quote
-			}
-			break
-		}
-		hex2 := l.ch
-		val := hexValue(hex1)*16 + hexValue(hex2)
-		sb.WriteByte(byte(val))
-		l.readChar()
+	}
+	// An odd number of digits is padded on the left
+	if len(digits)%2 == 1 {
+		digits = append([]rune{'0'}, digits...)
+	}
+	for i := 0; i+1 < len(digits); i += 2 {
+		sb.WriteByte(byte(hexValue(digits[i])*16 + hexValue(digits[i+1])))
 	}
 	return Item{Token: token.STRING, Value: sb.String(), Pos: pos}
 }
@@ -612,6 +607,19 @@ func (l *Lexer) readBinaryString() Item {
 			paddedBits := make([]byte, len(bits)+padding)
 			copy(paddedBits[padding:], bits)
 			bits = paddedBits
+		}
+
+		// A leading partial byte that is zero is dropped (binStringDecode)
+		if remainder != 0 && len(bits) > 8 {
+			zero := true
+			for _, b := range bits[:8] {
+				if b != 0 {
+					zero = false
+				}
+			}
+			if zero {
+				bits = bits[8:]
+			}
 		}
 
 		// Convert each group of 8 bits to a byte

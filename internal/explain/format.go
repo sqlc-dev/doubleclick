@@ -293,6 +293,14 @@ func needsBacktickQuoting(name string) bool {
 	if name == "" {
 		return false
 	}
+	// backQuoteIfNeed also quotes the words that parse as literals
+	switch strings.ToLower(name) {
+	case "null", "true", "false", "nan", "inf":
+		return true
+	}
+	if name[0] >= '0' && name[0] <= '9' {
+		return true
+	}
 	// Check each character - backticks needed if name contains non-alphanumeric/underscore chars
 	for _, c := range name {
 		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_') {
@@ -329,7 +337,8 @@ func FormatDataType(dt *ast.DataType) string {
 			// Named tuple field: "name Type"
 			// Wrap name in backticks if it contains special characters
 			name := ntp.Name
-			if needsBacktickQuoting(name) {
+			_, isObject := dt.Parameters[0].(*ast.ObjectTypeArgument)
+			if needsBacktickQuoting(name) || (isObject && strings.EqualFold(name, "skip")) {
 				name = "`" + name + "`"
 			}
 			params = append(params, name+" "+FormatDataType(ntp.Type))

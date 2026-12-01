@@ -149,7 +149,8 @@ func (p *Parser) parseExpressionList() []ast.Expression {
 	for p.currentIs(token.COMMA) {
 		p.nextToken()
 		// Handle trailing commas by checking if next token is a clause keyword
-		if p.isClauseKeyword() {
+		// (a column named from is followed by the FROM clause)
+		if p.isClauseKeyword() && !(p.currentIs(token.FROM) && p.peekIs(token.FROM)) {
 			break
 		}
 		expr := p.parseExpression(LOWEST)
@@ -351,12 +352,12 @@ func mergeMultiParamLambdas(exprs []ast.Expression) []ast.Expression {
 	}
 
 	// Only check at position 0 - the pattern must start at the beginning
-	if ident, ok := exprs[0].(*ast.Identifier); ok && len(ident.Parts) == 1 {
+	if ident, ok := exprs[0].(*ast.Identifier); ok && ident.Alias == "" {
 		// Count consecutive simple identifiers at the start
 		j := 0
 		var params []string
 		for j < len(exprs) {
-			if id, ok := exprs[j].(*ast.Identifier); ok && len(id.Parts) == 1 {
+			if id, ok := exprs[j].(*ast.Identifier); ok && id.Alias == "" {
 				params = append(params, id.Name())
 				j++
 			} else {
@@ -397,7 +398,7 @@ func (p *Parser) parseImplicitAlias(expr ast.Expression) ast.Expression {
 	if !canBeAlias {
 		// Some keywords can be used as implicit aliases in ClickHouse
 		switch p.current.Token {
-		case token.KEY, token.INDEX, token.VIEW, token.DATABASE, token.TABLE, token.SYNC:
+		case token.KEY, token.INDEX, token.VIEW, token.DATABASE, token.TABLE, token.SYNC, token.CLUSTER, token.ALIAS:
 			canBeAlias = true
 		case token.COMMENT:
 			// "SELECT 1 comment" uses comment as an alias, but COMMENT 'text'
@@ -849,7 +850,7 @@ func (p *Parser) parseFunctionCall(name string, pos token.Position) *ast.Functio
 
 	// Handle view() and similar functions that take a subquery as argument
 	// view(SELECT ...) should parse SELECT as a subquery
-	if (strings.EqualFold(name, "view") || strings.EqualFold(name, "eval")) && (p.isQueryStart()) {
+	if (strings.EqualFold(name, "view") || strings.EqualFold(name, "eval")) && (p.isQueryStart() || (p.currentIs(token.LPAREN) && (p.peekIs(token.SELECT) || p.peekIs(token.WITH) || p.peekIs(token.LPAREN)))) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
 	} else if strings.EqualFold(name, "viewIfPermitted") && p.isQueryStart() {
@@ -1488,16 +1489,6 @@ func (p *Parser) parseCase() ast.Expression {
 
 	p.expect(token.END)
 
-	// Handle alias
-	if p.currentIs(token.AS) {
-		p.nextToken()
-		if p.currentIs(token.IDENT) {
-			expr.Alias = p.current.Value
-			expr.QuotedAlias = p.current.Quoted
-			p.nextToken()
-		}
-	}
-
 	return expr
 }
 
@@ -2062,7 +2053,7 @@ func (p *Parser) parseSubstring() ast.Expression {
 	return &ast.FunctionCall{
 		Position:  pos,
 		Name:      name,
-		Arguments: args,
+		Arguments: mergeMultiParamLambdas(args),
 	}
 }
 
@@ -2520,8 +2511,15 @@ func (p *Parser) parseArrayAccess(left ast.Expression) ast.Expression {
 		p.nextToken() // skip ]
 
 		if ident, ok := left.(*ast.Identifier); ok {
-			// Append the JSON array type notation to the identifier
-			ident.Parts = append(ident.Parts, ":`Array(JSON)`")
+			// Append the JSON array type notation to the identifier; a[][]
+			// nests the array types
+			arrayType := "Array(JSON)"
+			for p.currentIs(token.LBRACKET) && p.peekIs(token.RBRACKET) {
+				p.nextToken()
+				p.nextToken()
+				arrayType = "Array(" + arrayType + ")"
+			}
+			ident.Parts = append(ident.Parts, ":`"+arrayType+"`")
 
 			// Continue parsing any dot accesses that follow
 			for p.currentIs(token.DOT) {
@@ -3054,7 +3052,7 @@ func (p *Parser) parseKeywordAsFunction() ast.Expression {
 	}
 
 	// Handle view() and similar functions that take a subquery as argument
-	if (name == "view" || name == "eval") && (p.isQueryStart()) {
+	if (name == "view" || name == "eval") && (p.isQueryStart() || (p.currentIs(token.LPAREN) && (p.peekIs(token.SELECT) || p.peekIs(token.WITH) || p.peekIs(token.LPAREN)))) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
 	} else if !p.currentIs(token.RPAREN) {
@@ -3271,8 +3269,8 @@ func (p *Parser) parseAsteriskApply(asterisk *ast.Asterisk) ast.Expression {
 		p.nextToken() // skip (
 	}
 
-	// Check for lambda expression: x -> expr
-	if p.currentIs(token.IDENT) && p.peekIs(token.ARROW) {
+	// Check for lambda expression: x -> expr or (x) -> expr
+	if (p.currentIs(token.IDENT) && p.peekIs(token.ARROW)) || p.currentIs(token.LPAREN) {
 		// Parse lambda expression
 		lambda := p.parseExpression(LOWEST)
 		asterisk.Transformers = append(asterisk.Transformers, &ast.ColumnTransformer{
@@ -3329,8 +3327,8 @@ func (p *Parser) parseColumnsApply(matcher *ast.ColumnsMatcher) ast.Expression {
 		p.nextToken() // skip (
 	}
 
-	// Check for lambda expression: x -> expr
-	if p.currentIs(token.IDENT) && p.peekIs(token.ARROW) {
+	// Check for lambda expression: x -> expr or (x) -> expr
+	if (p.currentIs(token.IDENT) && p.peekIs(token.ARROW)) || p.currentIs(token.LPAREN) {
 		// Parse lambda expression
 		lambda := p.parseExpression(LOWEST)
 		matcher.Transformers = append(matcher.Transformers, &ast.ColumnTransformer{
@@ -3505,10 +3503,7 @@ func (p *Parser) isJSONPathPrefix() bool {
 // keep the prefix and are quoted when explained; @ parts are stored quoted,
 // as ClickHouse names the subcolumn json.@`a`.
 func jsonPathPart(prefix, name string) string {
-	if prefix == "@" {
-		return "@`" + name + "`"
-	}
-	return prefix + name
+	return prefix + "`" + name + "`"
 }
 
 // compoundIntervalFields lists the fields of the SQL-standard compound

@@ -118,7 +118,7 @@ func (p *Parser) isExplainFollowedByStatement() bool {
 		// Check if it's an EXPLAIN type or option
 		upperValue := strings.ToUpper(p.peek.Value)
 		switch upperValue {
-		case "QUERY", "AST", "SYNTAX", "PLAN", "PIPELINE", "ESTIMATE", "TABLE", "CURRENT":
+		case "QUERY", "AST", "SYNTAX", "PLAN", "PIPELINE", "ESTIMATE", "TABLE", "CURRENT", "WHATIF":
 			return true
 		case "HEADER", "ACTIONS", "DESCRIPTION", "JSON", "GRAPH", "COMPACT", "INDEXES", "SORTING", "AGGREGATION":
 			// These are explain options
@@ -1059,10 +1059,13 @@ func buildIntersectExceptTree(stmts []ast.Statement, ops []string) ast.Statement
 			// Single statement, no grouping needed
 			groupStmt = groupStmts[0]
 		} else {
-			// Multiple statements connected by INTERSECT
-			groupStmt = &ast.SelectIntersectExceptQuery{
-				Selects:   groupStmts,
-				Operators: groupOps,
+			// Multiple statements connected by INTERSECT: left-associative binary tree
+			groupStmt = groupStmts[0]
+			for k, op := range groupOps {
+				groupStmt = &ast.SelectIntersectExceptQuery{
+					Selects:   []ast.Statement{groupStmt, groupStmts[k+1]},
+					Operators: []string{op},
+				}
 			}
 		}
 		groups = append(groups, groupStmt)
@@ -1242,6 +1245,15 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 			p.nextToken()
 			sel.WithTotals = true
 		}
+	} else if p.currentIs(token.WITH) && (p.peekIs(token.ROLLUP) || p.peekIs(token.CUBE)) {
+		// WITH ROLLUP/CUBE without GROUP BY
+		p.nextToken()
+		if p.currentIs(token.ROLLUP) {
+			sel.WithRollup = true
+		} else {
+			sel.WithCube = true
+		}
+		p.nextToken()
 	}
 
 	// Parse HAVING clause
@@ -1274,6 +1286,7 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 	// Parse INTERPOLATE clause (comes after ORDER BY ... WITH FILL)
 	if p.currentIs(token.INTERPOLATE) {
 		p.nextToken()
+		sel.HasInterpolate = true
 		sel.Interpolate = p.parseInterpolateList()
 	}
 
@@ -1370,6 +1383,11 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 					break
 				}
 			}
+		}
+		// LIMIT n OFFSET m WITH TIES
+		if p.currentIs(token.WITH) && p.peekIs(token.TIES) {
+			p.nextToken() // skip WITH
+			p.nextToken() // skip TIES
 		}
 	}
 
@@ -1920,6 +1938,10 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 			expr.Alias = p.current.Value
 			p.nextToken()
 		}
+	} else if p.currentIs(token.SELECT) && (p.peekIs(token.ON) || p.peekIs(token.USING)) {
+		// JOIN (...) select ON ...: SELECT can only be an alias here
+		expr.Alias = p.current.Value
+		p.nextToken()
 	} else if (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && !p.isKeywordForClause() && !p.currentIs(token.FINAL) && !p.currentIs(token.SAMPLE) && !p.isStreamClause() {
 		// Don't consume PARALLEL as alias if followed by WITH (parallel query syntax)
 		if p.currentIs(token.PARALLEL) && p.peekIs(token.WITH) {
@@ -2083,10 +2105,10 @@ func (p *Parser) parseOrderByList() []*ast.OrderByElement {
 			id.Parts[0] = "all"
 		}
 
-		// Handle ASC/DESC
-		if p.currentIs(token.ASC) {
+		// Handle ASC/DESC (also spelled ASCENDING/DESCENDING)
+		if p.currentIs(token.ASC) || (p.currentIs(token.IDENT) && !p.current.Backquoted && !p.current.Quoted && strings.EqualFold(p.current.Value, "ASCENDING")) {
 			p.nextToken()
-		} else if p.currentIs(token.DESC) {
+		} else if p.currentIs(token.DESC) || (p.currentIs(token.IDENT) && !p.current.Backquoted && !p.current.Quoted && strings.EqualFold(p.current.Value, "DESCENDING")) {
 			elem.Descending = true
 			p.nextToken()
 		}
@@ -2879,6 +2901,13 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 		if p.isQueryStart() || p.currentIs(token.LPAREN) {
 			// AS SELECT... or AS (SELECT...) INTERSECT ...
 			create.AsSelect = p.parseSelectWithUnion()
+			// SETTINGS after a parenthesized query belong to the CREATE query
+			if swu, ok := create.AsSelect.(*ast.SelectWithUnionQuery); ok && swu != nil && len(swu.Settings) > 0 && len(create.QuerySettings) == 0 {
+				create.QuerySettings = swu.Settings
+				swu.Settings = nil
+				swu.SettingsBeforeFormat = false
+				swu.SettingsAfterFormat = false
+			}
 		} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
 			// AS table_function(...) or AS database.table
 			name := p.parseIdentifierName()
@@ -3466,6 +3495,12 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 		p.nextToken()
 		if p.isQueryStart() || p.currentIs(token.LPAREN) {
 			create.AsSelect = p.parseSelectWithUnion()
+			if swu, ok := create.AsSelect.(*ast.SelectWithUnionQuery); ok && swu != nil && len(swu.Settings) > 0 && len(create.QuerySettings) == 0 {
+				create.QuerySettings = swu.Settings
+				swu.Settings = nil
+				swu.SettingsBeforeFormat = false
+				swu.SettingsAfterFormat = false
+			}
 			// Extract FORMAT from inner SelectQuery and move it to CreateQuery
 			// For CREATE VIEW/MATERIALIZED VIEW, FORMAT should be at CreateQuery level
 			if swu, ok := create.AsSelect.(*ast.SelectWithUnionQuery); ok && swu != nil {
@@ -5397,7 +5432,7 @@ func (p *Parser) parseDataType() *ast.DataType {
 			var param ast.Expression
 
 			// Special handling for SKIP in JSON/OBJECT types: SKIP path or SKIP REGEXP 'pattern'
-			if isObjectType && (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && strings.ToUpper(p.current.Value) == "SKIP" {
+			if isObjectType && (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && strings.ToUpper(p.current.Value) == "SKIP" && !p.current.Quoted && !p.current.Backquoted {
 				pos := p.current.Pos
 				p.nextToken() // consume SKIP
 
@@ -5554,7 +5589,10 @@ func (p *Parser) isDataTypeName(name string) bool {
 		"NOTHING", "INTERVAL",
 		"JSON", "OBJECT", "VARIANT",
 		"AGGREGATEFUNCTION", "SIMPLEAGGREGATEFUNCTION",
-		"POINT", "RING", "POLYGON", "MULTIPOLYGON",
+		"POINT", "RING", "POLYGON", "MULTIPOLYGON", "LINESTRING", "MULTILINESTRING", "GEOMETRY",
+		"INTERVALNANOSECOND", "INTERVALMICROSECOND", "INTERVALMILLISECOND", "INTERVALSECOND",
+		"INTERVALMINUTE", "INTERVALHOUR", "INTERVALDAY", "INTERVALWEEK", "INTERVALMONTH",
+		"INTERVALQUARTER", "INTERVALYEAR",
 		"TIME64", "TIME",
 		"DYNAMIC",
 		"QBIT",
@@ -7695,6 +7733,10 @@ func (p *Parser) parseExplain() *ast.ExplainQuery {
 			explain.ExplainType = ast.ExplainEstimate
 			explain.ExplicitType = true
 			p.nextToken()
+		case "WHATIF":
+			explain.ExplainType = ast.ExplainWhatIf
+			explain.ExplicitType = true
+			p.nextToken()
 		case "ANALYZE":
 			explain.ExplainType = ast.ExplainAnalyze
 			explain.ExplicitType = true
@@ -8097,7 +8139,9 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 		}
 	} else if strings.Contains(upperCmd, "STOP DISTRIBUTED SENDS") ||
 		strings.Contains(upperCmd, "START DISTRIBUTED SENDS") ||
-		strings.Contains(upperCmd, "LOAD DICTIONARY") {
+		strings.Contains(upperCmd, "LOAD DICTIONARY") ||
+		strings.Contains(upperCmd, "RESTORE REPLICA") ||
+		strings.Contains(upperCmd, "LOAD PRIMARY KEY") {
 		// Only set duplicate if database and table are different (qualified name)
 		if sys.Database != sys.Table {
 			sys.DuplicateTableOutput = true
@@ -8865,29 +8909,17 @@ func (p *Parser) parseFromSelectSyntaxNoPipe(with []ast.Expression) *ast.SelectW
 		query.Selects = append(query.Selects, sel)
 		return query
 	}
-	p.nextToken() // skip SELECT
-
-	// Handle DISTINCT
-	if p.currentIs(token.DISTINCT) {
-		sel.Distinct = true
-		p.nextToken()
-		// Check for DISTINCT ON (col1, col2, ...)
-		if p.currentIs(token.ON) {
-			p.nextToken() // skip ON
-			if p.expect(token.LPAREN) {
-				sel.DistinctOn = p.parseExpressionList()
-				p.expect(token.RPAREN)
-			}
-		}
+	// The SELECT part is an ordinary SELECT whose FROM was written first
+	full := p.parseSelectInternal(with)
+	if full == nil {
+		return nil
 	}
-
-	// Parse column list
-	sel.Columns = p.parseExpressionList()
-
-	// Continue parsing the rest of SELECT (WHERE, GROUP BY, etc.)
-	p.parseSelectRemainder(sel)
-
-	query.Selects = append(query.Selects, sel)
+	full.Position = sel.Position
+	if full.From == nil {
+		full.From = sel.From
+	}
+	full.ColumnAliases = sel.ColumnAliases
+	query.Selects = append(query.Selects, full)
 	return query
 }
 
@@ -9980,6 +10012,32 @@ func (p *Parser) parsePipeOperators(query *ast.SelectWithUnionQuery) *ast.Select
 				p.nextToken()
 			}
 			query = res
+		case p.currentIs(token.INTERSECT) || p.currentIs(token.EXCEPT):
+			op := strings.ToUpper(p.current.Value)
+			p.nextToken()
+			if p.currentIs(token.ALL) || p.currentIs(token.DISTINCT) {
+				op += " " + strings.ToUpper(p.current.Value)
+				p.nextToken()
+			}
+			if pendingAlias != "" {
+				query = pipeUnion(pipeWrap(query, &pendingAlias, nil))
+			}
+			var left ast.Statement = query
+			if len(query.Selects) == 1 {
+				left = query.Selects[0]
+			}
+			for {
+				elem := p.parsePipeUnionElement()
+				if elem == nil {
+					break
+				}
+				left = &ast.SelectIntersectExceptQuery{Selects: []ast.Statement{left, elem}, Operators: []string{op}}
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			query = &ast.SelectWithUnionQuery{Position: query.Position, Selects: []ast.Statement{left}}
 		case p.isJoinKeyword() || p.currentIs(token.COMMA):
 			// |> [LEFT ...] JOIN t ON ..., |> ARRAY JOIN expr, |> , t
 			sel := pipeWrap(query, &pendingAlias, nil)

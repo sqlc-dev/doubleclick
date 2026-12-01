@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -34,9 +35,12 @@ type testMetadata struct {
 
 // statementInfo holds a parsed statement and its metadata
 type statementInfo struct {
-	stmt          string
-	hasClientErr  bool
+	stmt         string
+	hasClientErr bool
 }
+
+// errorHintRe matches the "-- { error CODE }" test hint.
+var errorHintRe = regexp.MustCompile(`\{\s*error\s`)
 
 // splitStatements splits SQL content into individual statements.
 func splitStatements(content string) []statementInfo {
@@ -55,7 +59,8 @@ func splitStatements(content string) []statementInfo {
 
 		// Check for clientError annotation before stripping comment
 		// Handles both "-- { clientError" and "--{clientError" formats
-		if strings.Contains(trimmed, "clientError") {
+		// "{ error CODE }" covers client-side (syntax) errors too
+		if strings.Contains(trimmed, "clientError") || errorHintRe.MatchString(trimmed) {
 			currentHasClientErr = true
 		}
 
@@ -133,6 +138,7 @@ func findCommentStart(line string) int {
 //   - skip: true to skip the test entirely (e.g., causes infinite loop)
 //   - parse_error: true if the query is intentionally invalid SQL (expected to fail parsing)
 //   - explain_todo: map of stmtN -> true to skip specific statements (e.g., {"stmt2": true, "stmt5": true})
+//
 // - explain.txt: Expected EXPLAIN AST output for first statement
 // - explain_N.txt: Expected EXPLAIN AST output for Nth statement (N >= 2)
 func TestParser(t *testing.T) {
@@ -238,10 +244,8 @@ func TestParser(t *testing.T) {
 
 					// For statements beyond the first, check if explain file exists
 					explainFileExists := true
-					if stmtIndex > 1 {
-						if _, err := os.Stat(explainPath); os.IsNotExist(err) {
-							explainFileExists = false
-						}
+					if _, err := os.Stat(explainPath); os.IsNotExist(err) {
+						explainFileExists = false
 					}
 
 					// If no explain file and statement has clientError annotation, skip (no expected output for runtime errors)

@@ -69,6 +69,10 @@ func extractWithClause(stmt ast.Statement) []ast.Expression {
 		if len(s.Selects) > 0 {
 			return extractWithClause(s.Selects[0])
 		}
+	case *ast.SelectIntersectExceptQuery:
+		if len(s.Selects) > 0 {
+			return extractWithClause(s.Selects[0])
+		}
 	}
 	return nil
 }
@@ -165,17 +169,6 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 			Node(sb, o, depth+2)
 		}
 	}
-	// SETTINGS (when INTERPOLATE is present, SETTINGS comes before INTERPOLATE)
-	if len(sq.Settings) > 0 && len(sq.Interpolate) > 0 && !sq.SettingsAfterFormat {
-		fmt.Fprintf(sb, "%s Set\n", indent)
-	}
-	// INTERPOLATE
-	if len(sq.Interpolate) > 0 {
-		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(sq.Interpolate))
-		for _, i := range sq.Interpolate {
-			Node(sb, i, depth+2)
-		}
-	}
 	// LIMIT BY handling - order: LimitByOffset, LimitByLimit, LimitBy expressions, Offset, Limit
 	if sq.LimitByLimit != nil {
 		// Output LIMIT BY offset first (if present)
@@ -223,9 +216,15 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 			Node(sb, sq.Limit, depth+1)
 		}
 	}
-	// SETTINGS (when no INTERPOLATE - the case with INTERPOLATE is handled above)
-	if len(sq.Settings) > 0 && len(sq.Interpolate) == 0 && !sq.SettingsAfterFormat {
+	if len(sq.Settings) > 0 && !sq.SettingsAfterFormat {
 		fmt.Fprintf(sb, "%s Set\n", indent)
+	}
+	// INTERPOLATE comes after LIMIT and SETTINGS
+	if sq.HasInterpolate || len(sq.Interpolate) > 0 {
+		explainInListHeader(sb, indent+" ", len(sq.Interpolate))
+		for _, i := range sq.Interpolate {
+			Node(sb, i, depth+2)
+		}
 	}
 	// TOP clause
 	if sq.Top != nil {
@@ -290,11 +289,8 @@ func explainSelectWithUnionQueryWithInheritedWith(sb *strings.Builder, n *ast.Se
 		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
 	// FORMAT clause - check individual SelectQuery nodes
-	for _, sel := range n.Selects {
-		if sq, ok := sel.(*ast.SelectQuery); ok && sq.Format != nil {
-			Node(sb, sq.Format, depth+1)
-			break
-		}
+	if f := unionFormat(n); f != nil {
+		Node(sb, f, depth+1)
 	}
 }
 
@@ -372,8 +368,31 @@ func explainSelectWithUnionQuery(sb *strings.Builder, n *ast.SelectWithUnionQuer
 		inheritedWith = extractWithClause(selects[0])
 	}
 
+	// Operands of a flattened nested union inherit that union's own WITH
+	nestedWith := map[ast.Statement][]ast.Expression{}
+	var collectNestedWith func(stmts []ast.Statement)
+	collectNestedWith = func(stmts []ast.Statement) {
+		for _, st := range stmts {
+			nested, ok := st.(*ast.SelectWithUnionQuery)
+			if !ok || len(nested.Selects) == 0 {
+				continue
+			}
+			if w := extractWithClause(nested.Selects[0]); len(w) > 0 {
+				for _, inner := range nested.Selects[1:] {
+					if _, seen := nestedWith[inner]; !seen {
+						nestedWith[inner] = w
+					}
+				}
+			}
+			collectNestedWith(nested.Selects)
+		}
+	}
+	collectNestedWith(selects)
+
 	for i, sel := range groupedSelects {
-		if i > 0 && len(inheritedWith) > 0 {
+		if w, ok := nestedWith[sel]; ok && i > 0 {
+			explainSelectQueryWithInheritedWith(sb, sel, w, depth+2, true)
+		} else if i > 0 && len(inheritedWith) > 0 {
 			// Subsequent operands inherit the WITH clause from the first operand
 			explainSelectQueryWithInheritedWith(sb, sel, inheritedWith, depth+2, true)
 		} else {
@@ -394,11 +413,8 @@ func explainSelectWithUnionQuery(sb *strings.Builder, n *ast.SelectWithUnionQuer
 	// FORMAT clause - check if any SelectQuery has Format set
 	// Skip this when inside CreateQuery context, as Format is output at CreateQuery level
 	if !inCreateQueryContext {
-		for _, sel := range n.Selects {
-			if sq, ok := sel.(*ast.SelectQuery); ok && sq.Format != nil {
-				Node(sb, sq.Format, depth+1)
-				break
-			}
+		if f := unionFormat(n); f != nil {
+			Node(sb, f, depth+1)
 		}
 	}
 }
@@ -504,15 +520,12 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 			Node(sb, o, depth+2)
 		}
 	}
-	// SETTINGS (when INTERPOLATE is present, SETTINGS comes before INTERPOLATE)
-	if len(n.Settings) > 0 && len(n.Interpolate) > 0 && !n.SettingsAfterFormat {
-		fmt.Fprintf(sb, "%s Set\n", indent)
-	}
-	// INTERPOLATE
-	if len(n.Interpolate) > 0 {
-		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Interpolate))
-		for _, i := range n.Interpolate {
-			Node(sb, i, depth+2)
+	// DISTINCT ON columns become LIMIT 1 BY
+	if len(n.DistinctOn) > 0 {
+		fmt.Fprintf(sb, "%s Literal UInt64_1\n", indent)
+		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.DistinctOn))
+		for _, col := range n.DistinctOn {
+			Node(sb, col, depth+2)
 		}
 	}
 	// LIMIT BY handling - order: LimitByOffset, LimitByLimit, LimitBy expressions, Offset, Limit
@@ -572,20 +585,19 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 	// SETTINGS is output at SelectQuery level only when NOT after FORMAT
 	// When SettingsAfterFormat is true, it's output at SelectWithUnionQuery level instead
 	// When INTERPOLATE is present, SETTINGS was already output above
-	if len(n.Settings) > 0 && len(n.Interpolate) == 0 && !n.SettingsAfterFormat {
+	if len(n.Settings) > 0 && !n.SettingsAfterFormat {
 		fmt.Fprintf(sb, "%s Set\n", indent)
+	}
+	// INTERPOLATE comes after LIMIT and SETTINGS
+	if n.HasInterpolate || len(n.Interpolate) > 0 {
+		explainInListHeader(sb, indent+" ", len(n.Interpolate))
+		for _, i := range n.Interpolate {
+			Node(sb, i, depth+2)
+		}
 	}
 	// TOP clause is output at the end
 	if n.Top != nil {
 		Node(sb, n.Top, depth+1)
-	}
-	// DISTINCT ON columns
-	if len(n.DistinctOn) > 0 {
-		fmt.Fprintf(sb, "%s Literal UInt64_1\n", indent)
-		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.DistinctOn))
-		for _, col := range n.DistinctOn {
-			Node(sb, col, depth+2)
-		}
 	}
 }
 
@@ -677,11 +689,8 @@ func countSelectUnionChildren(n *ast.SelectWithUnionQuery) int {
 	// Check if any SelectQuery has Format set
 	// Skip this when inside CreateQuery context, as Format is output at CreateQuery level
 	if !inCreateQueryContext {
-		for _, sel := range n.Selects {
-			if sq, ok := sel.(*ast.SelectQuery); ok && sq.Format != nil {
-				count++
-				break
-			}
+		if f := unionFormat(n); f != nil {
+			count++
 		}
 	}
 	// Count union-level SETTINGS (either before or after FORMAT)
@@ -890,7 +899,7 @@ func countSelectQueryChildren(n *ast.SelectQuery) int {
 	if len(n.OrderBy) > 0 {
 		count++
 	}
-	if len(n.Interpolate) > 0 {
+	if n.HasInterpolate || len(n.Interpolate) > 0 {
 		count++
 	}
 	if n.LimitByOffset != nil {
@@ -943,4 +952,32 @@ func cteAliases(n *ast.SelectQuery) []string {
 		}
 	}
 	return aliases
+}
+
+// unionFormat returns the FORMAT of the query, which the parser keeps on the
+// last SELECT (possibly inside an INTERSECT/EXCEPT chain).
+func unionFormat(n *ast.SelectWithUnionQuery) ast.Expression {
+	for _, sel := range n.Selects {
+		if sq, ok := sel.(*ast.SelectQuery); ok && sq.Format != nil {
+			return sq.Format
+		}
+	}
+	if len(n.Selects) > 0 {
+		if ie, ok := n.Selects[len(n.Selects)-1].(*ast.SelectIntersectExceptQuery); ok {
+			for ie != nil && len(ie.Selects) > 0 {
+				switch last := ie.Selects[len(ie.Selects)-1].(type) {
+				case *ast.SelectQuery:
+					if last.Format != nil {
+						return last.Format
+					}
+					return nil
+				case *ast.SelectIntersectExceptQuery:
+					ie = last
+				default:
+					return nil
+				}
+			}
+		}
+	}
+	return nil
 }
