@@ -7220,6 +7220,7 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	}
 
 	p.nextToken() // skip SYSTEM
+	tableQuoted := false
 
 	// Read the command - can include identifiers and keywords (like TTL, SYNC, etc.)
 	// Stop when we see:
@@ -7228,6 +7229,10 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	//    UNLESS the previous part was FAILPOINT (failpoint names are part of the command)
 	var parts []string
 	for p.currentIs(token.IDENT) || p.isSystemCommandKeyword() {
+		// A quoted identifier is always a name, never part of the command
+		if p.currentIs(token.IDENT) && (p.current.Quoted || p.current.Backquoted) {
+			break
+		}
 		// Check if this IDENT is followed by DOT - if so, it's a table name, not part of the command
 		if p.currentIs(token.IDENT) && p.peekIs(token.DOT) {
 			break
@@ -7242,6 +7247,7 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 				strings.HasSuffix(upperCmd, " SENDS") ||
 				strings.HasSuffix(upperCmd, " MUTATIONS") ||
 				upperCmd == "FLUSH DISTRIBUTED" ||
+				strings.HasSuffix(upperCmd, "LOAD DICTIONARY") ||
 				upperCmd == "STOP DISTRIBUTED SENDS" ||
 				upperCmd == "START DISTRIBUTED SENDS" {
 				// Next token should be the table name
@@ -7313,8 +7319,9 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	// Table names can be keywords like "system" or dotted like "system.one".
 	// Dictionary names can also be string literals: RELOAD DICTIONARY 'name'.
 	if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() ||
-		(p.currentIs(token.STRING) && strings.HasSuffix(strings.ToUpper(sys.Command), "RELOAD DICTIONARY")) {
+		(p.currentIs(token.STRING) && strings.HasSuffix(strings.ToUpper(sys.Command), "LOAD DICTIONARY")) {
 		tableName := p.current.Value
+		tableQuoted = p.current.Quoted || p.current.Backquoted
 		p.nextToken()
 		if p.currentIs(token.DOT) {
 			p.nextToken()
@@ -7327,7 +7334,7 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 			// For certain commands, the table name appears as both database and table in EXPLAIN
 			// But for FLUSH DISTRIBUTED, use DuplicateTableOutput instead of setting both
 			upperCmd := strings.ToUpper(sys.Command)
-			if strings.Contains(upperCmd, "RELOAD DICTIONARY") ||
+			if strings.Contains(upperCmd, "LOAD DICTIONARY") ||
 				strings.Contains(upperCmd, "DROP REPLICA") ||
 				strings.Contains(upperCmd, "RESTORE REPLICA") ||
 				strings.Contains(upperCmd, "STOP DISTRIBUTED SENDS") ||
@@ -7342,6 +7349,61 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 		}
 	}
 
+	// Some commands take a name that is not a table (disk, model, listener
+	// protocol, failpoint, ...), or no name at all; ClickHouse doesn't print
+	// those as children, so fold any trailing word back into the command.
+	if systemCommandHasNoTable(sys.Command) || (sys.Database == "" && sys.Table != "" && !tableQuoted && systemCommandHasNoTable(strings.TrimSpace(sys.Command+" "+sys.Table))) {
+		for {
+			if sys.Table != "" {
+				name := sys.Table
+				if sys.Database != "" && sys.Database != sys.Table {
+					name = sys.Database + "." + sys.Table
+				}
+				sys.Command += " " + name
+				sys.Database, sys.Table = "", ""
+			}
+			if p.currentIs(token.COMMA) {
+				p.nextToken()
+				sys.Command += ","
+			}
+			if p.currentIs(token.IDENT) || (p.current.Token.IsKeyword() && !p.currentIs(token.SETTINGS) && !p.currentIs(token.FORMAT) && !p.currentIs(token.ON)) {
+				sys.Table = p.current.Value
+				p.nextToken()
+				if p.currentIs(token.DOT) {
+					p.nextToken()
+					sys.Database = sys.Table
+					sys.Table = sys.Database + "." + p.current.Value
+					sys.Database = ""
+					p.nextToken()
+				}
+				continue
+			}
+			if p.currentIs(token.STRING) || p.currentIs(token.NUMBER) {
+				sys.Command += " " + p.current.Value
+				p.nextToken()
+				continue
+			}
+			break
+		}
+		if p.currentIs(token.ON) && p.peekIs(token.CLUSTER) {
+			p.nextToken()
+			p.nextToken()
+			sys.OnCluster = p.parseIdentifierName()
+		}
+	}
+
+	// ON CLUSTER can also follow the table name
+	if p.currentIs(token.ON) && p.peekIs(token.CLUSTER) {
+		p.nextToken()
+		p.nextToken()
+		if p.currentIs(token.STRING) {
+			sys.OnCluster = p.current.Value
+			p.nextToken()
+		} else {
+			sys.OnCluster = p.parseIdentifierName()
+		}
+	}
+
 	// Set DuplicateTableOutput for commands that need database/table output twice
 	upperCmd := strings.ToUpper(sys.Command)
 	if strings.Contains(upperCmd, "FLUSH DISTRIBUTED") {
@@ -7351,7 +7413,7 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 		}
 	} else if strings.Contains(upperCmd, "STOP DISTRIBUTED SENDS") ||
 		strings.Contains(upperCmd, "START DISTRIBUTED SENDS") ||
-		strings.Contains(upperCmd, "RELOAD DICTIONARY") {
+		strings.Contains(upperCmd, "LOAD DICTIONARY") {
 		// Only set duplicate if database and table are different (qualified name)
 		if sys.Database != sys.Table {
 			sys.DuplicateTableOutput = true
@@ -7365,6 +7427,25 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	}
 
 	return sys
+}
+
+// systemCommandHasNoTable reports whether a SYSTEM command never takes a
+// table name.
+func systemCommandHasNoTable(cmd string) bool {
+	upper := strings.ToUpper(cmd)
+	for _, prefix := range []string{
+		"FLUSH ASYNC INSERT QUEUE", "START LISTEN", "STOP LISTEN", "RELOAD MODEL", "RELOAD FUNCTION",
+		"RESTART DISK", "DROP DISK METADATA CACHE", "CLEAR DISK METADATA CACHE", "WAIT BLOBS CLEANUP",
+		"JEMALLOC", "WAIT FAILPOINT", "ENABLE FAILPOINT", "DISABLE FAILPOINT", "NOTIFY FAILPOINT",
+		"RELOAD DELTA KERNEL", "START VIEWS", "STOP VIEWS", "PAUSE VIEWS",
+		"START REPLICATED DDL", "STOP REPLICATED DDL", "START THREAD FUZZER", "STOP THREAD FUZZER",
+		"RELOAD USERS", "KILL", "SHUTDOWN", "DROP TEXT INDEX", "CLEAR TEXT INDEX",
+	} {
+		if upper == prefix || strings.HasPrefix(upper, prefix+" ") {
+			return true
+		}
+	}
+	return false
 }
 
 // isSystemCommandKeyword returns true if current token is a keyword/identifier that is part of SYSTEM command

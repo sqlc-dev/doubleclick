@@ -21,10 +21,11 @@ type Lexer struct {
 
 // Item represents a lexical token with its value and position.
 type Item struct {
-	Token  token.Token
-	Value  string
-	Pos    token.Position
-	Quoted bool // true if this identifier was double-quoted
+	Token      token.Token
+	Value      string
+	Pos        token.Position
+	Quoted     bool // true if this identifier was double-quoted
+	Backquoted bool // true if this identifier was backtick-quoted
 }
 
 // New creates a new Lexer from an io.Reader.
@@ -763,7 +764,7 @@ func (l *Lexer) readBacktickIdentifier() Item {
 		sb.WriteRune(l.ch)
 		l.readChar()
 	}
-	return Item{Token: token.IDENT, Value: sb.String(), Pos: pos}
+	return Item{Token: token.IDENT, Value: sb.String(), Pos: pos, Backquoted: true}
 }
 
 // tryReadDollarTag checks if we have a tagged dollar quote like $tag$...$tag$ and returns the tag
