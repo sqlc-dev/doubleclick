@@ -5371,6 +5371,11 @@ func (p *Parser) parseStatisticsExpr() []*ast.FunctionCall {
 func (p *Parser) parseStatisticsColumnList() []string {
 	var columns []string
 
+	// STATISTICS ALL: every column, printed without a Stat child
+	if p.currentIs(token.ALL) && !p.peekIs(token.COMMA) {
+		p.nextToken()
+		return nil
+	}
 	for p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
 		columns = append(columns, p.current.Value)
 		p.nextToken()

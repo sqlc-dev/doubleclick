@@ -212,6 +212,7 @@ func (p *Parser) parseCreateOrderByExpressions() ([]ast.Expression, bool, bool) 
 		p.nextToken()
 	} else if p.currentIs(token.DESC) {
 		hasModifier = true
+		hasDesc = true
 		p.nextToken()
 	}
 
