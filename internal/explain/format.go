@@ -40,7 +40,7 @@ func FormatFloat(val float64) string {
 // EscapeIdentifier escapes single quotes in identifiers for EXPLAIN AST output
 // ClickHouse escapes ' as \' in identifier names
 func EscapeIdentifier(s string) string {
-	return strings.ReplaceAll(s, "'", "\\'")
+	return escapeDumpName(s)
 }
 
 // escapeStringLiteral escapes special characters in a string for EXPLAIN AST output

@@ -398,24 +398,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	}
 	// Output REFRESH strategy for materialized views with REFRESH clause
 	if n.HasRefresh {
-		rc := 1
-		if len(n.RefreshDependsOn) > 0 {
-			rc++
-		}
-		if len(n.RefreshSettings) > 0 {
-			rc++
-		}
-		fmt.Fprintf(sb, "%s Refresh strategy definition (children %d)\n", indent, rc)
-		fmt.Fprintf(sb, "%s  TimeInterval\n", indent)
-		if len(n.RefreshDependsOn) > 0 {
-			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.RefreshDependsOn))
-			for _, t := range n.RefreshDependsOn {
-				explainTableIdentifier(sb, t, indent+"   ")
-			}
-		}
-		if len(n.RefreshSettings) > 0 {
-			fmt.Fprintf(sb, "%s  Set\n", indent)
-		}
+		explainRefreshStrategy(sb, n, indent)
 	}
 	// COMMENT comes before the SELECT (and the view targets) for views.
 	commentDone := false
@@ -1489,6 +1472,10 @@ func explainNameTypePair(sb *strings.Builder, n *ast.NameTypePair, indent string
 }
 
 func explainParameter(sb *strings.Builder, n *ast.Parameter, indent string) {
+	if n.Value != nil {
+		Node(sb, n.Value, len(indent))
+		return
+	}
 	if substituteNullParams && n.Name != "" && n.Type != nil {
 		typ := FormatDataType(n.Type)
 		if strings.HasPrefix(typ, "Nullable(") || strings.HasPrefix(typ, "LowCardinality(Nullable(") {
@@ -1682,7 +1669,7 @@ func explainAttachQuery(sb *strings.Builder, n *ast.AttachQuery, indent string, 
 				if len(n.Engine.Parameters) > 0 {
 					fmt.Fprintf(sb, "%s   Function %s (children 1)\n", indent, n.Engine.Name)
 					fmt.Fprintf(sb, "%s    ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
-					for _, param := range n.Engine.Parameters {
+					for _, param := range attachEngineParams(n) {
 						Node(sb, param, depth+5)
 					}
 				} else {
@@ -1712,7 +1699,7 @@ func explainAttachQuery(sb *strings.Builder, n *ast.AttachQuery, indent string, 
 				if len(n.Engine.Parameters) > 0 {
 					fmt.Fprintf(sb, "%s  Function %s (children 1)\n", indent, n.Engine.Name)
 					fmt.Fprintf(sb, "%s   ExpressionList (children %d)\n", indent, len(n.Engine.Parameters))
-					for _, param := range n.Engine.Parameters {
+					for _, param := range attachEngineParams(n) {
 						Node(sb, param, depth+4)
 					}
 				} else {
@@ -2088,6 +2075,10 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 		if cmd.SampleByExpr != nil {
 			Node(sb, cmd.SampleByExpr, depth+1)
 		}
+	case ast.AlterModifyRefresh:
+		if cmd.Refresh != nil {
+			explainRefreshStrategy(sb, cmd.Refresh, strings.Repeat(" ", depth))
+		}
 	case ast.AlterModifyQuery:
 		// MODIFY QUERY: output the SELECT statement
 		if cmd.Query != nil {
@@ -2402,6 +2393,10 @@ func countAlterCommandChildren(cmd *ast.AlterCommand) int {
 	case ast.AlterModifySampleBy:
 		// MODIFY SAMPLE BY: single expression (1 child)
 		if cmd.SampleByExpr != nil {
+			children = 1
+		}
+	case ast.AlterModifyRefresh:
+		if cmd.Refresh != nil {
 			children = 1
 		}
 	case ast.AlterModifyQuery:
@@ -2811,10 +2806,14 @@ func explainUpdateQuery(sb *strings.Builder, n *ast.UpdateQuery, indent string, 
 	if len(n.Settings) > 0 {
 		children++
 	}
+	if n.Database != "" {
+		children++
+	}
 
 	// UpdateQuery with two spaces before table name
 	if n.Database != "" {
 		fmt.Fprintf(sb, "%sUpdateQuery %s %s (children %d)\n", indent, n.Database, n.Table, children)
+		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
 	} else {
 		fmt.Fprintf(sb, "%sUpdateQuery  %s (children %d)\n", indent, n.Table, children)
 	}
@@ -3158,4 +3157,35 @@ func viewColumnAliases(n *ast.CreateQuery) bool {
 		}
 	}
 	return true
+}
+
+// attachEngineParams returns the ATTACH query's engine parameters with
+// secrets hidden, as for CREATE.
+func attachEngineParams(n *ast.AttachQuery) []ast.Expression {
+	if n.Table == "" && n.Dictionary == "" {
+		return maskDatabaseEngineSecrets(n.Engine.Name, n.Engine.Parameters)
+	}
+	return maskEngineSecrets(n.Engine.Name, n.Engine.Parameters)
+}
+
+// explainRefreshStrategy prints a REFRESH clause one level below indent.
+func explainRefreshStrategy(sb *strings.Builder, n *ast.CreateQuery, indent string) {
+	rc := 1
+	if len(n.RefreshDependsOn) > 0 {
+		rc++
+	}
+	if len(n.RefreshSettings) > 0 {
+		rc++
+	}
+	fmt.Fprintf(sb, "%s Refresh strategy definition (children %d)\n", indent, rc)
+	fmt.Fprintf(sb, "%s  TimeInterval\n", indent)
+	if len(n.RefreshDependsOn) > 0 {
+		fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(n.RefreshDependsOn))
+		for _, t := range n.RefreshDependsOn {
+			explainTableIdentifier(sb, t, indent+"   ")
+		}
+	}
+	if len(n.RefreshSettings) > 0 {
+		fmt.Fprintf(sb, "%s  Set\n", indent)
+	}
 }

@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/sqlc-dev/doubleclick/ast"
 	"github.com/sqlc-dev/doubleclick/parser"
 )
 
@@ -281,6 +283,9 @@ func TestParser(t *testing.T) {
 
 					// Parse this statement
 					stmts, parseErr := parser.Parse(ctx, strings.NewReader(substituteTestParams(stmt)))
+					for i := range stmts {
+						substituteStringParams(reflect.ValueOf(&stmts[i]).Elem())
+					}
 					if len(stmts) == 0 {
 						// If parse_error is true, this is expected - the query is intentionally invalid
 						if metadata.ParseError {
@@ -425,15 +430,106 @@ func inOpenString(s string) bool {
 // testParamReplacer substitutes the database-name parameters that
 // ClickHouse's test runner sets. ClickHouse replaces them before EXPLAIN,
 // and cmd/regenerate-explain passes the same values.
+//
+// Identifier parameters are replaced in the SQL text. String parameters are
+// replaced after parsing (substituteStringParams), because ClickHouse parses
+// them as parameters first: (p1, p2) stays a tuple function instead of
+// becoming a tuple literal.
 var testParamReplacer = strings.NewReplacer(
 	"{CLICKHOUSE_DATABASE:Identifier}", "test_db",
-	"{CLICKHOUSE_DATABASE:String}", "'test_db'",
 	"{CLICKHOUSE_DATABASE_1:Identifier}", "test_db_1",
-	"{CLICKHOUSE_DATABASE_1:String}", "'test_db_1'",
 	"{CLICKHOUSE_DATABASE_2:Identifier}", "test_db_2",
-	"{CLICKHOUSE_DATABASE_2:String}", "'test_db_2'",
 )
 
+var testStringParams = map[string]string{
+	"CLICKHOUSE_DATABASE":   "test_db",
+	"CLICKHOUSE_DATABASE_1": "test_db_1",
+	"CLICKHOUSE_DATABASE_2": "test_db_2",
+}
+
+// substituteStringParams sets the value of String query parameters named in
+// testStringParams, anywhere in the AST.
+func substituteStringParams(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.Interface:
+		if !v.IsNil() {
+			substituteStringParams(v.Elem())
+		}
+	case reflect.Ptr:
+		if v.IsNil() {
+			return
+		}
+		if p, ok := v.Interface().(*ast.Parameter); ok {
+			if val, ok := testStringParams[p.Name]; ok && p.Type != nil && strings.EqualFold(p.Type.Name, "String") {
+				p.Value = &ast.Literal{Position: p.Position, Type: ast.LiteralString, Value: val}
+			}
+			return
+		}
+		substituteStringParams(v.Elem())
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			if v.Type().Field(i).IsExported() {
+				substituteStringParams(v.Field(i))
+			}
+		}
+	case reflect.Slice, reflect.Array:
+		for i := 0; i < v.Len(); i++ {
+			substituteStringParams(v.Index(i))
+		}
+	}
+}
+
+// substituteTestParams replaces the parameters outside quoted strings and
+// identifiers, where ClickHouse leaves them alone.
 func substituteTestParams(stmt string) string {
-	return testParamReplacer.Replace(stmt)
+	if !strings.Contains(stmt, "{CLICKHOUSE_DATABASE") {
+		return stmt
+	}
+	// The body of a (parameterized) view keeps its parameters.
+	if createViewRe.MatchString(stmt) {
+		if loc := viewBodyRe.FindStringIndex(stmt); loc != nil {
+			return substituteOutsideQuotes(stmt[:loc[0]]) + stmt[loc[0]:]
+		}
+	}
+	return substituteOutsideQuotes(stmt)
+}
+
+var (
+	createViewRe = regexp.MustCompile(`(?is)^\s*CREATE\s+(OR\s+REPLACE\s+)?VIEW\b`)
+	viewBodyRe   = regexp.MustCompile(`(?i)\bAS\s*(SELECT|WITH|\()`)
+)
+
+func substituteOutsideQuotes(stmt string) string {
+	var sb strings.Builder
+	start := 0
+	for i := 0; i < len(stmt); i++ {
+		q := stmt[i]
+		if q != '\'' && q != '"' && q != '`' {
+			continue
+		}
+		sb.WriteString(testParamReplacer.Replace(stmt[start:i]))
+		j := i + 1
+		for j < len(stmt) {
+			if stmt[j] == '\\' {
+				j += 2
+				continue
+			}
+			if stmt[j] == q {
+				if j+1 < len(stmt) && stmt[j+1] == q {
+					j += 2
+					continue
+				}
+				break
+			}
+			j++
+		}
+		if j >= len(stmt) {
+			j = len(stmt) - 1
+		}
+		sb.WriteString(stmt[i : j+1])
+		i = j
+		start = j + 1
+	}
+	sb.WriteString(testParamReplacer.Replace(stmt[start:]))
+	return sb.String()
 }

@@ -696,6 +696,10 @@ func explainAliasedExpr(sb *strings.Builder, n *ast.AliasedExpr, depth int) {
 	case *ast.BetweenExpr:
 		explainBetweenExprWithAlias(sb, e, n.Alias, indent, depth)
 	case *ast.Parameter:
+		if e.Value != nil {
+			explainLiteralWithAlias(sb, e.Value, n.Alias, indent, depth)
+			return
+		}
 		// QueryParameter with alias
 		if e.Name != "" {
 			if e.Type != nil {

@@ -2914,6 +2914,15 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 				swu.SettingsBeforeFormat = false
 				swu.SettingsAfterFormat = false
 			}
+			// FORMAT after the query belongs to the CREATE query
+			if swu, ok := create.AsSelect.(*ast.SelectWithUnionQuery); ok && swu != nil && len(swu.Selects) > 0 {
+				if sq, ok := swu.Selects[len(swu.Selects)-1].(*ast.SelectQuery); ok && sq.Format != nil {
+					if len(sq.Format.Parts) == 1 {
+						create.Format = sq.Format.Parts[0]
+						sq.Format = nil
+					}
+				}
+			}
 		} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
 			// AS table_function(...) or AS database.table
 			name := p.parseIdentifierName()
@@ -3205,10 +3214,14 @@ func (p *Parser) parseCreateDatabase(create *ast.CreateQuery) {
 		create.OrderBy = []ast.Expression{p.parseExpression(LOWEST)}
 	}
 
-	// Handle SETTINGS clause
+	// Handle SETTINGS clause. Without an ENGINE these are query settings.
 	if p.currentIs(token.SETTINGS) {
 		p.nextToken()
-		create.Settings = p.parseSettingsList()
+		if create.Engine == nil {
+			create.QuerySettings = p.parseSettingsList()
+		} else {
+			create.Settings = p.parseSettingsList()
+		}
 	}
 }
 
@@ -3260,54 +3273,7 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 		p.nextToken() // skip REFRESH
 		create.HasRefresh = true
 
-		// Parse refresh timing: AFTER interval or EVERY interval
-		if p.currentIs(token.IDENT) {
-			upper := strings.ToUpper(p.current.Value)
-			if upper == "AFTER" || upper == "EVERY" {
-				create.RefreshType = upper
-				p.nextToken()
-				// Parse interval value and unit
-				create.RefreshInterval = p.parseExpression(AND_PREC)
-				// Parse interval unit if present as identifier
-				if p.currentIs(token.IDENT) {
-					unitUpper := strings.ToUpper(p.current.Value)
-					if unitUpper == "SECOND" || unitUpper == "MINUTE" || unitUpper == "HOUR" ||
-						unitUpper == "DAY" || unitUpper == "WEEK" || unitUpper == "MONTH" || unitUpper == "YEAR" {
-						create.RefreshUnit = unitUpper
-						p.nextToken()
-					}
-				}
-			}
-		}
-
-		// DEPENDS ON t1, t2
-		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "DEPENDS") && p.peekIs(token.ON) {
-			p.nextToken()
-			p.nextToken()
-			for {
-				tpos := p.current.Pos
-				name := p.parseIdentifierName()
-				if name == "" {
-					break
-				}
-				ti := &ast.TableIdentifier{Position: tpos, Table: name}
-				if p.currentIs(token.DOT) {
-					p.nextToken()
-					ti.Database = name
-					ti.Table = p.parseIdentifierName()
-				}
-				create.RefreshDependsOn = append(create.RefreshDependsOn, ti)
-				if !p.currentIs(token.COMMA) {
-					break
-				}
-				p.nextToken()
-			}
-		}
-		// SETTINGS for the refresh strategy
-		if p.currentIs(token.SETTINGS) {
-			p.nextToken()
-			create.RefreshSettings = p.parseSettingsList()
-		}
+		p.parseRefreshStrategy(create)
 
 		// Handle APPEND TO target - different from regular TO, part of REFRESH strategy
 		if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "APPEND" {
@@ -6830,6 +6796,16 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 				p.nextToken() // skip BY
 			}
 			cmd.SampleByExpr = p.parseExpression(LOWEST)
+		} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "REFRESH" {
+			// MODIFY REFRESH AFTER|EVERY interval ... [APPEND]
+			cmd.Type = ast.AlterModifyRefresh
+			p.nextToken()
+			cmd.Refresh = &ast.CreateQuery{HasRefresh: true}
+			p.parseRefreshStrategy(cmd.Refresh)
+			if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "APPEND") {
+				cmd.Refresh.RefreshAppend = true
+				p.nextToken()
+			}
 		} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "QUERY" {
 			// MODIFY QUERY SELECT ...
 			cmd.Type = ast.AlterModifyQuery
@@ -7109,6 +7085,42 @@ func (p *Parser) parseTruncate() *ast.TruncateQuery {
 	} else if p.currentIs(token.DATABASE) {
 		trunc.TruncateDatabase = true
 		p.nextToken()
+	} else if (p.currentIs(token.ALL) && p.peekIs(token.TABLES)) || (p.currentIs(token.TABLES) && p.peekIs(token.FROM)) {
+		// TRUNCATE [ALL] TABLES FROM [IF EXISTS] db [[NOT] [I]LIKE 'pattern']
+		// prints like TRUNCATE DATABASE; the LIKE filter is not shown.
+		if p.currentIs(token.ALL) {
+			p.nextToken()
+		}
+		p.nextToken() // TABLES
+		if p.currentIs(token.FROM) {
+			p.nextToken()
+		}
+		trunc.TruncateDatabase = true
+		if p.currentIs(token.IF) && p.peekIs(token.EXISTS) {
+			trunc.IfExists = true
+			p.nextToken()
+			p.nextToken()
+		}
+		trunc.Table = p.parseIdentifierName()
+		if p.currentIs(token.NOT) {
+			p.nextToken()
+		}
+		if p.currentIs(token.LIKE) || p.currentIs(token.ILIKE) {
+			p.nextToken()
+			if p.currentIs(token.STRING) {
+				p.nextToken()
+			}
+		}
+		if p.currentIs(token.ON) && p.peekIs(token.CLUSTER) {
+			p.nextToken()
+			p.nextToken()
+			trunc.OnCluster = p.parseIdentifierName()
+		}
+		if p.currentIs(token.SETTINGS) {
+			p.nextToken()
+			trunc.Settings = p.parseSettingsList()
+		}
+		return trunc
 	}
 
 	// Handle IF EXISTS
@@ -7223,6 +7235,13 @@ func (p *Parser) parseUpdate() *ast.UpdateQuery {
 		} else {
 			update.Table = tableName
 		}
+	}
+
+	// ON CLUSTER is not shown in EXPLAIN AST
+	if p.currentIs(token.ON) && p.peekIs(token.CLUSTER) {
+		p.nextToken()
+		p.nextToken()
+		p.parseIdentifierName()
 	}
 
 	// Expect SET keyword
@@ -8238,7 +8257,8 @@ func (p *Parser) parseRename() *ast.RenameQuery {
 	} else if p.currentIs(token.DATABASE) {
 		p.nextToken()
 		rename.RenameDatabase = true
-	} else {
+	} else if !(p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) {
+		// RENAME without a keyword renames tables
 		return nil
 	}
 
@@ -10420,4 +10440,57 @@ func (p *Parser) parseSystemSpecial(sys *ast.SystemQuery) bool {
 		return true
 	}
 	return false
+}
+
+// parseRefreshStrategy parses the part of a REFRESH clause after the REFRESH
+// keyword: AFTER|EVERY interval, DEPENDS ON and SETTINGS.
+func (p *Parser) parseRefreshStrategy(create *ast.CreateQuery) {
+	// Parse refresh timing: AFTER interval or EVERY interval
+	if p.currentIs(token.IDENT) {
+		upper := strings.ToUpper(p.current.Value)
+		if upper == "AFTER" || upper == "EVERY" {
+			create.RefreshType = upper
+			p.nextToken()
+			// Parse interval value and unit
+			create.RefreshInterval = p.parseExpression(AND_PREC)
+			// Parse interval unit if present as identifier
+			if p.currentIs(token.IDENT) {
+				unitUpper := strings.ToUpper(p.current.Value)
+				if unitUpper == "SECOND" || unitUpper == "MINUTE" || unitUpper == "HOUR" ||
+					unitUpper == "DAY" || unitUpper == "WEEK" || unitUpper == "MONTH" || unitUpper == "YEAR" {
+					create.RefreshUnit = unitUpper
+					p.nextToken()
+				}
+			}
+		}
+	}
+
+	// DEPENDS ON t1, t2
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "DEPENDS") && p.peekIs(token.ON) {
+		p.nextToken()
+		p.nextToken()
+		for {
+			tpos := p.current.Pos
+			name := p.parseIdentifierName()
+			if name == "" {
+				break
+			}
+			ti := &ast.TableIdentifier{Position: tpos, Table: name}
+			if p.currentIs(token.DOT) {
+				p.nextToken()
+				ti.Database = name
+				ti.Table = p.parseIdentifierName()
+			}
+			create.RefreshDependsOn = append(create.RefreshDependsOn, ti)
+			if !p.currentIs(token.COMMA) {
+				break
+			}
+			p.nextToken()
+		}
+	}
+	// SETTINGS for the refresh strategy
+	if p.currentIs(token.SETTINGS) {
+		p.nextToken()
+		create.RefreshSettings = p.parseSettingsList()
+	}
 }
