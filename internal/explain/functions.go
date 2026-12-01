@@ -1434,7 +1434,10 @@ func explainLikeExpr(sb *strings.Builder, n *ast.LikeExpr, indent string, depth 
 		fnName = "ilike"
 	}
 	if n.Not {
-		fnName = "not" + strings.Title(fnName)
+		fnName = "notLike"
+		if n.CaseInsensitive {
+			fnName = "notILike"
+		}
 	}
 	if n.Alias != "" {
 		fmt.Fprintf(sb, "%sFunction %s (alias %s) (children %d)\n", indent, fnName, n.Alias, 1)
@@ -1466,7 +1469,10 @@ func explainLikeExprWithAlias(sb *strings.Builder, n *ast.LikeExpr, alias string
 		fnName = "ilike"
 	}
 	if n.Not {
-		fnName = "not" + strings.Title(fnName)
+		fnName = "notLike"
+		if n.CaseInsensitive {
+			fnName = "notILike"
+		}
 	}
 	if alias != "" {
 		fmt.Fprintf(sb, "%sFunction %s (alias %s) (children %d)\n", indent, fnName, alias, 1)

@@ -112,6 +112,11 @@ func explainInsertQuery(sb *strings.Builder, n *ast.InsertQuery, indent string, 
 }
 
 func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, depth int) {
+	// A view definition keeps its query-construction settings as written.
+	if n.View != "" || n.Materialized || n.WindowView {
+		constructionDisabled++
+		defer func() { constructionDisabled-- }()
+	}
 	if n == nil {
 		fmt.Fprintf(sb, "%s*ast.CreateQuery\n", indent)
 		return
@@ -861,7 +866,7 @@ func explainSetQuery(sb *strings.Builder, indent string) {
 	fmt.Fprintf(sb, "%sSet\n", indent)
 }
 
-func explainSystemQuery(sb *strings.Builder, n *ast.SystemQuery, indent string) {
+func explainSystemQuery(sb *strings.Builder, n *ast.SystemQuery, indent string, depth int) {
 	// Some commands like FLUSH LOGS don't show the log name as a child
 	// For other commands, table/database names are shown as children
 	isFlushLogs := strings.HasPrefix(strings.ToUpper(n.Command), "FLUSH LOGS")
@@ -884,8 +889,17 @@ func explainSystemQuery(sb *strings.Builder, n *ast.SystemQuery, indent string) 
 	if len(n.Settings) > 0 {
 		children++
 	}
+	if len(n.Parts) > 0 {
+		children++
+	}
 	if children > 0 {
 		fmt.Fprintf(sb, "%sSYSTEM query (children %d)\n", indent, children)
+		if len(n.Parts) > 0 {
+			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Parts))
+			for _, part := range n.Parts {
+				Node(sb, part, depth+2)
+			}
+		}
 		if n.Database != "" {
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
 		}
@@ -1973,7 +1987,9 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 	case ast.AlterModifyQuery:
 		// MODIFY QUERY: output the SELECT statement
 		if cmd.Query != nil {
+			constructionDisabled++
 			Node(sb, cmd.Query, depth+1)
+			constructionDisabled--
 		}
 	case ast.AlterResetSetting:
 		// RESET SETTING outputs ExpressionList with Identifier children

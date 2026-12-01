@@ -209,7 +209,7 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 	case *ast.SetRoleQuery:
 		fmt.Fprintf(sb, "%sSetRoleQuery\n", indent)
 	case *ast.SystemQuery:
-		explainSystemQuery(sb, n, indent)
+		explainSystemQuery(sb, n, indent, depth)
 	case *ast.TransactionControlQuery:
 		fmt.Fprintf(sb, "%sASTTransactionControl\n", indent)
 	case *ast.ExplainQuery:
