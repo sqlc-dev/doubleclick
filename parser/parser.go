@@ -2880,6 +2880,13 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 		if p.isQueryStart() || p.currentIs(token.LPAREN) {
 			// AS SELECT... or AS (SELECT...) INTERSECT ...
 			create.AsSelect = p.parseSelectWithUnion()
+			// SETTINGS after a parenthesized query belong to the CREATE query
+			if swu, ok := create.AsSelect.(*ast.SelectWithUnionQuery); ok && swu != nil && len(swu.Settings) > 0 && len(create.QuerySettings) == 0 {
+				create.QuerySettings = swu.Settings
+				swu.Settings = nil
+				swu.SettingsBeforeFormat = false
+				swu.SettingsAfterFormat = false
+			}
 		} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
 			// AS table_function(...) or AS database.table
 			name := p.parseIdentifierName()
@@ -3467,6 +3474,12 @@ func (p *Parser) parseCreateView(create *ast.CreateQuery) {
 		p.nextToken()
 		if p.isQueryStart() || p.currentIs(token.LPAREN) {
 			create.AsSelect = p.parseSelectWithUnion()
+			if swu, ok := create.AsSelect.(*ast.SelectWithUnionQuery); ok && swu != nil && len(swu.Settings) > 0 && len(create.QuerySettings) == 0 {
+				create.QuerySettings = swu.Settings
+				swu.Settings = nil
+				swu.SettingsBeforeFormat = false
+				swu.SettingsAfterFormat = false
+			}
 			// Extract FORMAT from inner SelectQuery and move it to CreateQuery
 			// For CREATE VIEW/MATERIALIZED VIEW, FORMAT should be at CreateQuery level
 			if swu, ok := create.AsSelect.(*ast.SelectWithUnionQuery); ok && swu != nil {
