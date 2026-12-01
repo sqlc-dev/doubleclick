@@ -1202,6 +1202,10 @@ func (p *Parser) parseUnaryMinus() ast.Expression {
 			Value:    math.Inf(-1),
 		}
 	}
+	if p.currentIs(token.NAN) {
+		p.nextToken() // skip NAN
+		return &ast.Literal{Position: pos, Type: ast.LiteralFloat, Value: math.NaN()}
+	}
 
 	// For negative number literals followed by ::, keep them together as a signed literal
 	// This matches ClickHouse's behavior where -0::Int16 becomes CAST('-0', 'Int16')

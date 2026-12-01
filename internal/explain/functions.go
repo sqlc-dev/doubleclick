@@ -618,6 +618,9 @@ func explainCastExprWithAlias(sb *strings.Builder, n *ast.CastExpr, alias string
 				} else {
 					fmt.Fprintf(sb, "%s  Literal Bool_0\n", indent)
 				}
+			} else if !castOperandIsPlainText(lit) {
+				// nan/inf are words, so the operand is parsed as an expression
+				Node(sb, lit, depth+2)
 			} else {
 				// Simple literal - format as string (escape special chars for string literals)
 				exprStr := formatExprAsString(lit)
@@ -626,6 +629,8 @@ func explainCastExprWithAlias(sb *strings.Builder, n *ast.CastExpr, alias string
 				}
 				fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, exprStr)
 			}
+		} else if u, ok := n.Expr.(*ast.UnaryExpr); ok && u.Op == "-" && !castOperandIsPlainText(u.Operand) {
+			Node(sb, n.Expr, depth+2)
 		} else if negatedLit := extractNegatedLiteral(n.Expr); negatedLit != "" {
 			// Handle negated literal like -0::Int16 -> CAST('-0', 'Int16')
 			fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, negatedLit)
