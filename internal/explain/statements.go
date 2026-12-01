@@ -1400,6 +1400,12 @@ func explainObjectTypeArgument(sb *strings.Builder, n *ast.ObjectTypeArgument, i
 			}
 		}
 	}
+	// Typed paths are printed as ObjectTypedPath since 26.x
+	if ntp, ok := n.Expr.(*ast.NameTypePair); ok {
+		fmt.Fprintf(sb, "%s ObjectTypedPath %s (children %d)\n", indent, ntp.Name, 1)
+		Node(sb, ntp.Type, depth+2)
+		return
+	}
 	Node(sb, n.Expr, depth+1)
 }
 
