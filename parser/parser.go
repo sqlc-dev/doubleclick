@@ -351,6 +351,9 @@ func (p *Parser) parseStatement() ast.Statement {
 	case token.KILL:
 		return p.parseKill()
 	default:
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "EXECUTE") && p.peekIs(token.AS) {
+			return p.parseExecuteAs()
+		}
 		p.errors = append(p.errors, fmt.Errorf("unexpected token %s at line %d, column %d",
 			p.current.Token, p.current.Pos.Line, p.current.Pos.Column))
 		p.nextToken()
@@ -8695,4 +8698,21 @@ func identifierNames(exprs []ast.Expression) ([]string, bool) {
 		names = append(names, ident.Parts[0])
 	}
 	return names, true
+}
+
+// parseExecuteAs parses EXECUTE AS user [statement].
+func (p *Parser) parseExecuteAs() *ast.ExecuteAsQuery {
+	q := &ast.ExecuteAsQuery{Position: p.current.Pos}
+	p.nextToken() // skip EXECUTE
+	p.nextToken() // skip AS
+	if p.currentIs(token.STRING) {
+		q.User = &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value}
+		p.nextToken()
+	} else {
+		q.User = &ast.Identifier{Position: p.current.Pos, Parts: []string{p.parseIdentifierName()}}
+	}
+	if !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) {
+		q.Statement = p.parseStatement()
+	}
+	return q
 }

@@ -1810,3 +1810,14 @@ type ParallelWithQuery struct {
 func (p *ParallelWithQuery) Pos() token.Position { return p.Position }
 func (p *ParallelWithQuery) End() token.Position { return p.Position }
 func (p *ParallelWithQuery) statementNode()      {}
+
+// ExecuteAsQuery represents EXECUTE AS user [statement].
+type ExecuteAsQuery struct {
+	Position  token.Position `json:"-"`
+	User      Expression     `json:"user"`
+	Statement Statement      `json:"statement,omitempty"`
+}
+
+func (e *ExecuteAsQuery) Pos() token.Position { return e.Position }
+func (e *ExecuteAsQuery) End() token.Position { return e.Position }
+func (e *ExecuteAsQuery) statementNode()      {}

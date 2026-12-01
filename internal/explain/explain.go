@@ -214,6 +214,17 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 		fmt.Fprintf(sb, "%sASTTransactionControl\n", indent)
 	case *ast.ExplainQuery:
 		explainExplainQuery(sb, n, indent, depth)
+	case *ast.ExecuteAsQuery:
+		children := 1
+		if n.Statement != nil {
+			children++
+		}
+		fmt.Fprintf(sb, "%sExecuteAsQuery (children %d)\n", indent, children)
+		fmt.Fprintf(sb, "%s UserNameWithHost (children 1)\n", indent)
+		Node(sb, n.User, depth+2)
+		if n.Statement != nil {
+			Node(sb, n.Statement, depth+1)
+		}
 	case *ast.ShowQuery:
 		explainShowQuery(sb, n, indent)
 	case *ast.ShowPrivilegesQuery:
