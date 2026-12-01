@@ -331,6 +331,15 @@ func Node(sb *strings.Builder, node interface{}, depth int) {
 			fmt.Fprintf(sb, "%sCreateWorkloadQuery %s (children 1)\n", indent, n.Name)
 			explainIdentifier(sb, &ast.Identifier{Parts: []string{n.Name}}, childIndent)
 		}
+	case *ast.CreateHandlerQuery:
+		if n.Query != nil {
+			fmt.Fprintf(sb, "%sCreateHandlerQuery (children 1)\n", indent)
+			Node(sb, n.Query, depth+1)
+		} else {
+			fmt.Fprintf(sb, "%sCreateHandlerQuery\n", indent)
+		}
+	case *ast.DropHandlerQuery:
+		fmt.Fprintf(sb, "%sDropHandlerQuery\n", indent)
 	case *ast.DropWorkloadQuery:
 		fmt.Fprintf(sb, "%sDropWorkloadQuery\n", indent)
 	case *ast.ShowGrantsQuery:

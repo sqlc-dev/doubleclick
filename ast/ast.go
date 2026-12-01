@@ -1313,6 +1313,27 @@ func (c *CreateWorkloadQuery) Pos() token.Position { return c.Position }
 func (c *CreateWorkloadQuery) End() token.Position { return c.Position }
 func (c *CreateWorkloadQuery) statementNode()      {}
 
+// CreateHandlerQuery represents CREATE HANDLER name ... AS query.
+type CreateHandlerQuery struct {
+	Position token.Position `json:"-"`
+	Name     string         `json:"name"`
+	Query    Statement      `json:"query,omitempty"`
+}
+
+func (c *CreateHandlerQuery) Pos() token.Position { return c.Position }
+func (c *CreateHandlerQuery) End() token.Position { return c.Position }
+func (c *CreateHandlerQuery) statementNode()      {}
+
+// DropHandlerQuery represents DROP HANDLER [IF EXISTS] name.
+type DropHandlerQuery struct {
+	Position token.Position `json:"-"`
+	Name     string         `json:"name"`
+}
+
+func (d *DropHandlerQuery) Pos() token.Position { return d.Position }
+func (d *DropHandlerQuery) End() token.Position { return d.Position }
+func (d *DropHandlerQuery) statementNode()      {}
+
 // DropWorkloadQuery represents a DROP WORKLOAD statement.
 type DropWorkloadQuery struct {
 	Position token.Position `json:"-"`

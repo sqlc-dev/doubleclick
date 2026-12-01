@@ -257,6 +257,23 @@ func (p *Parser) parseStatement() ast.Statement {
 		if p.peek.Token == token.IDENT && strings.ToUpper(p.peek.Value) == "RESOURCE" {
 			return p.parseDropResource()
 		}
+		// Check for DROP HANDLER
+		if p.peek.Token == token.IDENT && strings.EqualFold(p.peek.Value, "HANDLER") {
+			q := &ast.DropHandlerQuery{Position: p.current.Pos}
+			p.nextToken() // DROP
+			p.nextToken() // HANDLER
+			if p.currentIs(token.IF) && p.peekIs(token.EXISTS) {
+				p.nextToken()
+				p.nextToken()
+			}
+			q.Name = p.parseIdentifierName()
+			if p.currentIs(token.ON) && p.peekIs(token.CLUSTER) {
+				p.nextToken()
+				p.nextToken()
+				p.nextToken()
+			}
+			return q
+		}
 		// Check for DROP WORKLOAD
 		if p.peek.Token == token.IDENT && strings.ToUpper(p.peek.Value) == "WORKLOAD" {
 			return p.parseDropWorkload()
@@ -2347,6 +2364,8 @@ func (p *Parser) parseCreate() ast.Statement {
 		case "WORKLOAD":
 			// CREATE WORKLOAD
 			return p.parseCreateWorkload(pos)
+		case "HANDLER":
+			return p.parseCreateHandler(pos)
 		case "QUOTA":
 			// CREATE QUOTA
 			return p.parseCreateQuota(pos)
@@ -4138,6 +4157,38 @@ func (p *Parser) parseCreateWorkload(pos token.Position) *ast.CreateWorkloadQuer
 	}
 
 	return query
+}
+
+// parseCreateHandler parses CREATE HANDLER [IF NOT EXISTS] name [clauses] AS query.
+// Only the query is part of EXPLAIN AST; the URL, PROTOCOL, METHODS and TYPE
+// clauses are skipped.
+func (p *Parser) parseCreateHandler(pos token.Position) *ast.CreateHandlerQuery {
+	q := &ast.CreateHandlerQuery{Position: pos}
+	p.nextToken() // skip HANDLER
+	if p.currentIs(token.IF) && p.peekIs(token.NOT) {
+		p.nextToken()
+		p.nextToken()
+		if p.currentIs(token.EXISTS) {
+			p.nextToken()
+		}
+	}
+	q.Name = p.parseIdentifierName()
+	depth := 0
+	for !p.currentIs(token.EOF) && !p.currentIs(token.SEMICOLON) {
+		if depth == 0 && p.currentIs(token.AS) {
+			p.nextToken()
+			q.Query = p.parseStatement()
+			return q
+		}
+		if p.currentIs(token.LPAREN) {
+			depth++
+		} else if p.currentIs(token.RPAREN) {
+			depth--
+		}
+		p.nextToken()
+	}
+	p.errors = append(p.errors, fmt.Errorf("expected AS in CREATE HANDLER"))
+	return q
 }
 
 func (p *Parser) parseDropWorkload() *ast.DropWorkloadQuery {
