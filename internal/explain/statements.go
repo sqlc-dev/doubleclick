@@ -1476,6 +1476,23 @@ func explainNameTypePair(sb *strings.Builder, n *ast.NameTypePair, indent string
 }
 
 func explainParameter(sb *strings.Builder, n *ast.Parameter, indent string) {
+	if substituteNullParams && n.Name != "" && n.Type != nil {
+		typ := FormatDataType(n.Type)
+		if strings.HasPrefix(typ, "Nullable(") || strings.HasPrefix(typ, "LowCardinality(Nullable(") {
+			// An unset Nullable parameter is replaced with NULL
+			fmt.Fprintf(sb, "%sFunction _CAST (children 1)\n", indent)
+			fmt.Fprintf(sb, "%s ExpressionList (children 2)\n", indent)
+			fmt.Fprintf(sb, "%s  Literal NULL\n", indent)
+			fmt.Fprintf(sb, "%s  Literal \\'%s\\'\n", indent, typ)
+			return
+		}
+	}
+	if n.Name != "" && n.Type != nil && n.Type.Name == "Identifier" && len(n.Type.Parameters) == 0 {
+		// {name:Identifier} is an identifier whose name is the parameter
+		fmt.Fprintf(sb, "%sIdentifier  (children 1)\n", indent)
+		fmt.Fprintf(sb, "%s QueryParameter %s:Identifier\n", indent, n.Name)
+		return
+	}
 	if n.Name != "" {
 		if n.Type != nil {
 			fmt.Fprintf(sb, "%sQueryParameter %s:%s\n", indent, n.Name, FormatDataType(n.Type))

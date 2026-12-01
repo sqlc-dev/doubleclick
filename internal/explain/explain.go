@@ -21,11 +21,21 @@ var inSubqueryContext bool
 // This affects whether FORMAT is output at SelectWithUnionQuery level (it shouldn't be, as CreateQuery outputs it)
 var inCreateQueryContext bool
 
+// substituteNullParams is set when unset Nullable query parameters are
+// replaced with NULL, as ClickHouse does outside parameterized views.
+var substituteNullParams bool
+
+func setParamSubstitution(stmt ast.Statement) {
+	cq, ok := stmt.(*ast.CreateQuery)
+	substituteNullParams = !ok || cq.View == ""
+}
+
 // Explain returns the EXPLAIN AST output for a statement, matching ClickHouse's format.
 func Explain(stmt ast.Statement) string {
 	explainMu.Lock()
 	defer explainMu.Unlock()
 	constructionDisabled = 0
+	setParamSubstitution(stmt)
 	var sb strings.Builder
 	Node(&sb, stmt, 0)
 	return sb.String()
@@ -42,6 +52,7 @@ func ExplainStatements(stmts []ast.Statement) string {
 	explainMu.Lock()
 	defer explainMu.Unlock()
 	constructionDisabled = 0
+	setParamSubstitution(stmts[0])
 	var sb strings.Builder
 	Node(&sb, stmts[0], 0)
 
