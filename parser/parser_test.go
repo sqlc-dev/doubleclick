@@ -53,7 +53,7 @@ func splitStatements(content string) []statementInfo {
 		trimmed := strings.TrimSpace(line)
 
 		// Skip empty lines and full-line comments
-		if trimmed == "" || strings.HasPrefix(trimmed, "--") {
+		if trimmed == "" || strings.HasPrefix(trimmed, "--") || (isHashComment(trimmed) && !inOpenString(current.String())) {
 			continue
 		}
 
@@ -399,4 +399,25 @@ func BenchmarkParser(b *testing.B) {
 			b.Fatal(err)
 		}
 	}
+}
+
+// isHashComment reports whether a line is a "#" comment. ClickHouse treats
+// "#" followed by a space or "!" (or ending the line) as a line comment.
+func isHashComment(line string) bool {
+	return line == "#" || strings.HasPrefix(line, "# ") || strings.HasPrefix(line, "#!")
+}
+
+// inOpenString reports whether s ends inside a single-quoted string, so the
+// next line continues that string rather than starting a comment.
+func inOpenString(s string) bool {
+	open := false
+	for i := 0; i < len(s); i++ {
+		switch {
+		case s[i] == '\\' && open:
+			i++
+		case s[i] == '\'':
+			open = !open
+		}
+	}
+	return open
 }
