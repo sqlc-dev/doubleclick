@@ -996,6 +996,7 @@ type SystemQuery struct {
 	Table                string         `json:"table,omitempty"`
 	OnCluster            string         `json:"on_cluster,omitempty"`
 	DuplicateTableOutput bool           `json:"duplicate_table_output,omitempty"` // True for commands that need database/table output twice
+	Parts                []Expression   `json:"parts,omitempty"` // SCHEDULE MERGE ... PARTS list
 	Settings             []*SettingExpr `json:"settings,omitempty"`
 }
 

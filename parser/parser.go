@@ -7459,6 +7459,9 @@ func (p *Parser) parseSystem() *ast.SystemQuery {
 	}
 
 	p.nextToken() // skip SYSTEM
+	if p.parseSystemSpecial(sys) {
+		return sys
+	}
 	tableQuoted := false
 
 	// Read the command - can include identifiers and keywords (like TTL, SYNC, etc.)
@@ -9663,4 +9666,189 @@ func (p *Parser) isFromFirstQuery() bool {
 		return false
 	}
 	return p.peek.Token.IsKeyword()
+}
+
+// word returns the upper-cased text of a lexer item if it is an identifier
+// or keyword (quoted identifiers never match).
+func sysWord(it lexer.Item) string {
+	if it.Token == token.IDENT && (it.Quoted || it.Backquoted) {
+		return ""
+	}
+	if it.Token == token.IDENT || it.Token.IsKeyword() {
+		return strings.ToUpper(it.Value)
+	}
+	return ""
+}
+
+func (p *Parser) sysAtEnd() bool {
+	return p.currentIs(token.EOF) || p.currentIs(token.SEMICOLON) || p.currentIs(token.FORMAT) || p.currentIs(token.SETTINGS)
+}
+
+// sysParseTableName parses [db.]table into the system query.
+func (p *Parser) sysParseTableName(sys *ast.SystemQuery) {
+	if !(p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) {
+		return
+	}
+	name := p.current.Value
+	p.nextToken()
+	if p.currentIs(token.DOT) {
+		p.nextToken()
+		sys.Database = name
+		sys.Table = p.current.Value
+		p.nextToken()
+		return
+	}
+	sys.Table = name
+}
+
+func (p *Parser) sysParseOnCluster(sys *ast.SystemQuery) {
+	if p.currentIs(token.ON) && p.peekIs(token.CLUSTER) {
+		p.nextToken()
+		p.nextToken()
+		if p.currentIs(token.STRING) {
+			sys.OnCluster = p.current.Value
+			p.nextToken()
+		} else {
+			sys.OnCluster = p.parseIdentifierName()
+		}
+	}
+}
+
+// sysConsumeRest folds every remaining token of the statement into the command.
+func (p *Parser) sysConsumeRest(sys *ast.SystemQuery) {
+	for !p.sysAtEnd() {
+		sys.Command += " " + p.current.Value
+		p.nextToken()
+	}
+}
+
+// parseSystemSpecial handles SYSTEM commands whose shape the generic
+// word-collecting loop in parseSystem cannot handle. It returns false
+// (consuming nothing) when the command is not one of them.
+func (p *Parser) parseSystemSpecial(sys *ast.SystemQuery) bool {
+	w0, w1, w2 := sysWord(p.current), sysWord(p.peek), sysWord(p.peekPeek)
+	take := func(n int) {
+		for i := 0; i < n; i++ {
+			if sys.Command != "" {
+				sys.Command += " "
+			}
+			sys.Command += p.current.Value
+			p.nextToken()
+		}
+	}
+	finish := func() {
+		p.sysParseOnCluster(sys)
+		if p.currentIs(token.SETTINGS) {
+			p.nextToken()
+			sys.Settings = p.parseSettingsList()
+		}
+	}
+	switch {
+	case (w0 == "REFRESH" || w0 == "STOP" || w0 == "START" || w0 == "PAUSE" || w0 == "CANCEL" || w0 == "WAIT" || w0 == "TEST") && w1 == "VIEW",
+		(w0 == "STOP" || w0 == "START") && w1 == "REPLICATED" && w2 == "VIEW":
+		if w1 == "VIEW" {
+			take(2)
+		} else {
+			take(3)
+		}
+		p.sysParseTableName(sys)
+		if w0 == "TEST" {
+			p.sysConsumeRest(sys)
+		}
+		finish()
+		return true
+	case (w0 == "REFRESH" || w0 == "STOP" || w0 == "START" || w0 == "PAUSE" || w0 == "CANCEL") && w1 == "ALL" && w2 == "BACKGROUND":
+		take(3)
+		p.sysConsumeRest(sys)
+		finish()
+		return true
+	case w0 == "SCHEDULE" && w1 == "MERGE":
+		take(2)
+		p.sysParseOnCluster(sys)
+		p.sysParseTableName(sys)
+		if sysWord(p.current) == "PARTS" {
+			p.nextToken()
+			var list []ast.Expression
+			for p.currentIs(token.STRING) {
+				list = append(list, &ast.Literal{Position: p.current.Pos, Type: ast.LiteralString, Value: p.current.Value})
+				p.nextToken()
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			sys.Parts = list
+		}
+		finish()
+		return true
+	case w0 == "DROP" && (w1 == "REPLICA" || (w1 == "DATABASE" && w2 == "REPLICA") || (w1 == "CATALOG" && w2 == "REPLICA")):
+		if w1 == "REPLICA" {
+			take(2)
+		} else {
+			take(3)
+		}
+		p.sysParseOnCluster(sys)
+		if p.currentIs(token.STRING) {
+			sys.Command += " " + p.current.Value
+			p.nextToken()
+		}
+		for p.currentIs(token.FROM) {
+			p.nextToken()
+			switch sysWord(p.current) {
+			case "SHARD", "ZKPATH":
+				p.nextToken()
+				if p.currentIs(token.STRING) {
+					p.nextToken()
+				}
+			case "DATABASE":
+				p.nextToken()
+				sys.Database = p.current.Value
+				p.nextToken()
+			case "TABLE":
+				p.nextToken()
+				p.sysParseTableName(sys)
+			default:
+				return true
+			}
+		}
+		finish()
+		return true
+	case w0 == "SYNC" && w1 == "DATABASE" && w2 == "REPLICA":
+		take(3)
+		p.sysParseOnCluster(sys)
+		if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
+			sys.Database = p.current.Value
+			p.nextToken()
+		}
+		if sysWord(p.current) == "STRICT" {
+			p.nextToken()
+		}
+		finish()
+		return true
+	case w0 == "SYNC" && w1 == "REPLICA":
+		take(2)
+		p.sysParseOnCluster(sys)
+		p.sysParseTableName(sys)
+		// IF EXISTS, STRICT, LIGHTWEIGHT [FROM 'r', ...], PULL: not printed
+		for !p.sysAtEnd() && !(p.currentIs(token.ON) && p.peekIs(token.CLUSTER)) {
+			p.nextToken()
+		}
+		finish()
+		return true
+	case (w0 == "CLEAR" || w0 == "DROP") && w1 == "FORMAT" && w2 == "SCHEMA":
+		take(2)
+		p.sysConsumeRest(sys)
+		finish()
+		return true
+	case w0 == "SYNC" && w1 == "TRANSACTION" && w2 == "LOG",
+		w0 == "DROP" && w1 == "POINT" && w2 == "IN",
+		w0 == "CLEAR" && w1 == "POINT" && w2 == "IN",
+		w0 == "UNFREEZE",
+		w0 == "INSTRUMENT":
+		take(1)
+		p.sysConsumeRest(sys)
+		finish()
+		return true
+	}
+	return false
 }

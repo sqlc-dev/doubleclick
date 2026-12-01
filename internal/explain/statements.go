@@ -861,7 +861,7 @@ func explainSetQuery(sb *strings.Builder, indent string) {
 	fmt.Fprintf(sb, "%sSet\n", indent)
 }
 
-func explainSystemQuery(sb *strings.Builder, n *ast.SystemQuery, indent string) {
+func explainSystemQuery(sb *strings.Builder, n *ast.SystemQuery, indent string, depth int) {
 	// Some commands like FLUSH LOGS don't show the log name as a child
 	// For other commands, table/database names are shown as children
 	isFlushLogs := strings.HasPrefix(strings.ToUpper(n.Command), "FLUSH LOGS")
@@ -884,8 +884,17 @@ func explainSystemQuery(sb *strings.Builder, n *ast.SystemQuery, indent string) 
 	if len(n.Settings) > 0 {
 		children++
 	}
+	if len(n.Parts) > 0 {
+		children++
+	}
 	if children > 0 {
 		fmt.Fprintf(sb, "%sSYSTEM query (children %d)\n", indent, children)
+		if len(n.Parts) > 0 {
+			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Parts))
+			for _, part := range n.Parts {
+				Node(sb, part, depth+2)
+			}
+		}
 		if n.Database != "" {
 			fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
 		}
