@@ -585,7 +585,7 @@ func Index(sb *strings.Builder, idx *ast.IndexDefinition, depth int) {
 	if idx.Expression != nil {
 		// Expression is typically an identifier
 		if ident, ok := idx.Expression.(*ast.Identifier); ok {
-			fmt.Fprintf(sb, "%s Identifier %s\n", indent, ident.Name())
+			fmt.Fprintf(sb, "%s Identifier %s\n", indent, formatIdentifierName(ident))
 		} else {
 			Node(sb, idx.Expression, depth+1)
 		}

@@ -31,8 +31,8 @@ func sanitizeUTF8(s string) string {
 	for i := 0; i < len(s); {
 		r, size := utf8.DecodeRuneInString(s[i:])
 		if r == utf8.RuneError && size == 1 {
-			// Invalid byte - write replacement character
-			result.WriteRune('\uFFFD')
+			// Invalid bytes are written as they are
+			result.WriteByte(s[i])
 			i++
 		} else if r == 0 {
 			// Null byte - write as escape sequence \0
@@ -66,10 +66,9 @@ func explainIdentifier(sb *strings.Builder, n *ast.Identifier, indent string) {
 // escapeIdentifierPart escapes backslashes and single quotes in an identifier part
 // and sanitizes invalid UTF-8 bytes
 func escapeIdentifierPart(s string) string {
-	s = sanitizeUTF8(s)
 	s = strings.ReplaceAll(s, "\\", "\\\\")
 	s = strings.ReplaceAll(s, "'", "\\'")
-	return s
+	return sanitizeUTF8(s)
 }
 
 // formatIdentifierName formats an identifier name, handling JSON path notation,
