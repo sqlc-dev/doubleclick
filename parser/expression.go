@@ -848,6 +848,20 @@ func (p *Parser) parseFunctionCall(name string, pos token.Position) *ast.Functio
 	if (strings.EqualFold(name, "view") || strings.EqualFold(name, "eval")) && (p.isQueryStart()) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
+	} else if strings.EqualFold(name, "viewIfPermitted") && p.isQueryStart() {
+		// viewIfPermitted(SELECT ... ELSE fallback_table_function(...))
+		fn.Arguments = []ast.Expression{p.parseSelectWithUnion()}
+		if p.currentIs(token.ELSE) {
+			p.nextToken()
+			if (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && p.peekIs(token.LPAREN) {
+				fpos := p.current.Pos
+				fname := p.current.Value
+				p.nextToken()
+				fn.Arguments = append(fn.Arguments, p.parseFunctionCall(fname, fpos))
+			} else {
+				fn.Arguments = append(fn.Arguments, p.parseExpression(LOWEST))
+			}
+		}
 	} else if !p.currentIs(token.RPAREN) && !(p.isSettingsClauseInArgs()) {
 		// Parse arguments, but allow Settings['key'] map access (SETTINGS followed by [)
 		fn.Arguments = p.parseFunctionArgumentList()

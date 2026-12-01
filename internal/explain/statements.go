@@ -112,6 +112,20 @@ func explainInsertQuery(sb *strings.Builder, n *ast.InsertQuery, indent string, 
 }
 
 func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, depth int) {
+	if n != nil && n.Attach {
+		// ATTACH prints exactly like CREATE under a different name
+		var tmp strings.Builder
+		n.Attach = false
+		explainCreateQuery(&tmp, n, indent, depth)
+		n.Attach = true
+		out := tmp.String()
+		prefix := indent + "CreateQuery"
+		if strings.HasPrefix(out, prefix) {
+			out = indent + "AttachQuery" + out[len(prefix):]
+		}
+		sb.WriteString(out)
+		return
+	}
 	// A table engine's SETTINGS clause drops query-level settings.
 	if n.Table != "" && n.Engine != nil && len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment) && engineDropsQuerySettings(n.Engine.Name) {
 		var kept []*ast.SettingExpr

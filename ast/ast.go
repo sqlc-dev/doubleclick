@@ -46,6 +46,7 @@ type SelectWithUnionQuery struct {
 func (s *SelectWithUnionQuery) Pos() token.Position { return s.Position }
 func (s *SelectWithUnionQuery) End() token.Position { return s.Position }
 func (s *SelectWithUnionQuery) statementNode()      {}
+func (s *SelectWithUnionQuery) expressionNode()     {}
 
 // SelectIntersectExceptQuery represents SELECT ... INTERSECT/EXCEPT ... queries.
 type SelectIntersectExceptQuery struct {
@@ -295,6 +296,7 @@ type CreateQuery struct {
 	TimeSeriesTargets         []*TimeSeriesTarget               `json:"time_series_targets,omitempty"` // TimeSeries DATA/TAGS/METRICS/SAMPLES targets
 	SQLSecurity               bool                              `json:"sql_security,omitempty"`        // Has DEFINER = ... / SQL SECURITY ...
 	TableSQLSecurity          bool                              `json:"table_sql_security,omitempty"`  // SQL SECURITY on a table (no AS SELECT)
+	Attach                    bool                              `json:"attach,omitempty"`              // ATTACH instead of CREATE
 	RefreshType               string                            `json:"refresh_type,omitempty"`        // AFTER or EVERY
 	RefreshInterval           Expression                        `json:"refresh_interval,omitempty"`    // Interval value
 	RefreshUnit               string                            `json:"refresh_unit,omitempty"`        // SECOND, MINUTE, etc.

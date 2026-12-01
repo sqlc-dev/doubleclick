@@ -2493,6 +2493,12 @@ func (p *Parser) parseReplace() ast.Statement {
 	pos := p.current.Pos
 	p.nextToken() // skip REPLACE
 
+	temporary := false
+	if p.currentIs(token.TEMPORARY) && p.peekIs(token.TABLE) {
+		temporary = true
+		p.nextToken()
+	}
+
 	// REPLACE TABLE name ...
 	if p.currentIs(token.TABLE) {
 		p.nextToken() // skip TABLE
@@ -2500,6 +2506,7 @@ func (p *Parser) parseReplace() ast.Statement {
 		create := &ast.CreateQuery{
 			Position:  pos,
 			OrReplace: true, // REPLACE TABLE implies OR REPLACE
+			Temporary: temporary,
 		}
 
 		p.parseCreateTable(create)
@@ -2630,6 +2637,12 @@ func (p *Parser) parseCreateTable(create *ast.CreateQuery) {
 		} else {
 			create.Table = tableName
 		}
+	}
+
+	// ATTACH TABLE name FROM 'path'
+	if create.Attach && p.currentIs(token.FROM) && p.peekIs(token.STRING) {
+		p.nextToken()
+		p.nextToken()
 	}
 
 	// Handle ON CLUSTER
@@ -7124,19 +7137,43 @@ func (p *Parser) parseDescribe() *ast.DescribeQuery {
 
 	p.nextToken() // skip DESCRIBE or DESC
 
+	if p.currentIs(token.TEMPORARY) && p.peekIs(token.TABLE) {
+		p.nextToken()
+	}
 	if p.currentIs(token.TABLE) {
 		p.nextToken()
 	}
 
-	// Check for subquery: DESCRIBE (SELECT ...)
-	if p.currentIs(token.LPAREN) {
-		desc.TableExpr = p.parseTableExpression()
-	} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
+	// DESCRIBE SELECT ... or DESCRIBE (SELECT ...) UNION ...
+	if p.currentIs(token.SELECT) || p.currentIs(token.WITH) || p.currentIs(token.LPAREN) {
+		pos := p.current.Pos
+		var q *ast.SelectWithUnionQuery
+		if p.currentIs(token.LPAREN) {
+			te := p.parseTableExpression()
+			sq, ok := te.Table.(*ast.Subquery)
+			if !ok || sq.Alias != "" || te.Alias != "" ||
+				!(p.currentIs(token.UNION) || p.currentIs(token.EXCEPT) || p.currentIs(token.INTERSECT)) {
+				desc.TableExpr = te
+				goto tail
+			}
+			q = p.continueSelectWithUnion(&ast.SelectWithUnionQuery{Position: pos}, sq.Query, true)
+		} else {
+			q = p.parseSelectWithUnion()
+		}
+		if q != nil {
+			for _, sel := range q.Selects {
+				if sq, ok := sel.(*ast.SelectQuery); ok && sq.Format != nil {
+					desc.Format = sq.Format.Name()
+					sq.Format = nil
+				}
+			}
+		}
+		desc.TableExpr = &ast.TableExpression{Position: pos, Table: &ast.Subquery{Position: pos, Query: q}}
+	} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() || p.currentIs(token.NUMBER) {
 		// Parse table name or table function
 		// Table functions look like: format(CSV, '...'), url('...'), s3Cluster(...)
 		pos := p.current.Pos
-		tableName := p.current.Value
-		p.nextToken()
+		tableName := p.parseIdentifierName()
 
 		// Check if this is a function call (table function)
 		if p.currentIs(token.LPAREN) {
@@ -7153,24 +7190,25 @@ func (p *Parser) parseDescribe() *ast.DescribeQuery {
 		}
 	}
 
+tail:
 	// Skip FINAL keyword if present (can appear after table function)
 	if p.currentIs(token.FINAL) {
 		p.nextToken()
 	}
 
-	// Parse FORMAT clause
-	if p.currentIs(token.FORMAT) {
-		p.nextToken()
-		if p.currentIs(token.IDENT) || p.currentIs(token.NULL) || p.current.Token.IsKeyword() {
-			desc.Format = p.current.Value
+	// FORMAT and SETTINGS, in either order
+	for i := 0; i < 2; i++ {
+		if p.currentIs(token.FORMAT) {
 			p.nextToken()
+			if p.currentIs(token.IDENT) || p.currentIs(token.NULL) || p.current.Token.IsKeyword() {
+				desc.Format = p.current.Value
+				p.nextToken()
+			}
 		}
-	}
-
-	// Parse SETTINGS clause (can come after FORMAT)
-	if p.currentIs(token.SETTINGS) {
-		p.nextToken()
-		desc.Settings = p.parseSettingsList()
+		if p.currentIs(token.SETTINGS) {
+			p.nextToken()
+			desc.Settings = p.parseSettingsList()
+		}
 	}
 
 	return desc
@@ -8113,6 +8151,10 @@ func (p *Parser) parseDetach() *ast.DetachQuery {
 
 	p.nextToken() // skip DETACH
 
+	if p.currentIs(token.TEMPORARY) {
+		p.nextToken()
+	}
+
 	// Check for DATABASE, TABLE, or DICTIONARY keyword
 	isDatabase := false
 	isDictionary := false
@@ -8123,6 +8165,11 @@ func (p *Parser) parseDetach() *ast.DetachQuery {
 		p.nextToken()
 	} else if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "DICTIONARY" {
 		isDictionary = true
+		p.nextToken()
+	}
+
+	if p.currentIs(token.IF) && p.peekIs(token.EXISTS) {
+		p.nextToken()
 		p.nextToken()
 	}
 
@@ -8147,12 +8194,27 @@ func (p *Parser) parseDetach() *ast.DetachQuery {
 	return detach
 }
 
-func (p *Parser) parseAttach() *ast.AttachQuery {
+func (p *Parser) parseAttach() ast.Statement {
 	attach := &ast.AttachQuery{
 		Position: p.current.Pos,
 	}
 
 	p.nextToken() // skip ATTACH
+
+	// ATTACH TABLE / MATERIALIZED VIEW with a definition parse like CREATE
+	if p.attachUsesCreateSyntax() {
+		create := &ast.CreateQuery{Position: attach.Position, Attach: true}
+		if p.currentIs(token.TABLE) {
+			p.nextToken()
+			p.parseCreateTable(create)
+		} else {
+			p.nextToken() // MATERIALIZED
+			p.nextToken() // VIEW
+			create.Materialized = true
+			p.parseCreateView(create)
+		}
+		return create
+	}
 
 	// Check for DATABASE, TABLE, DICTIONARY, or MATERIALIZED VIEW keyword
 	isDatabase := false
@@ -8364,6 +8426,12 @@ func (p *Parser) parseAttach() *ast.AttachQuery {
 			return attach
 		}
 	}
+}
+
+// attachUsesCreateSyntax reports whether the ATTACH statement is ATTACH TABLE
+// or ATTACH MATERIALIZED VIEW, which share the CREATE grammar.
+func (p *Parser) attachUsesCreateSyntax() bool {
+	return p.currentIs(token.TABLE) || (p.currentIs(token.MATERIALIZED) && p.peekIs(token.VIEW))
 }
 
 func (p *Parser) parseCheck() *ast.CheckQuery {
