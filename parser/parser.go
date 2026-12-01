@@ -1477,6 +1477,36 @@ func (p *Parser) parseWithClause() []ast.Expression {
 			elem.ScalarWith = true
 			elem.Query = p.parseExpression(ALIAS_PREC) // Use ALIAS_PREC to stop before AS
 
+			// name (a, b, ...) AS [MATERIALIZED] (subquery): a CTE with column aliases.
+			// The name and alias list were parsed as a function call.
+			if fn, ok := elem.Query.(*ast.FunctionCall); ok && p.currentIs(token.AS) &&
+				(p.peekIs(token.LPAREN) || p.peekIs(token.MATERIALIZED)) && len(fn.Parameters) == 0 && fn.Alias == "" {
+				if aliases, ok := identifierNames(fn.Arguments); ok {
+					p.nextToken() // skip AS
+					if p.currentIs(token.MATERIALIZED) {
+						elem.Materialized = true
+						p.nextToken()
+					}
+					if !p.expect(token.LPAREN) {
+						return nil
+					}
+					subquery := p.parseSelectWithUnion()
+					if !p.expect(token.RPAREN) {
+						return nil
+					}
+					elem.ScalarWith = false
+					elem.Name = fn.Name
+					elem.ColumnAliases = aliases
+					elem.Query = &ast.Subquery{Query: subquery}
+					elements = append(elements, elem)
+					if !p.currentIs(token.COMMA) {
+						break
+					}
+					p.nextToken()
+					continue
+				}
+			}
+
 			// AS name is optional
 			if p.currentIs(token.AS) {
 				p.nextToken()
@@ -1750,6 +1780,19 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 		// Don't consume FINAL or SAMPLE as alias
 		expr.Alias = p.current.Value
 		p.nextToken()
+	}
+
+	// Column aliases: t(a, b, ...)
+	if expr.Alias != "" && p.currentIs(token.LPAREN) {
+		p.nextToken()
+		for !p.currentIs(token.RPAREN) && !p.currentIs(token.EOF) {
+			expr.ColumnAliases = append(expr.ColumnAliases, p.parseIdentifierName())
+			if !p.currentIs(token.COMMA) {
+				break
+			}
+			p.nextToken()
+		}
+		p.expect(token.RPAREN)
 	}
 
 	// Handle FINAL (after alias)
@@ -8622,4 +8665,21 @@ func (p *Parser) parseAlterInPartition(cmd *ast.AlterCommand) {
 		cmd.PartitionIsID = true
 	}
 	cmd.Partition = p.parseExpression(LOWEST)
+}
+
+// identifierNames returns the names of exprs if every one is a plain,
+// unaliased single-part identifier.
+func identifierNames(exprs []ast.Expression) ([]string, bool) {
+	if len(exprs) == 0 {
+		return nil, false
+	}
+	names := make([]string, 0, len(exprs))
+	for _, e := range exprs {
+		ident, ok := e.(*ast.Identifier)
+		if !ok || len(ident.Parts) != 1 || ident.Alias != "" {
+			return nil, false
+		}
+		names = append(names, ident.Parts[0])
+	}
+	return names, true
 }

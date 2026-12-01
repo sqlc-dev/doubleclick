@@ -50,6 +50,9 @@ func explainTableExpression(sb *strings.Builder, n *ast.TableExpression, indent 
 			children++ // for sample offset
 		}
 	}
+	if len(n.ColumnAliases) > 0 {
+		children++
+	}
 	fmt.Fprintf(sb, "%sTableExpression (children %d)\n", indent, children)
 	// If there's a subquery with an alias, pass the alias to the subquery output
 	if subq, ok := n.Table.(*ast.Subquery); ok {
@@ -78,6 +81,18 @@ func explainTableExpression(sb *strings.Builder, n *ast.TableExpression, indent 
 	// Output SAMPLE clause if present
 	if n.Sample != nil {
 		explainSampleClause(sb, n.Sample, indent+" ", depth+1)
+	}
+	explainIdentifierList(sb, n.ColumnAliases, indent+" ")
+}
+
+// explainIdentifierList prints names as an ExpressionList of Identifiers.
+func explainIdentifierList(sb *strings.Builder, names []string, indent string) {
+	if len(names) == 0 {
+		return
+	}
+	fmt.Fprintf(sb, "%sExpressionList (children %d)\n", indent, len(names))
+	for _, name := range names {
+		fmt.Fprintf(sb, "%s Identifier %s\n", indent, name)
 	}
 }
 
