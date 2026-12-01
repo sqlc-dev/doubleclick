@@ -164,6 +164,14 @@ type TableExpression struct {
 	Sample   *SampleClause  `json:"sample,omitempty"`
 	// ColumnAliases holds the column alias list of "t(a, b, ...)".
 	ColumnAliases []string `json:"column_aliases,omitempty"`
+	// Stream is set for FROM t STREAM [BOUNDED] [UNORDERED] [CURSOR {...}] [WATERMARK ...].
+	Stream *StreamSettings `json:"stream,omitempty"`
+}
+
+// StreamSettings holds a table's STREAM clause. Only the watermark
+// expression appears in EXPLAIN AST.
+type StreamSettings struct {
+	Watermark Expression `json:"watermark,omitempty"`
 }
 
 func (t *TableExpression) Pos() token.Position { return t.Position }

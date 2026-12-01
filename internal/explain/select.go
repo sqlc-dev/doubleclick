@@ -809,16 +809,17 @@ func groupSelectsByUnionMode(selects []ast.Statement, unionModes []string) []ast
 
 	// Find the last DISTINCT->ALL transition
 	// A transition occurs when a non-ALL mode (DISTINCT or bare "") is followed by ALL
+	// The rightmost DISTINCT absorbs everything to its left; if it is the
+	// last operator the whole list is one DISTINCT union and stays flat.
 	modeChangeIdx := -1
-	for i := 1; i < len(unionModes); i++ {
-		prevMode := normalizeMode(unionModes[i-1])
-		currMode := normalizeMode(unionModes[i])
-		// Check for non-ALL -> ALL transition
-		// Non-ALL means DISTINCT or "" (bare UNION, which defaults to DISTINCT)
-		if currMode == "ALL" && prevMode != "ALL" {
-			modeChangeIdx = i
-			// Continue to find the LAST such transition
+	lastDistinct := -1
+	for i := range unionModes {
+		if normalizeMode(unionModes[i]) != "ALL" {
+			lastDistinct = i
 		}
+	}
+	if lastDistinct >= 0 && lastDistinct < len(unionModes)-1 {
+		modeChangeIdx = lastDistinct + 1
 	}
 
 	// If no DISTINCT->ALL transition found, return as-is
