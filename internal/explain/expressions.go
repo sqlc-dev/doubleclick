@@ -110,7 +110,7 @@ func explainLiteral(sb *strings.Builder, n *ast.Literal, indent string, depth in
 					// ClickHouse 26 folds parenthesized literals into the tuple literal
 					// Nested tuples that contain only primitive literals are OK
 					if lit.Type == ast.LiteralTuple {
-						if !containsOnlyPrimitiveLiteralsWithUnary(lit) {
+						if inner, ok := lit.Value.([]ast.Expression); (ok && len(inner) == 1) || !containsOnlyPrimitiveLiteralsWithUnary(lit) {
 							hasComplexExpr = true
 							break
 						}
