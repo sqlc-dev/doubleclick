@@ -431,7 +431,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 			if len(n.Engine.Parameters) > 0 {
 				fmt.Fprintf(sb, "%s Function %s (children 1)\n", storageIndent, n.Engine.Name)
 				fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", storageIndent, len(n.Engine.Parameters))
-				for _, param := range n.Engine.Parameters {
+				for _, param := range maskEngineSecrets(n.Engine.Name, n.Engine.Parameters) {
 					Node(sb, param, storageChildDepth+2)
 				}
 			} else {

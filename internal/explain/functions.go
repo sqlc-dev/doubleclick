@@ -113,6 +113,8 @@ func explainFunctionCall(sb *strings.Builder, n *ast.FunctionCall, indent string
 }
 
 func explainFunctionCallWithAlias(sb *strings.Builder, n *ast.FunctionCall, alias string, indent string, depth int) {
+	// Hide credentials the way 26.x EXPLAIN AST does
+	n = maskFunctionSecrets(n)
 	// Handle special function transformations that ClickHouse does internally
 	if handled := handleSpecialFunction(sb, n, alias, indent, depth); handled {
 		return
