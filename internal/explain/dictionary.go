@@ -141,6 +141,13 @@ func explainDictionaryLayout(sb *strings.Builder, n *ast.DictionaryLayout, inden
 		fmt.Fprintf(sb, "%sDictionary layout (children %d)\n", indent, children)
 		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.Args))
 		for _, arg := range n.Args {
+			// Layout parameters are parsed as literals, so an array of tuples
+			// stays one literal
+			if lit, ok := arg.Value.(*ast.Literal); ok && (lit.Type == ast.LiteralArray || lit.Type == ast.LiteralTuple) && containsOnlyLiterals(lit) {
+				fmt.Fprintf(sb, "%s  pair (children 1)\n", indent)
+				fmt.Fprintf(sb, "%s   Literal %s\n", indent, FormatLiteral(lit))
+				continue
+			}
 			explainKeyValuePair(sb, arg, indent+"  ", depth+2)
 		}
 	} else {
