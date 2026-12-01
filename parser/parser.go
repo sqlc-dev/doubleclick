@@ -1059,10 +1059,13 @@ func buildIntersectExceptTree(stmts []ast.Statement, ops []string) ast.Statement
 			// Single statement, no grouping needed
 			groupStmt = groupStmts[0]
 		} else {
-			// Multiple statements connected by INTERSECT
-			groupStmt = &ast.SelectIntersectExceptQuery{
-				Selects:   groupStmts,
-				Operators: groupOps,
+			// Multiple statements connected by INTERSECT: left-associative binary tree
+			groupStmt = groupStmts[0]
+			for k, op := range groupOps {
+				groupStmt = &ast.SelectIntersectExceptQuery{
+					Selects:   []ast.Statement{groupStmt, groupStmts[k+1]},
+					Operators: []string{op},
+				}
 			}
 		}
 		groups = append(groups, groupStmt)
