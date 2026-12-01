@@ -850,7 +850,7 @@ func (p *Parser) parseFunctionCall(name string, pos token.Position) *ast.Functio
 
 	// Handle view() and similar functions that take a subquery as argument
 	// view(SELECT ...) should parse SELECT as a subquery
-	if (strings.EqualFold(name, "view") || strings.EqualFold(name, "eval")) && (p.isQueryStart()) {
+	if (strings.EqualFold(name, "view") || strings.EqualFold(name, "eval")) && (p.isQueryStart() || (p.currentIs(token.LPAREN) && (p.peekIs(token.SELECT) || p.peekIs(token.WITH) || p.peekIs(token.LPAREN)))) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
 	} else if strings.EqualFold(name, "viewIfPermitted") && p.isQueryStart() {
@@ -3052,7 +3052,7 @@ func (p *Parser) parseKeywordAsFunction() ast.Expression {
 	}
 
 	// Handle view() and similar functions that take a subquery as argument
-	if (name == "view" || name == "eval") && (p.isQueryStart()) {
+	if (name == "view" || name == "eval") && (p.isQueryStart() || (p.currentIs(token.LPAREN) && (p.peekIs(token.SELECT) || p.peekIs(token.WITH) || p.peekIs(token.LPAREN)))) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
 	} else if !p.currentIs(token.RPAREN) {
@@ -3269,8 +3269,8 @@ func (p *Parser) parseAsteriskApply(asterisk *ast.Asterisk) ast.Expression {
 		p.nextToken() // skip (
 	}
 
-	// Check for lambda expression: x -> expr
-	if p.currentIs(token.IDENT) && p.peekIs(token.ARROW) {
+	// Check for lambda expression: x -> expr or (x) -> expr
+	if (p.currentIs(token.IDENT) && p.peekIs(token.ARROW)) || p.currentIs(token.LPAREN) {
 		// Parse lambda expression
 		lambda := p.parseExpression(LOWEST)
 		asterisk.Transformers = append(asterisk.Transformers, &ast.ColumnTransformer{
@@ -3327,8 +3327,8 @@ func (p *Parser) parseColumnsApply(matcher *ast.ColumnsMatcher) ast.Expression {
 		p.nextToken() // skip (
 	}
 
-	// Check for lambda expression: x -> expr
-	if p.currentIs(token.IDENT) && p.peekIs(token.ARROW) {
+	// Check for lambda expression: x -> expr or (x) -> expr
+	if (p.currentIs(token.IDENT) && p.peekIs(token.ARROW)) || p.currentIs(token.LPAREN) {
 		// Parse lambda expression
 		lambda := p.parseExpression(LOWEST)
 		matcher.Transformers = append(matcher.Transformers, &ast.ColumnTransformer{

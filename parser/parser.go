@@ -1384,6 +1384,11 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 				}
 			}
 		}
+		// LIMIT n OFFSET m WITH TIES
+		if p.currentIs(token.WITH) && p.peekIs(token.TIES) {
+			p.nextToken() // skip WITH
+			p.nextToken() // skip TIES
+		}
 	}
 
 	// Parse FETCH FIRST ... ROW ONLY (SQL standard syntax)
