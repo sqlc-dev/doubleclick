@@ -2293,22 +2293,33 @@ func (p *Parser) parseIsExpression(left ast.Expression) ast.Expression {
 		}
 	}
 
-	// IS TRUE, IS FALSE
+	// IS [NOT] TRUE / FALSE -> isNotDistinctFrom / isDistinctFrom with a Bool literal
 	if p.currentIs(token.TRUE) || p.currentIs(token.FALSE) {
 		value := p.currentIs(token.TRUE)
-		if not {
-			value = !value
-		}
 		p.nextToken()
+		op := "<=>"
+		if not {
+			op = "IS DISTINCT FROM"
+		}
 		return &ast.BinaryExpr{
 			Position: pos,
 			Left:     left,
-			Op:       "=",
+			Op:       op,
 			Right: &ast.Literal{
 				Position: pos,
 				Type:     ast.LiteralBoolean,
 				Value:    value,
 			},
+		}
+	}
+
+	// IS [NOT] UNKNOWN is the same as IS [NOT] NULL
+	if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "UNKNOWN") {
+		p.nextToken()
+		return &ast.IsNullExpr{
+			Position: pos,
+			Expr:     left,
+			Not:      not,
 		}
 	}
 
@@ -2319,26 +2330,15 @@ func (p *Parser) parseIsExpression(left ast.Expression) ast.Expression {
 			p.nextToken() // skip FROM
 			// Parse with lower precedence than COMPARE to include operators like IN
 			right := p.parseExpression(NOT_PREC)
-			// IS NOT DISTINCT FROM maps to <=> (isNotDistinctFrom)
-			// IS DISTINCT FROM maps to NOT <=>
+			op := "IS DISTINCT FROM"
 			if not {
-				return &ast.BinaryExpr{
-					Position: pos,
-					Left:     left,
-					Op:       "<=>",
-					Right:    right,
-				}
+				op = "<=>"
 			}
-			// IS DISTINCT FROM is NOT(IS NOT DISTINCT FROM)
-			return &ast.UnaryExpr{
+			return &ast.BinaryExpr{
 				Position: pos,
-				Op:       "NOT",
-				Operand: &ast.BinaryExpr{
-					Position: pos,
-					Left:     left,
-					Op:       "<=>",
-					Right:    right,
-				},
+				Left:     left,
+				Op:       op,
+				Right:    right,
 			}
 		}
 	}
