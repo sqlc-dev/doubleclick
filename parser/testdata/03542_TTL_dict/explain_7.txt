@@ -1,0 +1,28 @@
+CreateQuery ttl_dict (children 3)
+ Identifier ttl_dict
+ Columns definition (children 1)
+  ExpressionList (children 2)
+   ColumnDeclaration id (children 1)
+    DataType UInt64
+   ColumnDeclaration event_date (children 1)
+    DataType Date
+ Storage definition (children 3)
+  Function MergeTree
+  Identifier id
+  ExpressionList (children 1)
+   TTLElement (children 2)
+    Function plus (children 1)
+     ExpressionList (children 2)
+      Identifier event_date
+      Function toIntervalMonth (children 1)
+       ExpressionList (children 1)
+        Literal UInt64_1
+    Function not (children 1)
+     ExpressionList (children 1)
+      Function dictHas (children 1)
+       ExpressionList (children 2)
+        Function concat (children 1)
+         ExpressionList (children 2)
+          Literal \'test_db\'
+          Literal \'.always_alive_ids_dict\'
+        Identifier id
