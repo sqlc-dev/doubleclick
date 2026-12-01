@@ -649,6 +649,11 @@ type Projection struct {
 	Position token.Position            `json:"-"`
 	Name     string                    `json:"name"`
 	Select   *ProjectionSelectQuery    `json:"select"`
+	// IndexExpr and IndexType hold PROJECTION name INDEX expr TYPE type.
+	IndexExpr               Expression     `json:"index_expr,omitempty"`
+	IndexType               *FunctionCall  `json:"index_type,omitempty"`
+	IndexTypeHasParentheses bool           `json:"index_type_has_parentheses,omitempty"`
+	Settings                []*SettingExpr `json:"settings,omitempty"` // WITH SETTINGS (...)
 }
 
 func (p *Projection) Pos() token.Position { return p.Position }
@@ -659,6 +664,7 @@ type ProjectionSelectQuery struct {
 	Position token.Position   `json:"-"`
 	With     []Expression     `json:"with,omitempty"` // WITH clause expressions
 	Columns  []Expression     `json:"columns"`
+	Where    Expression       `json:"where,omitempty"`
 	GroupBy  []Expression     `json:"group_by,omitempty"`
 	OrderBy  []Expression     `json:"order_by,omitempty"` // ORDER BY columns
 }
@@ -711,6 +717,7 @@ const (
 	AlterDeleteWhere        AlterCommandType = "DELETE_WHERE"
 	AlterUpdate             AlterCommandType = "UPDATE"
 	AlterAddProjection      AlterCommandType = "ADD_PROJECTION"
+	AlterModifyProjection   AlterCommandType = "MODIFY_PROJECTION"
 	AlterDropProjection     AlterCommandType = "DROP_PROJECTION"
 	AlterMaterializeProjection AlterCommandType = "MATERIALIZE_PROJECTION"
 	AlterClearProjection    AlterCommandType = "CLEAR_PROJECTION"

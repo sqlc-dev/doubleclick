@@ -1944,7 +1944,7 @@ func explainAlterCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent stri
 				Node(sb, assign.Value, depth+3)
 			}
 		}
-	case ast.AlterAddProjection:
+	case ast.AlterAddProjection, ast.AlterModifyProjection:
 		if cmd.Projection != nil {
 			explainProjection(sb, cmd.Projection, indent+" ", depth+1)
 		}
@@ -2000,9 +2000,40 @@ func explainProjection(sb *strings.Builder, p *ast.Projection, indent string, de
 	if p.Select != nil {
 		children++
 	}
+	if p.IndexExpr != nil {
+		children++
+	}
+	if p.IndexType != nil {
+		children++
+	}
+	if len(p.Settings) > 0 {
+		children++
+	}
 	fmt.Fprintf(sb, "%sProjection (children %d)\n", indent, children)
 	if p.Select != nil {
 		explainProjectionSelectQuery(sb, p.Select, indent+" ", depth+1)
+	}
+	if p.IndexExpr != nil {
+		fmt.Fprintf(sb, "%s ExpressionList (children 1)\n", indent)
+		Node(sb, p.IndexExpr, depth+2)
+	}
+	if t := p.IndexType; t != nil {
+		switch {
+		case len(t.Arguments) > 0:
+			fmt.Fprintf(sb, "%s Function %s (children 1)\n", indent, t.Name)
+			fmt.Fprintf(sb, "%s  ExpressionList (children %d)\n", indent, len(t.Arguments))
+			for _, a := range t.Arguments {
+				Node(sb, a, depth+3)
+			}
+		case p.IndexTypeHasParentheses:
+			fmt.Fprintf(sb, "%s Function %s (children 1)\n", indent, t.Name)
+			fmt.Fprintf(sb, "%s  ExpressionList\n", indent)
+		default:
+			fmt.Fprintf(sb, "%s Function %s\n", indent, t.Name)
+		}
+	}
+	if len(p.Settings) > 0 {
+		fmt.Fprintf(sb, "%s Set\n", indent)
 	}
 }
 
@@ -2012,6 +2043,9 @@ func explainProjectionSelectQuery(sb *strings.Builder, q *ast.ProjectionSelectQu
 		children++
 	}
 	if len(q.Columns) > 0 {
+		children++
+	}
+	if q.Where != nil {
 		children++
 	}
 	if len(q.OrderBy) > 0 {
@@ -2033,6 +2067,9 @@ func explainProjectionSelectQuery(sb *strings.Builder, q *ast.ProjectionSelectQu
 		for _, col := range q.Columns {
 			Node(sb, col, depth+2)
 		}
+	}
+	if q.Where != nil {
+		Node(sb, q.Where, depth+1)
 	}
 	// GROUP BY comes before ORDER BY in projection output
 	if len(q.GroupBy) > 0 {
@@ -2214,7 +2251,7 @@ func countAlterCommandChildren(cmd *ast.AlterCommand) int {
 		if cmd.Where != nil {
 			children++
 		}
-	case ast.AlterAddProjection:
+	case ast.AlterAddProjection, ast.AlterModifyProjection:
 		if cmd.Projection != nil {
 			children++
 		}

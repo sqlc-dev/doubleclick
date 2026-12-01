@@ -6081,6 +6081,15 @@ func (p *Parser) parseAlterCommand() *ast.AlterCommand {
 				p.nextToken() // skip AFTER
 				cmd.AfterColumn = p.parseIdentifierName()
 			}
+		} else if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "PROJECTION") {
+			cmd.Type = ast.AlterModifyProjection
+			p.nextToken()
+			if p.currentIs(token.IF) && p.peekIs(token.EXISTS) {
+				p.nextToken()
+				p.nextToken()
+				cmd.IfExists = true
+			}
+			cmd.Projection = p.parseProjection()
 		} else if p.currentIs(token.TTL) {
 			cmd.Type = ast.AlterModifyTTL
 			p.nextToken()
@@ -8314,6 +8323,27 @@ func (p *Parser) parseProjection() *ast.Projection {
 		p.nextToken()
 	}
 
+	// PROJECTION name INDEX expr TYPE type
+	if p.currentIs(token.INDEX) {
+		p.nextToken()
+		proj.IndexExpr = p.parseExpression(ALIAS_PREC)
+		if p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "TYPE") {
+			p.nextToken()
+			proj.IndexType = &ast.FunctionCall{Position: p.current.Pos, Name: p.current.Value}
+			p.nextToken()
+			if p.currentIs(token.LPAREN) {
+				p.nextToken()
+				proj.IndexTypeHasParentheses = true
+				if !p.currentIs(token.RPAREN) {
+					proj.IndexType.Arguments = p.parseExpressionList()
+				}
+				p.expect(token.RPAREN)
+			}
+		}
+		p.parseProjectionSettings(proj)
+		return proj
+	}
+
 	// Parse (SELECT ...)
 	if !p.currentIs(token.LPAREN) {
 		return proj
@@ -8337,8 +8367,8 @@ func (p *Parser) parseProjection() *ast.Projection {
 
 	// Parse column list
 	for !p.currentIs(token.EOF) && !p.currentIs(token.RPAREN) {
-		// Check for GROUP BY or ORDER BY
-		if p.currentIs(token.GROUP) || p.currentIs(token.ORDER) {
+		// Check for WHERE, GROUP BY or ORDER BY
+		if p.currentIs(token.GROUP) || p.currentIs(token.ORDER) || p.currentIs(token.WHERE) {
 			break
 		}
 
@@ -8354,6 +8384,12 @@ func (p *Parser) parseProjection() *ast.Projection {
 		} else {
 			break
 		}
+	}
+
+	// Parse WHERE
+	if p.currentIs(token.WHERE) {
+		p.nextToken()
+		proj.Select.Where = p.parseExpression(LOWEST)
 	}
 
 	// Parse GROUP BY
@@ -8402,7 +8438,20 @@ func (p *Parser) parseProjection() *ast.Projection {
 		p.nextToken()
 	}
 
+	p.parseProjectionSettings(proj)
 	return proj
+}
+
+// parseProjectionSettings parses a projection's WITH SETTINGS (name = value, ...).
+func (p *Parser) parseProjectionSettings(proj *ast.Projection) {
+	if p.currentIs(token.WITH) && p.peekIs(token.SETTINGS) {
+		p.nextToken()
+		p.nextToken()
+		if p.expect(token.LPAREN) {
+			proj.Settings = p.parseSettingsList()
+			p.expect(token.RPAREN)
+		}
+	}
 }
 
 // parseGrant handles GRANT statements
