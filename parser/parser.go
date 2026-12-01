@@ -1924,6 +1924,10 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 			expr.Alias = p.current.Value
 			p.nextToken()
 		}
+	} else if p.currentIs(token.SELECT) && (p.peekIs(token.ON) || p.peekIs(token.USING)) {
+		// JOIN (...) select ON ...: SELECT can only be an alias here
+		expr.Alias = p.current.Value
+		p.nextToken()
 	} else if (p.currentIs(token.IDENT) || p.current.Token.IsKeyword()) && !p.isKeywordForClause() && !p.currentIs(token.FINAL) && !p.currentIs(token.SAMPLE) && !p.isStreamClause() {
 		// Don't consume PARALLEL as alias if followed by WITH (parallel query syntax)
 		if p.currentIs(token.PARALLEL) && p.peekIs(token.WITH) {
@@ -8885,29 +8889,17 @@ func (p *Parser) parseFromSelectSyntaxNoPipe(with []ast.Expression) *ast.SelectW
 		query.Selects = append(query.Selects, sel)
 		return query
 	}
-	p.nextToken() // skip SELECT
-
-	// Handle DISTINCT
-	if p.currentIs(token.DISTINCT) {
-		sel.Distinct = true
-		p.nextToken()
-		// Check for DISTINCT ON (col1, col2, ...)
-		if p.currentIs(token.ON) {
-			p.nextToken() // skip ON
-			if p.expect(token.LPAREN) {
-				sel.DistinctOn = p.parseExpressionList()
-				p.expect(token.RPAREN)
-			}
-		}
+	// The SELECT part is an ordinary SELECT whose FROM was written first
+	full := p.parseSelectInternal(with)
+	if full == nil {
+		return nil
 	}
-
-	// Parse column list
-	sel.Columns = p.parseExpressionList()
-
-	// Continue parsing the rest of SELECT (WHERE, GROUP BY, etc.)
-	p.parseSelectRemainder(sel)
-
-	query.Selects = append(query.Selects, sel)
+	full.Position = sel.Position
+	if full.From == nil {
+		full.From = sel.From
+	}
+	full.ColumnAliases = sel.ColumnAliases
+	query.Selects = append(query.Selects, full)
 	return query
 }
 
@@ -10000,6 +9992,32 @@ func (p *Parser) parsePipeOperators(query *ast.SelectWithUnionQuery) *ast.Select
 				p.nextToken()
 			}
 			query = res
+		case p.currentIs(token.INTERSECT) || p.currentIs(token.EXCEPT):
+			op := strings.ToUpper(p.current.Value)
+			p.nextToken()
+			if p.currentIs(token.ALL) || p.currentIs(token.DISTINCT) {
+				op += " " + strings.ToUpper(p.current.Value)
+				p.nextToken()
+			}
+			if pendingAlias != "" {
+				query = pipeUnion(pipeWrap(query, &pendingAlias, nil))
+			}
+			var left ast.Statement = query
+			if len(query.Selects) == 1 {
+				left = query.Selects[0]
+			}
+			for {
+				elem := p.parsePipeUnionElement()
+				if elem == nil {
+					break
+				}
+				left = &ast.SelectIntersectExceptQuery{Selects: []ast.Statement{left, elem}, Operators: []string{op}}
+				if !p.currentIs(token.COMMA) {
+					break
+				}
+				p.nextToken()
+			}
+			query = &ast.SelectWithUnionQuery{Position: query.Position, Selects: []ast.Statement{left}}
 		case p.isJoinKeyword() || p.currentIs(token.COMMA):
 			// |> [LEFT ...] JOIN t ON ..., |> ARRAY JOIN expr, |> , t
 			sel := pipeWrap(query, &pendingAlias, nil)
