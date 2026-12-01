@@ -86,6 +86,7 @@ type SelectQuery struct {
 	LimitByLimit         Expression            `json:"limit_by_limit,omitempty"`     // LIMIT value before BY (e.g., LIMIT 1 BY x LIMIT 3)
 	LimitByOffset        Expression            `json:"limit_by_offset,omitempty"`    // Offset for LIMIT BY (e.g., LIMIT 2, 3 BY x -> offset=2)
 	LimitByHasLimit      bool                  `json:"limit_by_has_limit,omitempty"` // true if LIMIT BY was followed by another LIMIT
+	LimitByAll           bool                  `json:"limit_by_all,omitempty"`       // LIMIT n BY ALL
 	Offset               Expression            `json:"offset,omitempty"`
 	Settings             []*SettingExpr        `json:"settings,omitempty"`
 	SettingsAfterFormat  bool                  `json:"settings_after_format,omitempty"`  // true if SETTINGS came after FORMAT (at union level)

@@ -112,6 +112,20 @@ func explainInsertQuery(sb *strings.Builder, n *ast.InsertQuery, indent string, 
 }
 
 func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, depth int) {
+	// A table engine's SETTINGS clause drops query-level settings.
+	if n.Table != "" && n.Engine != nil && len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment) && engineDropsQuerySettings(n.Engine.Name) {
+		var kept []*ast.SettingExpr
+		for _, st := range n.Settings {
+			if !querySettingNames[st.Name] {
+				kept = append(kept, st)
+			}
+		}
+		if len(kept) != len(n.Settings) {
+			cp := *n
+			cp.Settings = kept
+			n = &cp
+		}
+	}
 	// A view definition keeps its query-construction settings as written.
 	if n.View != "" || n.Materialized || n.WindowView {
 		constructionDisabled++
@@ -128,7 +142,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	}
 	if n.CreateFunction {
 		children := 2 // identifier + lambda
-		fmt.Fprintf(sb, "%sCreateFunctionQuery %s (children %d)\n", indent, n.FunctionName, children)
+		fmt.Fprintf(sb, "%sCreateSQLFunctionQuery %s (children %d)\n", indent, n.FunctionName, children)
 		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.FunctionName)
 		if n.FunctionBody != nil {
 			Node(sb, n.FunctionBody, depth+1)
@@ -2114,6 +2128,9 @@ func explainStatisticsCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent
 		statChildren++
 	}
 
+	if statChildren == 0 {
+		return
+	}
 	fmt.Fprintf(sb, "%s Stat (children %d)\n", indent, statChildren)
 
 	// First: column names as ExpressionList of Identifiers
@@ -2136,13 +2153,13 @@ func explainStatisticsCommand(sb *strings.Builder, cmd *ast.AlterCommand, indent
 func explainStatisticsTypeFunction(sb *strings.Builder, fn *ast.FunctionCall, indent string, depth int) {
 	// Statistics type functions always have (children 1) even if no actual arguments
 	// because ClickHouse shows them with an empty ExpressionList
-	fmt.Fprintf(sb, "%sFunction %s (children 1)\n", indent, fn.Name)
 	if len(fn.Arguments) == 0 {
-		fmt.Fprintf(sb, "%s ExpressionList\n", indent)
+		fmt.Fprintf(sb, "%sFunction %s\n", indent, fn.Name)
 	} else {
+		fmt.Fprintf(sb, "%sFunction %s (children 1)\n", indent, fn.Name)
 		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(fn.Arguments))
 		for _, arg := range fn.Arguments {
-			Node(sb, arg, depth+1)
+			Node(sb, arg, depth+2)
 		}
 	}
 }
@@ -2431,6 +2448,9 @@ func explainDeleteQuery(sb *strings.Builder, n *ast.DeleteQuery, indent string, 
 
 	// Count children: Partition + Where expression + table identifier + settings
 	children := 1 // table identifier
+	if n.Database != "" {
+		children++
+	}
 	if n.Partition != nil {
 		children++
 	}
@@ -2441,7 +2461,7 @@ func explainDeleteQuery(sb *strings.Builder, n *ast.DeleteQuery, indent string, 
 		children++
 	}
 
-	fmt.Fprintf(sb, "%sDeleteQuery  %s (children %d)\n", indent, n.Table, children)
+	fmt.Fprintf(sb, "%sDeleteQuery %s %s (children %d)\n", indent, n.Database, n.Table, children)
 	// Output order: Partition, Where, Table identifier, Settings
 	if n.Partition != nil {
 		fmt.Fprintf(sb, "%s Partition (children 1)\n", indent)
@@ -2449,6 +2469,9 @@ func explainDeleteQuery(sb *strings.Builder, n *ast.DeleteQuery, indent string, 
 	}
 	if n.Where != nil {
 		Node(sb, n.Where, depth+1)
+	}
+	if n.Database != "" {
+		fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Database)
 	}
 	fmt.Fprintf(sb, "%s Identifier %s\n", indent, n.Table)
 	if len(n.Settings) > 0 {
@@ -2972,4 +2995,19 @@ func explainCreateUser(sb *strings.Builder, n *ast.CreateQuery, indent string) {
 	if n.UserValidUntil != "" && !authValidUntil {
 		fmt.Fprintf(sb, "%s Literal \\'%s\\'\n", indent, escapeStringLiteral(n.UserValidUntil))
 	}
+}
+
+// engineDropsQuerySettings reports whether a table engine has no settings of
+// its own that share names with query settings, so query-level settings in
+// its SETTINGS clause are dropped from the AST. Engines with overlapping
+// settings (Distributed, Join, PostgreSQL, File, ...) keep them all.
+func engineDropsQuerySettings(engine string) bool {
+	if strings.HasSuffix(engine, "MergeTree") {
+		return true
+	}
+	switch engine {
+	case "Log", "TinyLog", "StripeLog", "Memory", "Null", "Kafka":
+		return true
+	}
+	return false
 }

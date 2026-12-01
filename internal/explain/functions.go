@@ -2,6 +2,7 @@ package explain
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/sqlc-dev/doubleclick/ast"
@@ -264,22 +265,6 @@ func handleSpecialFunction(sb *strings.Builder, n *ast.FunctionCall, alias strin
 	// DATE_DIFF/DATEDIFF
 	if fnName == "DATE_DIFF" || fnName == "DATEDIFF" {
 		return handleDateDiff(sb, n, alias, indent, depth)
-	}
-
-	// TRIM functions with empty string as trim characters - simplify to just the string
-	// Only for SQL standard syntax: trim(LEADING '' FROM 'foo') -> just 'foo'
-	// Direct function calls like trimLeft('foo', '') are NOT simplified
-	if n.SQLStandard && (fnName == "TRIM" || fnName == "LTRIM" || fnName == "RTRIM" ||
-		fnName == "TRIMLEFT" || fnName == "TRIMRIGHT" || fnName == "TRIMBOTH") {
-		if len(n.Arguments) == 2 {
-			if lit, ok := n.Arguments[1].(*ast.Literal); ok {
-				if lit.Type == ast.LiteralString && lit.Value == "" {
-					// Trim with empty string is a no-op, just output the original string
-					Node(sb, n.Arguments[0], depth)
-					return true
-				}
-			}
-		}
 	}
 
 	return false
@@ -590,6 +575,9 @@ func explainCastExprWithAlias(sb *strings.Builder, n *ast.CastExpr, alias string
 			if lit.Type == ast.LiteralArray || lit.Type == ast.LiteralTuple {
 				// Determine format based on both content and target type
 				useArrayFormat = shouldUseArrayFormat(lit, n.Type)
+				if elems, ok := lit.Value.([]ast.Expression); ok && lit.Type == ast.LiteralTuple && len(elems) == 1 {
+					useArrayFormat = false
+				}
 			}
 		}
 	}
@@ -612,7 +600,7 @@ func explainCastExprWithAlias(sb *strings.Builder, n *ast.CastExpr, alias string
 			if lit.Type == ast.LiteralArray || lit.Type == ast.LiteralTuple {
 				if useArrayFormat {
 					fmt.Fprintf(sb, "%s  Literal %s\n", indent, FormatLiteral(lit))
-				} else if containsCastExpressions(lit) || !containsOnlyLiterals(lit) {
+				} else if containsCastExpressions(lit) || !containsOnlyLiterals(lit) || !castOperandIsPlainText(lit) {
 					// Array contains CastExpr or non-literal elements - output as Function array with children
 					Node(sb, n.Expr, depth+2)
 				} else {
@@ -2103,4 +2091,42 @@ func explainInListHeader(sb *strings.Builder, indent string, n int) {
 		return
 	}
 	fmt.Fprintf(sb, "%sExpressionList (children %d)\n", indent, n)
+}
+
+// castOperandIsPlainText mirrors ParserCastOperator: the operand of x::T is
+// kept as source text only when it is made of numbers, strings and
+// brackets. A one-element tuple "(x,)" (trailing comma), an empty tuple, or
+// a word such as nan/inf/NULL/true makes it parse as an ordinary expression.
+func castOperandIsPlainText(e ast.Expression) bool {
+	switch v := e.(type) {
+	case *ast.Literal:
+		switch v.Type {
+		case ast.LiteralInteger, ast.LiteralString:
+			return true
+		case ast.LiteralFloat:
+			f, _ := v.Value.(float64)
+			return !math.IsNaN(f) && !math.IsInf(f, 0)
+		case ast.LiteralArray, ast.LiteralTuple:
+			elems, ok := v.Value.([]ast.Expression)
+			if !ok {
+				return false
+			}
+			if v.Type == ast.LiteralTuple && len(elems) == 1 {
+				return false
+			}
+			for _, el := range elems {
+				if !castOperandIsPlainText(el) {
+					return false
+				}
+			}
+			return true
+		}
+	case *ast.UnaryExpr:
+		if v.Op == "-" {
+			if lit, ok := v.Operand.(*ast.Literal); ok && (lit.Type == ast.LiteralInteger || lit.Type == ast.LiteralFloat) {
+				return castOperandIsPlainText(lit)
+			}
+		}
+	}
+	return false
 }

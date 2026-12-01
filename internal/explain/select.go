@@ -83,9 +83,25 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 		return
 	}
 
-	// If the SelectQuery already has a WITH clause, output normally
+	// If the SelectQuery already has a WITH clause, the inherited elements
+	// it does not redefine are appended to it
 	if len(sq.With) > 0 {
-		Node(sb, stmt, depth)
+		own := map[string]bool{}
+		for _, w := range sq.With {
+			if we, ok := w.(*ast.WithElement); ok {
+				own[we.Name] = true
+			}
+		}
+		merged := append([]ast.Expression(nil), sq.With...)
+		for _, w := range inheritedWith {
+			if we, ok := w.(*ast.WithElement); ok && own[we.Name] {
+				continue
+			}
+			merged = append(merged, w)
+		}
+		cp := *sq
+		cp.With = merged
+		Node(sb, &cp, depth)
 		return
 	}
 
@@ -161,7 +177,9 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 		// Output LIMIT BY count
 		Node(sb, sq.LimitByLimit, depth+1)
 		// Output LIMIT BY expressions
-		if len(sq.LimitBy) > 0 {
+		if sq.LimitByAll {
+			fmt.Fprintf(sb, "%s ExpressionList\n", indent)
+		} else if len(sq.LimitBy) > 0 || sq.LimitByAll {
 			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(sq.LimitBy))
 			for _, expr := range sq.LimitBy {
 				Node(sb, expr, depth+2)
@@ -175,12 +193,16 @@ func explainSelectQueryWithInheritedWith(sb *strings.Builder, stmt ast.Statement
 		if sq.Limit != nil {
 			Node(sb, sq.Limit, depth+1)
 		}
-	} else if len(sq.LimitBy) > 0 {
+	} else if len(sq.LimitBy) > 0 || sq.LimitByAll {
 		// LIMIT BY without explicit LimitByLimit
 		if sq.Limit != nil {
 			Node(sb, sq.Limit, depth+1)
 		}
-		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(sq.LimitBy))
+		if sq.LimitByAll {
+			fmt.Fprintf(sb, "%s ExpressionList\n", indent)
+		} else {
+			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(sq.LimitBy))
+		}
 		for _, expr := range sq.LimitBy {
 			Node(sb, expr, depth+2)
 		}
@@ -494,7 +516,9 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 		// Output LIMIT BY count
 		Node(sb, n.LimitByLimit, depth+1)
 		// Output LIMIT BY expressions
-		if len(n.LimitBy) > 0 {
+		if n.LimitByAll {
+			fmt.Fprintf(sb, "%s ExpressionList\n", indent)
+		} else if len(n.LimitBy) > 0 || n.LimitByAll {
 			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.LimitBy))
 			for _, expr := range n.LimitBy {
 				Node(sb, expr, depth+2)
@@ -508,12 +532,16 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 		if n.Limit != nil {
 			Node(sb, n.Limit, depth+1)
 		}
-	} else if len(n.LimitBy) > 0 {
+	} else if len(n.LimitBy) > 0 || n.LimitByAll {
 		// LIMIT BY without explicit LimitByLimit
 		if n.Limit != nil {
 			Node(sb, n.Limit, depth+1)
 		}
-		fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.LimitBy))
+		if n.LimitByAll {
+			fmt.Fprintf(sb, "%s ExpressionList\n", indent)
+		} else {
+			fmt.Fprintf(sb, "%s ExpressionList (children %d)\n", indent, len(n.LimitBy))
+		}
 		for _, expr := range n.LimitBy {
 			Node(sb, expr, depth+2)
 		}
@@ -865,7 +893,7 @@ func countSelectQueryChildren(n *ast.SelectQuery) int {
 	if n.Limit != nil {
 		count++
 	}
-	if len(n.LimitBy) > 0 {
+	if len(n.LimitBy) > 0 || n.LimitByAll {
 		count++
 	}
 	if n.Offset != nil {

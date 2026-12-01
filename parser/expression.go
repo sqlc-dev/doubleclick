@@ -58,7 +58,7 @@ func (p *Parser) precedence(tok token.Token) int {
 		return NOT_PREC
 	case token.EQ, token.NEQ, token.LT, token.GT, token.LTE, token.GTE,
 		token.LIKE, token.ILIKE, token.REGEXP, token.IN, token.BETWEEN, token.IS,
-		token.NULL_SAFE_EQ, token.GLOBAL:
+		token.NULL_SAFE_EQ, token.GLOBAL, token.REGEX_OP:
 		return COMPARE
 	case token.QUESTION:
 		return TERNARY_PREC // Ternary operator has very low precedence
@@ -212,6 +212,7 @@ func (p *Parser) parseCreateOrderByExpressions() ([]ast.Expression, bool, bool) 
 		p.nextToken()
 	} else if p.currentIs(token.DESC) {
 		hasModifier = true
+		hasDesc = true
 		p.nextToken()
 	}
 
@@ -259,6 +260,10 @@ func (p *Parser) isClauseKeyword() bool {
 		// If followed by comma, it's likely an identifier in a list
 		return !p.peekIs(token.LPAREN) && !p.peekIs(token.LBRACKET) && !p.peekIs(token.COMMA) && !p.peekIs(token.RPAREN)
 	case token.INTO, token.SETTINGS, token.FORMAT:
+		// "settings FROM" names a column
+		if p.currentIs(token.SETTINGS) && p.peekIs(token.FROM) {
+			return false
+		}
 		return !p.peekIs(token.LPAREN) && !p.peekIs(token.LBRACKET) && !p.peekIs(token.EQ) && !p.peekIs(token.COMMA) && !p.peekIs(token.RPAREN)
 		// UNION, EXCEPT, INTERSECT, OFFSET are often used as identifiers
 		// Don't treat them as clause terminators to avoid breaking valid code
@@ -592,6 +597,8 @@ func (p *Parser) parseInfixExpression(left ast.Expression) ast.Expression {
 		return p.parseLikeExpression(left, false)
 	case token.REGEXP:
 		return p.parseRegexpExpression(left, false)
+	case token.REGEX_OP:
+		return p.parseRegexOperator(left)
 	case token.NOT:
 		// NOT IN, NOT LIKE, NOT BETWEEN, NOT REGEXP, IS NOT
 		p.nextToken()
@@ -838,7 +845,7 @@ func (p *Parser) parseFunctionCall(name string, pos token.Position) *ast.Functio
 
 	// Handle view() and similar functions that take a subquery as argument
 	// view(SELECT ...) should parse SELECT as a subquery
-	if strings.ToLower(name) == "view" && (p.isQueryStart()) {
+	if (strings.EqualFold(name, "view") || strings.EqualFold(name, "eval")) && (p.isQueryStart()) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
 	} else if !p.currentIs(token.RPAREN) && !(p.isSettingsClauseInArgs()) {
@@ -2043,7 +2050,12 @@ func (p *Parser) parseSubstring() ast.Expression {
 func (p *Parser) parseTrim() ast.Expression {
 	pos := p.current.Pos
 	p.nextToken() // skip TRIM
+	return p.parseTrimCall(pos)
+}
 
+// parseTrimCall parses the parenthesized arguments of TRIM, with the
+// current token at "(".
+func (p *Parser) parseTrimCall(pos token.Position) ast.Expression {
 	if !p.expect(token.LPAREN) {
 		return nil
 	}
@@ -2084,7 +2096,12 @@ func (p *Parser) parseTrim() ast.Expression {
 
 	// FROM clause
 	var expr ast.Expression
-	if p.currentIs(token.FROM) {
+	if trimType == "" && trimChars != nil && p.currentIs(token.COMMA) {
+		// trim(s, chars)
+		p.nextToken()
+		expr = trimChars
+		trimChars = p.parseExpression(LOWEST)
+	} else if p.currentIs(token.FROM) {
 		p.nextToken()
 		// Parse expression with possible alias
 		expr = p.parseExpression(ALIAS_PREC)
@@ -2997,7 +3014,7 @@ func (p *Parser) parseKeywordAsFunction() ast.Expression {
 	}
 
 	// Handle view() and similar functions that take a subquery as argument
-	if name == "view" && (p.isQueryStart()) {
+	if (name == "view" || name == "eval") && (p.isQueryStart()) {
 		subquery := p.parseSelectWithUnion()
 		fn.Arguments = []ast.Expression{&ast.Subquery{Position: pos, Query: subquery}}
 	} else if !p.currentIs(token.RPAREN) {
@@ -3621,4 +3638,20 @@ func collectIdentifierNames(v reflect.Value, out map[string]bool) {
 			collectIdentifierNames(v.Index(i), out)
 		}
 	}
+}
+
+// parseRegexOperator parses the PostgreSQL-style regular expression
+// operators: ~ (match), ~* (matchCaseInsensitive), !~ (notMatch) and !~*
+// (notMatchCaseInsensitive).
+func (p *Parser) parseRegexOperator(left ast.Expression) ast.Expression {
+	pos := p.current.Pos
+	name := map[string]string{"~": "match", "~*": "matchCaseInsensitive", "!~": "notMatch", "!~*": "notMatchCaseInsensitive"}[p.current.Value]
+	p.nextToken()
+	build := func(l, r ast.Expression) ast.Expression {
+		return &ast.FunctionCall{Position: pos, Name: name, Arguments: []ast.Expression{l, r}}
+	}
+	if p.isArrayQuantifier() {
+		return p.parseArrayQuantifier(left, name, build)
+	}
+	return build(left, p.parseExpression(COMPARE))
 }

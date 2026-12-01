@@ -231,8 +231,24 @@ func (l *Lexer) NextToken() Item {
 			l.readChar()
 			return Item{Token: token.NEQ, Value: "!=", Pos: pos}
 		}
+		if l.peekChar() == '~' {
+			l.readChar()
+			l.readChar()
+			if l.ch == '*' {
+				l.readChar()
+				return Item{Token: token.REGEX_OP, Value: "!~*", Pos: pos}
+			}
+			return Item{Token: token.REGEX_OP, Value: "!~", Pos: pos}
+		}
 		l.readChar()
 		return Item{Token: token.ILLEGAL, Value: "!", Pos: pos}
+	case '~':
+		l.readChar()
+		if l.ch == '*' {
+			l.readChar()
+			return Item{Token: token.REGEX_OP, Value: "~*", Pos: pos}
+		}
+		return Item{Token: token.REGEX_OP, Value: "~", Pos: pos}
 	case '<':
 		if l.peekChar() == '=' {
 			l.readChar()

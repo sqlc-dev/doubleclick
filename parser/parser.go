@@ -1290,7 +1290,11 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 				sel.Limit = nil
 			}
 			// Parse LIMIT BY expressions
-			for !p.isEndOfExpression() {
+			if p.currentIs(token.ALL) && !p.peekIs(token.LPAREN) && !p.peekIs(token.DOT) {
+				p.nextToken()
+				sel.LimitByAll = true
+			}
+			for !sel.LimitByAll && !p.isEndOfExpression() {
 				expr := p.parseExpression(LOWEST)
 				sel.LimitBy = append(sel.LimitBy, expr)
 				if p.currentIs(token.COMMA) {
@@ -1329,7 +1333,7 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 			p.nextToken()
 		}
 		// LIMIT n OFFSET m BY expr syntax - handle BY after OFFSET
-		if p.currentIs(token.BY) && sel.Limit != nil && len(sel.LimitBy) == 0 {
+		if p.currentIs(token.BY) && sel.Limit != nil && len(sel.LimitBy) == 0 && !sel.LimitByAll {
 			p.nextToken()
 			// Move Limit and Offset to LimitByLimit and LimitByOffset
 			sel.LimitByLimit = sel.Limit
@@ -1337,7 +1341,11 @@ func (p *Parser) parseSelectInternal(preParsedWith []ast.Expression) *ast.Select
 			sel.Limit = nil
 			sel.Offset = nil
 			// Parse LIMIT BY expressions
-			for !p.isEndOfExpression() {
+			if p.currentIs(token.ALL) && !p.peekIs(token.LPAREN) && !p.peekIs(token.DOT) {
+				p.nextToken()
+				sel.LimitByAll = true
+			}
+			for !sel.LimitByAll && !p.isEndOfExpression() {
 				expr := p.parseExpression(LOWEST)
 				sel.LimitBy = append(sel.LimitBy, expr)
 				if p.currentIs(token.COMMA) {
@@ -1568,6 +1576,10 @@ func (p *Parser) parseWithClause() []ast.Expression {
 			break
 		}
 		p.nextToken()
+		// A trailing comma before SELECT ends the list
+		if p.currentIs(token.SELECT) {
+			break
+		}
 	}
 
 	return elements
@@ -1823,8 +1835,20 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 			// (VALUES (1, 'a'), (2, 'b')) is SELECT * FROM SQLStandardValues(...)
 			expr.Table = &ast.Subquery{Query: p.parseStandardValues()}
 		} else {
-			// Table function or expression
-			expr.Table = p.parseExpression(LOWEST)
+			// A parenthesized list of joined tables is SELECT * FROM <joins>
+			tables := p.parseTablesInSelect()
+			if len(tables.Tables) == 1 && tables.Tables[0].Table != nil && tables.Tables[0].Join == nil {
+				expr.Table = tables.Tables[0].Table.Table
+			} else {
+				expr.Table = &ast.Subquery{Query: &ast.SelectWithUnionQuery{
+					Position: expr.Position,
+					Selects: []ast.Statement{&ast.SelectQuery{
+						Position: expr.Position,
+						Columns:  []ast.Expression{&ast.Asterisk{Position: expr.Position}},
+						From:     tables,
+					}},
+				}}
+			}
 		}
 		p.expect(token.RPAREN)
 	} else if p.currentIs(token.IDENT) || p.current.Token.IsKeyword() || p.currentIs(token.NUMBER) {
@@ -1833,7 +1857,9 @@ func (p *Parser) parseTableExpression() *ast.TableExpression {
 		pos := p.current.Pos
 		ident := p.parseIdentifierName()
 
-		if p.currentIs(token.LPAREN) {
+		if p.currentIs(token.LPAREN) && strings.EqualFold(ident, "trim") {
+			expr.Table = p.parseTrimCall(pos)
+		} else if p.currentIs(token.LPAREN) {
 			// Table function
 			expr.Table = p.parseFunctionCall(ident, pos)
 		} else if p.currentIs(token.DOT) {
@@ -4866,7 +4892,7 @@ func (p *Parser) parseColumnDeclaration() *ast.ColumnDeclaration {
 	// DEFAULT/MATERIALIZED/ALIAS indicate we go straight to default expression
 	// CODEC indicates we go straight to codec specification (no type)
 	// COMMENT indicates we go straight to comment (no type)
-	isCodec := p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "CODEC"
+	isCodec := p.currentIs(token.IDENT) && (strings.ToUpper(p.current.Value) == "CODEC" || strings.ToUpper(p.current.Value) == "EPHEMERAL")
 	if p.currentIs(token.DEFAULT) || p.currentIs(token.MATERIALIZED) || p.currentIs(token.ALIAS) || isCodec || p.currentIs(token.COMMENT) {
 		// Type is omitted, skip to parsing below
 	} else {
@@ -4925,7 +4951,7 @@ func (p *Parser) parseColumnDeclaration() *ast.ColumnDeclaration {
 		col.DefaultKind = "EPHEMERAL"
 		p.nextToken()
 		// Optional default value - but don't parse column keywords (CODEC, COMMENT, TTL, etc.) as expressions
-		if !p.currentIs(token.COMMA) && !p.currentIs(token.RPAREN) && !p.currentIs(token.IDENT) &&
+		if !p.currentIs(token.COMMA) && !p.currentIs(token.RPAREN) &&
 			!p.currentIs(token.COMMENT) && !p.currentIs(token.TTL) && !p.currentIs(token.PRIMARY) &&
 			!p.currentIs(token.SETTINGS) {
 			col.Default = p.parseExpression(LOWEST)
@@ -5371,6 +5397,11 @@ func (p *Parser) parseStatisticsExpr() []*ast.FunctionCall {
 func (p *Parser) parseStatisticsColumnList() []string {
 	var columns []string
 
+	// STATISTICS ALL: every column, printed without a Stat child
+	if p.currentIs(token.ALL) && !p.peekIs(token.COMMA) {
+		p.nextToken()
+		return nil
+	}
 	for p.currentIs(token.IDENT) || p.current.Token.IsKeyword() {
 		columns = append(columns, p.current.Value)
 		p.nextToken()
