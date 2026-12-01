@@ -134,7 +134,7 @@ func explainCreateQuery(sb *strings.Builder, n *ast.CreateQuery, indent string, 
 	if n.Table != "" && len(n.Settings) > 0 && (n.Comment == "" || n.SettingsBeforeComment) && (n.Engine == nil || engineDropsQuerySettings(n.Engine.Name)) {
 		var kept []*ast.SettingExpr
 		for _, st := range n.Settings {
-			if !querySettingNames[st.Name] {
+			if !querySettingNames[st.Name] || (n.Engine != nil && engineKeepsSetting(n.Engine.Name, st.Name)) {
 				kept = append(kept, st)
 			}
 		}
@@ -3127,8 +3127,21 @@ func engineDropsQuerySettings(engine string) bool {
 		return true
 	}
 	switch engine {
-	case "Log", "TinyLog", "StripeLog", "Memory", "Null", "Kafka":
+	case "Log", "TinyLog", "StripeLog", "Memory", "Null", "Kafka",
+		"S3", "COSN", "OSS", "GCS", "AzureBlobStorage", "HDFS", "S3Queue", "AzureQueue":
 		return true
+	}
+	return false
+}
+
+// engineKeepsSetting reports whether an engine's own settings include a name
+// that is also a query-level setting.
+func engineKeepsSetting(engine, name string) bool {
+	switch engine {
+	case "S3Queue", "AzureQueue":
+		return name == "use_hive_partitioning" || formatSettingNames[name]
+	case "S3", "COSN", "OSS", "GCS", "AzureBlobStorage", "HDFS", "Kafka":
+		return formatSettingNames[name]
 	}
 	return false
 }
