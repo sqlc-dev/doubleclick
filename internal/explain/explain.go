@@ -513,6 +513,9 @@ func Column(sb *strings.Builder, col *ast.ColumnDeclaration, depth int) {
 	if col.Comment != "" {
 		children++
 	}
+	if col.Collation != "" {
+		children++
+	}
 	if children > 0 {
 		fmt.Fprintf(sb, "%sColumnDeclaration %s (children %d)\n", indent, sanitizeUTF8(col.Name), children)
 	} else {
@@ -549,6 +552,9 @@ func Column(sb *strings.Builder, col *ast.ColumnDeclaration, depth int) {
 	}
 	if col.TTL != nil {
 		Node(sb, col.TTL, depth+1)
+	}
+	if col.Collation != "" {
+		fmt.Fprintf(sb, "%s Collation\n", indent)
 	}
 }
 

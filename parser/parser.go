@@ -5145,8 +5145,10 @@ func (p *Parser) parseColumnDeclarationAfterName(col *ast.ColumnDeclaration) *as
 	// COMMENT indicates we go straight to comment (no type)
 	isCodec := p.currentIs(token.IDENT) && (strings.ToUpper(p.current.Value) == "CODEC" || strings.ToUpper(p.current.Value) == "EPHEMERAL")
 	isAutoInc := p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "AUTO_INCREMENT")
+	isStats := p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "STATISTICS") && p.peekIs(token.LPAREN)
 	if p.currentIs(token.DEFAULT) || p.currentIs(token.MATERIALIZED) || p.currentIs(token.ALIAS) || isCodec || p.currentIs(token.COMMENT) ||
-		isAutoInc || p.currentIs(token.TTL) || (p.currentIs(token.PRIMARY) && p.peekIs(token.KEY)) {
+		isAutoInc || p.currentIs(token.TTL) || (p.currentIs(token.PRIMARY) && p.peekIs(token.KEY)) || isStats ||
+		p.currentIs(token.COLLATE) || (p.currentIs(token.SETTINGS) && p.peekIs(token.LPAREN)) {
 		// Type is omitted, skip to parsing below
 	} else {
 		// Parse data type
@@ -5162,8 +5164,8 @@ func (p *Parser) parseColumnDeclarationAfterName(col *ast.ColumnDeclaration) *as
 	// Handle COLLATE clause (MySQL compatibility, e.g., varchar(255) COLLATE binary)
 	if p.currentIs(token.COLLATE) {
 		p.nextToken()
-		// Skip collation name
-		if p.currentIs(token.IDENT) || p.currentIs(token.STRING) {
+		if p.currentIs(token.IDENT) || p.currentIs(token.STRING) || p.current.Token.IsKeyword() {
+			col.Collation = p.current.Value
 			p.nextToken()
 		}
 	}
@@ -5245,9 +5247,10 @@ func (p *Parser) parseColumnDeclarationAfterName(col *ast.ColumnDeclaration) *as
 		case p.currentIs(token.TTL) && col.TTL == nil:
 			p.nextToken()
 			col.TTL = p.parseExpression(LOWEST)
-		case p.currentIs(token.COLLATE):
+		case p.currentIs(token.COLLATE) && col.Collation == "":
 			p.nextToken()
-			if p.currentIs(token.IDENT) || p.currentIs(token.STRING) {
+			if p.currentIs(token.IDENT) || p.currentIs(token.STRING) || p.current.Token.IsKeyword() {
+				col.Collation = p.current.Value
 				p.nextToken()
 			}
 		case p.currentIs(token.PRIMARY) && p.peekIs(token.KEY) && !col.PrimaryKey:

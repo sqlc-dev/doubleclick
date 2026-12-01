@@ -372,6 +372,7 @@ type ColumnDeclaration struct {
 	PrimaryKey  bool            `json:"primary_key,omitempty"` // PRIMARY KEY constraint
 	Comment     string          `json:"comment,omitempty"`
 	Settings    []*SettingExpr  `json:"settings,omitempty"` // Column-level SETTINGS
+	Collation   string          `json:"collation,omitempty"` // COLLATE name
 }
 
 func (c *ColumnDeclaration) Pos() token.Position { return c.Position }
