@@ -30,6 +30,7 @@ const (
 	LTE        // <=
 	GTE        // >=
 	CONCAT     // ||
+	PIPE       // |>
 	ARROW        // ->
 	COLONCOLON   // ::
 	NULL_SAFE_EQ // <=>
@@ -234,6 +235,7 @@ var tokens = [...]string{
 	LTE:        "<=",
 	GTE:        ">=",
 	CONCAT:     "||",
+	PIPE:       "|>",
 	ARROW:        "->",
 	COLONCOLON:   "::",
 	NULL_SAFE_EQ: "<=>",

@@ -376,6 +376,8 @@ func explainSelectQuery(sb *strings.Builder, n *ast.SelectQuery, indent string, 
 	if n.From != nil || n.ArrayJoin != nil {
 		TablesWithArrayJoin(sb, n.From, n.ArrayJoin, depth+1)
 	}
+	// Column aliases of a FROM-first query (FROM t (a, b) SELECT ...)
+	explainIdentifierList(sb, n.ColumnAliases, indent+" ")
 	// CTE column aliases (WITH t (a, b) AS ...)
 	explainIdentifierList(sb, cteAliases(n), indent+" ")
 	// PREWHERE
@@ -799,6 +801,9 @@ func countSelectQueryChildren(n *ast.SelectQuery) int {
 	}
 	// FROM and ARRAY JOIN together count as one child (TablesInSelectQuery)
 	if n.From != nil || n.ArrayJoin != nil {
+		count++
+	}
+	if len(n.ColumnAliases) > 0 {
 		count++
 	}
 	if len(cteAliases(n)) > 0 {
