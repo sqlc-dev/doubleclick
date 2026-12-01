@@ -4555,47 +4555,42 @@ func (p *Parser) parseColumnDeclaration() *ast.ColumnDeclaration {
 		p.nextToken()
 	}
 
-	// Parse CODEC
-	if p.currentIs(token.IDENT) && strings.ToUpper(p.current.Value) == "CODEC" {
-		p.nextToken()
-		col.Codec = p.parseCodecExpr()
-	}
-
-	// Parse TTL
-	if p.currentIs(token.TTL) {
-		p.nextToken()
-		col.TTL = p.parseExpression(LOWEST)
-	}
-
-	// Parse PRIMARY KEY (column constraint)
-	if p.currentIs(token.PRIMARY) {
-		p.nextToken()
-		if p.currentIs(token.KEY) {
-			col.PrimaryKey = true
+	// The remaining modifiers can appear in any order, each at most once.
+	for {
+		switch {
+		case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "CODEC") && col.Codec == nil:
 			p.nextToken()
-		}
-	}
-
-	// Parse COMMENT
-	if p.currentIs(token.COMMENT) {
-		p.nextToken()
-		if p.currentIs(token.STRING) {
+			col.Codec = p.parseCodecExpr()
+		case p.currentIs(token.IDENT) && strings.EqualFold(p.current.Value, "STATISTICS") && col.Statistics == nil:
+			p.nextToken()
+			col.Statistics = p.parseStatisticsExpr()
+		case p.currentIs(token.TTL) && col.TTL == nil:
+			p.nextToken()
+			col.TTL = p.parseExpression(LOWEST)
+		case p.currentIs(token.COLLATE):
+			p.nextToken()
+			if p.currentIs(token.IDENT) || p.currentIs(token.STRING) {
+				p.nextToken()
+			}
+		case p.currentIs(token.PRIMARY) && p.peekIs(token.KEY) && !col.PrimaryKey:
+			p.nextToken()
+			p.nextToken()
+			col.PrimaryKey = true
+		case p.currentIs(token.COMMENT) && p.peekIs(token.STRING) && col.Comment == "":
+			p.nextToken()
 			col.Comment = p.current.Value
 			p.nextToken()
+		case p.currentIs(token.SETTINGS) && p.peekIs(token.LPAREN) && col.Settings == nil:
+			// Column-level SETTINGS (key = value, ...). SETTINGS without a
+			// parenthesis belongs to the enclosing query.
+			p.nextToken() // skip SETTINGS
+			p.nextToken() // skip (
+			col.Settings = p.parseSettingsList()
+			p.expect(token.RPAREN)
+		default:
+			return col
 		}
 	}
-
-	// Parse column-level SETTINGS (key = value, ...)
-	// Only parse if SETTINGS is followed by LPAREN (column-level settings use parentheses)
-	// If no LPAREN, leave SETTINGS for the parent (ALTER/CREATE) to handle
-	if p.currentIs(token.SETTINGS) && p.peek.Token == token.LPAREN {
-		p.nextToken() // skip SETTINGS
-		p.nextToken() // skip (
-		col.Settings = p.parseSettingsList()
-		p.expect(token.RPAREN)
-	}
-
-	return col
 }
 
 func (p *Parser) parseDataType() *ast.DataType {
@@ -4963,6 +4958,11 @@ func (p *Parser) parseStatisticsExpr() []*ast.FunctionCall {
 			}
 
 			stats = append(stats, fn)
+		} else if p.current.Token.IsKeyword() && p.peekIs(token.LPAREN) {
+			// Keyword functions such as trim(BOTH ... FROM ...)
+			if fn, ok := p.parseExpression(LOWEST).(*ast.FunctionCall); ok {
+				stats = append(stats, fn)
+			}
 		}
 
 		if p.currentIs(token.COMMA) {
