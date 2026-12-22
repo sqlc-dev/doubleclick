@@ -3,6 +3,7 @@ package parser
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"reflect"
@@ -41,6 +42,36 @@ type Parser struct {
 	peek     lexer.Item
 	peekPeek lexer.Item // Third lookahead token for special cases
 	errors   []error
+
+	// checks counts the currentIs calls made since the last token was
+	// consumed, tokens the tokens consumed so far, and tokenErrors the errors
+	// recorded before the current token. See checkProgress.
+	checks      int
+	tokens      int
+	tokenErrors int
+}
+
+// errStuck is what checkProgress panics with. ParseStatements recovers it.
+var errStuck = errors.New("parser is not making progress")
+
+// checkProgress stops a parse that is looping without consuming tokens. Most
+// loops run until a closing token, and on malformed input can reach a token
+// that nothing in their body consumes. Returning from nested expressions also
+// checks a token many times over, but no more than the nesting allows, and
+// that is bounded by the number of tokens consumed.
+func (p *Parser) checkProgress() {
+	p.checks++
+	if p.checks <= 10000+10*p.tokens {
+		return
+	}
+	// The loop may have recorded the same error on every pass. Keep the first.
+	if len(p.errors) > p.tokenErrors {
+		p.errors = p.errors[:p.tokenErrors+1]
+	} else {
+		p.errors = append(p.errors, fmt.Errorf("unexpected token %s at line %d, column %d",
+			p.current.Token, p.current.Pos.Line, p.current.Pos.Column))
+	}
+	panic(errStuck)
 }
 
 // New creates a new Parser from an io.Reader.
@@ -56,6 +87,9 @@ func New(r io.Reader) *Parser {
 }
 
 func (p *Parser) nextToken() {
+	p.checks = 0
+	p.tokens++
+	p.tokenErrors = len(p.errors)
 	p.current = p.peek
 	p.peek = p.peekPeek
 	for {
@@ -69,6 +103,7 @@ func (p *Parser) nextToken() {
 }
 
 func (p *Parser) currentIs(t token.Token) bool {
+	p.checkProgress()
 	return p.current.Token == t
 }
 
@@ -158,8 +193,15 @@ func Parse(ctx context.Context, r io.Reader) ([]ast.Statement, error) {
 }
 
 // ParseStatements parses multiple SQL statements.
-func (p *Parser) ParseStatements(ctx context.Context) ([]ast.Statement, error) {
-	var statements []ast.Statement
+func (p *Parser) ParseStatements(ctx context.Context) (statements []ast.Statement, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			if r != errStuck {
+				panic(r)
+			}
+			err = fmt.Errorf("parse errors: %v", p.errors)
+		}
+	}()
 
 	for !p.currentIs(token.EOF) {
 		select {
@@ -469,7 +511,6 @@ func (p *Parser) parseSelectWithUnionWithParsedWith(pos token.Position, with []a
 				op += " DISTINCT"
 				p.nextToken()
 			}
-			ops = append(ops, op)
 
 			var nextStmt ast.Statement
 			if p.currentIs(token.LPAREN) {
@@ -488,6 +529,7 @@ func (p *Parser) parseSelectWithUnionWithParsedWith(pos token.Position, with []a
 				nextStmt = nextSel
 			}
 			stmts = append(stmts, nextStmt)
+			ops = append(ops, op)
 		}
 
 		result := buildIntersectExceptTree(stmts, ops)
@@ -703,7 +745,6 @@ func (p *Parser) continueSelectWithUnion(query *ast.SelectWithUnionQuery, firstI
 				op += " DISTINCT"
 				p.nextToken()
 			}
-			ops = append(ops, op)
 
 			// Parse the next operand
 			// UNION has LOWER precedence than INTERSECT/EXCEPT, so don't consume UNION here
@@ -725,6 +766,7 @@ func (p *Parser) continueSelectWithUnion(query *ast.SelectWithUnionQuery, firstI
 				nextStmt = sel
 			}
 			stmts = append(stmts, nextStmt)
+			ops = append(ops, op)
 		}
 
 		// Now apply precedence: INTERSECT binds tighter than EXCEPT
@@ -886,7 +928,6 @@ func (p *Parser) parseIntersectExceptWithFirstOperand(unionQuery *ast.SelectWith
 			op += " DISTINCT"
 			p.nextToken()
 		}
-		ops = append(ops, op)
 
 		// Parse the next select
 		var nextStmt ast.Statement
@@ -906,6 +947,7 @@ func (p *Parser) parseIntersectExceptWithFirstOperand(unionQuery *ast.SelectWith
 			nextStmt = sel
 		}
 		stmts = append(stmts, nextStmt)
+		ops = append(ops, op)
 	}
 
 	// Build the tree with proper precedence
@@ -9054,7 +9096,6 @@ func (p *Parser) parseParenthesizedSelect() *ast.SelectWithUnionQuery {
 				op += " DISTINCT"
 				p.nextToken()
 			}
-			ops = append(ops, op)
 
 			// Parse the next operand
 			var nextStmt ast.Statement
@@ -9074,6 +9115,7 @@ func (p *Parser) parseParenthesizedSelect() *ast.SelectWithUnionQuery {
 				nextStmt = sel
 			}
 			stmts = append(stmts, nextStmt)
+			ops = append(ops, op)
 		}
 
 		result := buildIntersectExceptTree(stmts, ops)

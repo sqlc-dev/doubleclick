@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"fmt"
 	"math"
 	"math/big"
 	"reflect"
@@ -1679,6 +1680,10 @@ func (p *Parser) parseCast() ast.Expression {
 // If the expression already has an alias (e.g., AliasedExpr), the new alias replaces/overrides it
 func (p *Parser) wrapWithAlias(expr ast.Expression, alias string) ast.Expression {
 	switch e := expr.(type) {
+	case nil:
+		p.errors = append(p.errors, fmt.Errorf("expected expression before alias %s at line %d, column %d",
+			alias, p.current.Pos.Line, p.current.Pos.Column))
+		return nil
 	case *ast.Identifier:
 		e.Alias = alias
 		return e
