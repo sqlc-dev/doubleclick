@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"fmt"
 	"math"
 	"math/big"
 	"reflect"
@@ -485,6 +486,17 @@ func (p *Parser) parseExpression(precedence int) ast.Expression {
 	}
 
 	return left
+}
+
+// parseOperand parses the expression an operator requires after it, and records
+// an error if there is none.
+func (p *Parser) parseOperand(precedence int) ast.Expression {
+	pos, tok, recorded := p.current.Pos, p.current.Token, len(p.errors)
+	expr := p.parseExpression(precedence)
+	if expr == nil && len(p.errors) == recorded {
+		p.errors = append(p.errors, fmt.Errorf("unexpected token %s at line %d, column %d", tok, pos.Line, pos.Column))
+	}
+	return expr
 }
 
 func (p *Parser) parsePrefixExpression() ast.Expression {
@@ -1298,7 +1310,7 @@ func (p *Parser) parseNot() ast.Expression {
 	// e.g., NOT (0) + 1 should parse as (NOT(0)) + 1, not NOT((0) + 1)
 	// But NOT 0 + 1 should parse as NOT(0 + 1)
 	// ClickHouse 26 gives NOT (x) the same precedence as NOT x
-	expr.Operand = p.parseExpression(NOT_PREC)
+	expr.Operand = p.parseOperand(NOT_PREC)
 	return expr
 }
 
@@ -1679,6 +1691,10 @@ func (p *Parser) parseCast() ast.Expression {
 // If the expression already has an alias (e.g., AliasedExpr), the new alias replaces/overrides it
 func (p *Parser) wrapWithAlias(expr ast.Expression, alias string) ast.Expression {
 	switch e := expr.(type) {
+	case nil:
+		p.errors = append(p.errors, fmt.Errorf("expected expression before alias %s at line %d, column %d",
+			alias, p.current.Pos.Line, p.current.Pos.Column))
+		return nil
 	case *ast.Identifier:
 		e.Alias = alias
 		return e
@@ -2228,7 +2244,7 @@ func (p *Parser) parseBinaryExpression(left ast.Expression) ast.Expression {
 		}
 	}
 
-	expr.Right = p.parseExpression(prec)
+	expr.Right = p.parseOperand(prec)
 	return expr
 }
 
